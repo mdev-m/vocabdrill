@@ -1,53 +1,76 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Text;
 
 namespace VocabDrill;
 
 internal static class FileReader
 {
-    private const char ByteOrderMark = '﻿';
+    private const char ByteOrderMark = '\uFEFF';
 
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     internal static ReadResult Read(string path)
     {
-        string text;
-        try
-        {
-            text = StrictUtf8.GetString(File.ReadAllBytes(path));
-        }
-        catch (DecoderFallbackException)
+        if (!TryDecode(File.ReadAllBytes(path), out var text))
         {
             return new ReadResult.InvalidEncoding();
-        }
-
-        if (text.Length > 0 && text[0] == ByteOrderMark)
-        {
-            text = text[1..];
         }
 
         var exercises = new List<Exercise>();
         var lines = text.Split('\n');
         for (var index = 0; index < lines.Length; index++)
         {
-            var line = lines[index].TrimEnd('\r');
+            var line = lines[index];
             if (IsIgnored(line))
             {
                 continue;
             }
 
-            var parts = line.Split('\t')
-                .Select(part => part.Trim())
-                .Where(part => part.Length > 0)
-                .ToArray();
-            if (parts.Length != 2)
+            if (!TryParseExercise(line, out var exercise))
             {
                 return new ReadResult.InvalidStructure(index + 1);
             }
 
-            exercises.Add(new Exercise(CollapseWhitespace(parts[0]), CollapseWhitespace(parts[1])));
+            exercises.Add(exercise);
         }
 
         return new ReadResult.Exercises(exercises);
+    }
+
+    private static bool TryDecode(byte[] bytes, out string text)
+    {
+        try
+        {
+            text = StrictUtf8.GetString(bytes);
+        }
+        catch (DecoderFallbackException)
+        {
+            text = string.Empty;
+            return false;
+        }
+
+        if (text.StartsWith(ByteOrderMark))
+        {
+            text = text[1..];
+        }
+
+        return true;
+    }
+
+    private static bool TryParseExercise(string line, [NotNullWhen(true)] out Exercise? exercise)
+    {
+        var parts = line.Split('\t')
+            .Select(part => part.Trim())
+            .Where(part => part.Length > 0)
+            .ToArray();
+        if (parts.Length != 2)
+        {
+            exercise = null;
+            return false;
+        }
+
+        exercise = new Exercise(CollapseWhitespace(parts[0]), CollapseWhitespace(parts[1]));
+        return true;
     }
 
     private static bool IsIgnored(string line)

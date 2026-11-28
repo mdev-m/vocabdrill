@@ -46,6 +46,17 @@ Assert.Equal(expected, Separator.Build("French"));
 Assert.Equal(new string('=', 36) + " FRENCH " + new string('=', 36), Separator.Build("French"));
 ```
 
+**Compare text ordinally.** vocabdrill's text rules (BOM, NFC vs NFD,
+whitespace) live in invisible differences, so every text assertion must
+be ordinal. `Assert.Equal(string, string)` is ordinal. Collections of
+tuples or records that hold strings are not safe: xUnit may compare them
+culture-sensitively, which treats NFD `"é"` as equal to NFC
+`"é"` and ignores a leading `"﻿"`. Compare such collections with
+an explicit comparer (`EqualityComparer<(string, string)>.Default`) or
+element by element with `Assert.Equal(string, string)`. Write invisible or
+combining characters as escapes (`́`, `﻿`), never as raw
+characters.
+
 **No change detectors.** If only intentional decisions can fail a test —
 a constant's value, private structure — it fires on redesign and sleeps
 through bugs. Test the behavior that depends on the decision: not
@@ -167,6 +178,7 @@ should fail for each realistic mutation:
 - Missing state change or side effect (statistics not saved, ID line not written)
 - Empty or default return
 - Missing validation for zero, empty, null, or malformed input
+- Text left unstripped or altered invisibly (BOM kept, `.Normalize()` added)
 
 A mutation nothing catches marks the behavior as unprotected — or the
 test as tautological.
@@ -177,6 +189,7 @@ test as tautological.
 |-------------|-----|
 | Write any test | Name the break it catches — a bug, not a decision |
 | Build an expected value | Take it from the spec or derive it by hand; never with the code under test |
+| Assert on text | Ordinal: `Assert.Equal(string, string)` or an explicit comparer; escapes for invisible characters |
 | Test a script or document | Run it; never grep its text |
 | Reach for a dependency test | Test your boundary contract, not .NET's documented mechanics |
 | Want to assert on a double | Test the real component, or remove the double |
@@ -189,6 +202,8 @@ test as tautological.
 ## Warning Signs
 
 - Setup and assertion share the same object, guaranteeing equality
+- Strings compared inside tuples, records, or collections without an explicit ordinal comparer
+- A mutation that leaves a BOM, changes Unicode normalization, or adds a zero-width character passes the tests
 - The test can fail only through an exception in setup
 - The test fails on every intentional change, never on accidental breakage
 - Expected values are hidden behind loops, builders, or helpers

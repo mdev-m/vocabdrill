@@ -55,6 +55,12 @@ internal static class FileIdentity
         return results;
     }
 
+    internal static IReadOnlyList<IdResult> EnsureUniqueIds(
+        IReadOnlyList<string> paths,
+        Func<string> newId,
+        Func<string, DateTime> creationTimeUtc) =>
+        throw new NotImplementedException();
+
     private static string UniqueId(Func<string> newId, HashSet<string> taken)
     {
         var id = newId();

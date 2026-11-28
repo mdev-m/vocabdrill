@@ -9,7 +9,6 @@ internal static class StatisticsModule
     private const string DataFolderName = ".vocabdrill";
     private const string StatisticsFileName = "statistics.json";
     private const string TemporaryFileName = ".statistics.json.vocabdrill-tmp";
-    private static readonly byte[] Utf8Bom = [0xEF, 0xBB, 0xBF];
 
     internal static string FormatPracticeTime(long seconds) =>
         $"{Quantity(seconds / 60, "minute")}, {Quantity(seconds % 60, "second")}";
@@ -79,13 +78,10 @@ internal static class StatisticsModule
                 : new StoredStatistics.Unreadable();
         }
 
-        return TryParse(WithoutBom(bytes), out var records)
+        return TryParse(ContentFile.WithoutBom(bytes), out var records)
             ? new StoredStatistics.Found(records)
             : new StoredStatistics.Invalid();
     }
-
-    private static ReadOnlyMemory<byte> WithoutBom(byte[] bytes) =>
-        bytes.AsSpan().StartsWith(Utf8Bom) ? bytes.AsMemory(Utf8Bom.Length) : bytes;
 
     private static void MoveToBackup(string dataFolder, string path, TimeProvider timeProvider)
     {

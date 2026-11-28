@@ -12,6 +12,14 @@ public sealed class FileIdentityTests : IDisposable
 
     private static readonly DateTime PastTime = new(2024, 1, 15, 9, 30, 0, DateTimeKind.Utc);
 
+    private static readonly string[] ScriptedNewIds = ["0b4d1e85", "c1d2e3f4"];
+
+    private static readonly DateTime January1 = new(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+    private static readonly DateTime February1 = new(2024, 2, 1, 0, 0, 0, DateTimeKind.Utc);
+
+    private static readonly DateTime March1 = new(2024, 3, 1, 0, 0, 0, DateTimeKind.Utc);
+
     private readonly TemporaryFolder _folder = new();
 
     public void Dispose() => _folder.Dispose();
@@ -612,4 +620,461 @@ public sealed class FileIdentityTests : IDisposable
 
         Assert.Equal(expected, id);
     }
+
+    [Fact]
+    public void EnsureUniqueIds_EmptyList_ReturnsEmptyList()
+    {
+        var results = FileIdentity.EnsureUniqueIds([], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Empty(results);
+    }
+
+    [Fact]
+    public void EnsureUniqueIds_FileWithoutId_InsertsIdLineAsFirstLine()
+    {
+        var path = _folder.CreateFile("cat\tchat\ndog\tchien\n", "a.txt");
+
+        FileIdentity.EnsureUniqueIds([path], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal(Encoding.UTF8.GetBytes("# vocabdrill-id: 0b4d1e85\ncat\tchat\ndog\tchien\n"), File.ReadAllBytes(path));
+    }
+
+    [Fact]
+    public void EnsureUniqueIds_FileWithoutId_ReturnsFoundNewId()
+    {
+        var path = _folder.CreateFile("cat\tchat\n", "a.txt");
+
+        var results = FileIdentity.EnsureUniqueIds([path], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal([new IdResult.Found("0b4d1e85")], results);
+    }
+
+    [Fact]
+    public void EnsureUniqueIds_DistinctIds_ReturnsFoundExistingIdsInInputOrder()
+    {
+        var verbs = _folder.CreateFile("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "verbs.txt");
+        var animals = _folder.CreateFile("dog\tchien\n# vocabdrill-id: 0b4d1e85\n", "animals.txt");
+
+        var results = FileIdentity.EnsureUniqueIds([verbs, animals], new ScriptedIds("c1d2e3f4").Next);
+
+        Assert.Equal([new IdResult.Found("7f3a9c2e"), new IdResult.Found("0b4d1e85")], results);
+    }
+
+    [Fact]
+    public void EnsureUniqueIds_DistinctIds_LeavesBytesUnchanged()
+    {
+        var verbsBytes = Encoding.UTF8.GetBytes("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n");
+        var animalsBytes = Encoding.UTF8.GetBytes("dog\tchien\r\n# vocabdrill-id: 0b4d1e85\r\n");
+        var verbs = _folder.CreateFile(verbsBytes, "verbs.txt");
+        var animals = _folder.CreateFile(animalsBytes, "animals.txt");
+
+        FileIdentity.EnsureUniqueIds([verbs, animals], new ScriptedIds("c1d2e3f4").Next);
+
+        Assert.Equal(verbsBytes, File.ReadAllBytes(verbs));
+        Assert.Equal(animalsBytes, File.ReadAllBytes(animals));
+    }
+
+    [MacOSFact]
+    public void EnsureUniqueIds_CopyCreatedLater_ReturnsNewIdForCopyOnly()
+    {
+        var verbs = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "verbs.txt", January1);
+        var copy = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "a-verbs.txt", February1);
+
+        var results = FileIdentity.EnsureUniqueIds([copy, verbs], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal([new IdResult.Found("0b4d1e85"), new IdResult.Found("7f3a9c2e")], results);
+    }
+
+    [MacOSFact]
+    public void EnsureUniqueIds_CopyCreatedLater_ReplacesIdInCopy()
+    {
+        var verbs = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "verbs.txt", January1);
+        var copy = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "a-verbs.txt", February1);
+
+        FileIdentity.EnsureUniqueIds([copy, verbs], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal(Encoding.UTF8.GetBytes("# vocabdrill-id: 0b4d1e85\ncat\tchat\n"), File.ReadAllBytes(copy));
+    }
+
+    [MacOSFact]
+    public void EnsureUniqueIds_CopyCreatedLater_LeavesOriginalBytesUnchanged()
+    {
+        var verbs = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "verbs.txt", January1);
+        var copy = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "a-verbs.txt", February1);
+
+        FileIdentity.EnsureUniqueIds([copy, verbs], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal(Encoding.UTF8.GetBytes("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n"), File.ReadAllBytes(verbs));
+    }
+
+    [MacOSFact]
+    public void EnsureUniqueIds_CopyCreatedLater_KeepsCreationTimeOfCopy()
+    {
+        var verbs = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "verbs.txt", January1);
+        var copy = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "a-verbs.txt", February1);
+
+        FileIdentity.EnsureUniqueIds([copy, verbs], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal(February1, File.GetCreationTimeUtc(copy));
+    }
+
+    [MacOSFact]
+    public void EnsureUniqueIds_CopyCreatedLater_LeavesNoOtherFileInFolder()
+    {
+        var verbs = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "verbs.txt", January1);
+        var copy = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "a-verbs.txt", February1);
+
+        FileIdentity.EnsureUniqueIds([copy, verbs], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal([copy, verbs], Directory.GetFileSystemEntries(_folder.Path).Order(StringComparer.Ordinal));
+    }
+
+    [MacOSFact]
+    public void EnsureUniqueIds_ThreeFilesSharingId_EarliestCreatedKeepsId()
+    {
+        var first = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "a.txt", March1);
+        var second = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "b.txt", January1);
+        var third = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "c.txt", February1);
+
+        var results = FileIdentity.EnsureUniqueIds([first, second, third], new ScriptedIds("0b4d1e85", "c1d2e3f4").Next);
+
+        Assert.Equal(new IdResult.Found("7f3a9c2e"), results[1]);
+    }
+
+    [MacOSFact]
+    public void EnsureUniqueIds_ThreeFilesSharingId_ReturnsDistinctNewIdsForOthers()
+    {
+        var first = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "a.txt", March1);
+        var second = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "b.txt", January1);
+        var third = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "c.txt", February1);
+
+        var results = FileIdentity.EnsureUniqueIds([first, second, third], new ScriptedIds("0b4d1e85", "c1d2e3f4").Next);
+
+        Assert.Equal(["0b4d1e85", "c1d2e3f4"], FoundIds(results[0], results[2]));
+    }
+
+    [MacOSFact]
+    public void EnsureUniqueIds_ThreeFilesSharingId_WritesReturnedIdsToFiles()
+    {
+        var first = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "a.txt", March1);
+        var second = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "b.txt", January1);
+        var third = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "c.txt", February1);
+
+        var results = FileIdentity.EnsureUniqueIds([first, second, third], new ScriptedIds("0b4d1e85", "c1d2e3f4").Next);
+
+        Assert.Equal(results, [FileIdentity.ReadId(first), FileIdentity.ReadId(second), FileIdentity.ReadId(third)]);
+    }
+
+    [MacOSFact]
+    public void EnsureUniqueIds_TwoDuplicateGroups_EarliestCreatedOfEachGroupKeepsId()
+    {
+        var a = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "a.txt", February1);
+        var b = CreateFileCreatedAt("# vocabdrill-id: 0b4d1e85\ndog\tchien\n", "b.txt", January1);
+        var c = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "c.txt", January1);
+        var d = CreateFileCreatedAt("# vocabdrill-id: 0b4d1e85\ndog\tchien\n", "d.txt", February1);
+
+        var results = FileIdentity.EnsureUniqueIds([a, b, c, d], new ScriptedIds("c1d2e3f4", "5a6b7c8d").Next);
+
+        Assert.Equal([new IdResult.Found("0b4d1e85"), new IdResult.Found("7f3a9c2e")], [results[1], results[2]]);
+    }
+
+    [MacOSFact]
+    public void EnsureUniqueIds_TwoDuplicateGroups_ReturnsDistinctNewIdsForOthers()
+    {
+        var a = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "a.txt", February1);
+        var b = CreateFileCreatedAt("# vocabdrill-id: 0b4d1e85\ndog\tchien\n", "b.txt", January1);
+        var c = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "c.txt", January1);
+        var d = CreateFileCreatedAt("# vocabdrill-id: 0b4d1e85\ndog\tchien\n", "d.txt", February1);
+
+        var results = FileIdentity.EnsureUniqueIds([a, b, c, d], new ScriptedIds("c1d2e3f4", "5a6b7c8d").Next);
+
+        Assert.Equal(["5a6b7c8d", "c1d2e3f4"], FoundIds(results[0], results[3]));
+    }
+
+    [MacOSFact]
+    public void EnsureUniqueIds_MissingAndDuplicateInOneScan_EarliestCreatedKeepsId()
+    {
+        var a = CreateFileCreatedAt("cat\tchat\n", "a.txt", January1);
+        var copy = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ndog\tchien\n", "a-verbs.txt", February1);
+        var verbs = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ndog\tchien\n", "verbs.txt", January1);
+
+        var results = FileIdentity.EnsureUniqueIds([a, copy, verbs], new ScriptedIds("0b4d1e85", "c1d2e3f4").Next);
+
+        Assert.Equal(new IdResult.Found("7f3a9c2e"), results[2]);
+    }
+
+    [MacOSFact]
+    public void EnsureUniqueIds_MissingAndDuplicateInOneScan_ReturnsDistinctNewIds()
+    {
+        var a = CreateFileCreatedAt("cat\tchat\n", "a.txt", January1);
+        var copy = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ndog\tchien\n", "a-verbs.txt", February1);
+        var verbs = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ndog\tchien\n", "verbs.txt", January1);
+
+        var results = FileIdentity.EnsureUniqueIds([a, copy, verbs], new ScriptedIds("0b4d1e85", "c1d2e3f4").Next);
+
+        Assert.Equal(["0b4d1e85", "c1d2e3f4"], FoundIds(results[0], results[1]));
+    }
+
+    [MacOSFact]
+    public void EnsureUniqueIds_MissingAndDuplicateInOneScan_WritesReturnedIdsToFiles()
+    {
+        var a = CreateFileCreatedAt("cat\tchat\n", "a.txt", January1);
+        var copy = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ndog\tchien\n", "a-verbs.txt", February1);
+        var verbs = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ndog\tchien\n", "verbs.txt", January1);
+
+        var results = FileIdentity.EnsureUniqueIds([a, copy, verbs], new ScriptedIds("0b4d1e85", "c1d2e3f4").Next);
+
+        Assert.Equal(results, [FileIdentity.ReadId(a), FileIdentity.ReadId(copy), FileIdentity.ReadId(verbs)]);
+    }
+
+    [MacOSFact]
+    public void EnsureUniqueIds_EqualCreationTimes_FirstInInputOrderKeepsId()
+    {
+        var animals = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "animals.txt", January1);
+        var zoo = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "zoo.txt", January1);
+
+        var results = FileIdentity.EnsureUniqueIds([zoo, animals], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal([new IdResult.Found("7f3a9c2e"), new IdResult.Found("0b4d1e85")], results);
+    }
+
+    [MacOSFact]
+    public void EnsureUniqueIds_EqualCreationTimes_ReplacesIdInLaterInInputOrder()
+    {
+        var animals = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "animals.txt", January1);
+        var zoo = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "zoo.txt", January1);
+
+        FileIdentity.EnsureUniqueIds([zoo, animals], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal(Encoding.UTF8.GetBytes("# vocabdrill-id: 0b4d1e85\ncat\tchat\n"), File.ReadAllBytes(animals));
+        Assert.Equal(Encoding.UTF8.GetBytes("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n"), File.ReadAllBytes(zoo));
+    }
+
+    [MacOSFact]
+    public void EnsureUniqueIds_EarlierCreatedLaterInInputOrder_EarlierCreatedKeepsId()
+    {
+        var zoo = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "zoo.txt", January1);
+        var animals = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "animals.txt", February1);
+        var basics = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "basics.txt", February1);
+
+        var results = FileIdentity.EnsureUniqueIds([animals, basics, zoo], new ScriptedIds("0b4d1e85", "c1d2e3f4").Next);
+
+        Assert.Equal(new IdResult.Found("7f3a9c2e"), results[2]);
+    }
+
+    [Fact]
+    public void EnsureUniqueIds_NewIdTakenByLaterFile_ReturnsNextNewId()
+    {
+        var a = _folder.CreateFile("cat\tchat\n", "a.txt");
+        var verbs = _folder.CreateFile("# vocabdrill-id: 7f3a9c2e\ndog\tchien\n", "verbs.txt");
+
+        var results = FileIdentity.EnsureUniqueIds([a, verbs], new ScriptedIds("7f3a9c2e", "0b4d1e85").Next);
+
+        Assert.Equal([new IdResult.Found("0b4d1e85"), new IdResult.Found("7f3a9c2e")], results);
+    }
+
+    [Fact]
+    public void EnsureUniqueIds_NewIdTakenByEarlierFile_ReturnsNextNewId()
+    {
+        var verbs = _folder.CreateFile("# vocabdrill-id: 7f3a9c2e\ndog\tchien\n", "verbs.txt");
+        var a = _folder.CreateFile("cat\tchat\n", "z.txt");
+
+        var results = FileIdentity.EnsureUniqueIds([verbs, a], new ScriptedIds("7f3a9c2e", "0b4d1e85").Next);
+
+        Assert.Equal([new IdResult.Found("7f3a9c2e"), new IdResult.Found("0b4d1e85")], results);
+    }
+
+    [Fact]
+    public void EnsureUniqueIds_NewIdTakenByLaterFile_WritesNextNewId()
+    {
+        var a = _folder.CreateFile("cat\tchat\n", "a.txt");
+        var verbs = _folder.CreateFile("# vocabdrill-id: 7f3a9c2e\ndog\tchien\n", "verbs.txt");
+
+        FileIdentity.EnsureUniqueIds([a, verbs], new ScriptedIds("7f3a9c2e", "0b4d1e85").Next);
+
+        Assert.Equal(Encoding.UTF8.GetBytes("# vocabdrill-id: 0b4d1e85\ncat\tchat\n"), File.ReadAllBytes(a));
+    }
+
+    [Fact]
+    public void EnsureUniqueIds_NewIdAssignedEarlierInScan_ReturnsDistinctNewIds()
+    {
+        var a = _folder.CreateFile("cat\tchat\n", "a.txt");
+        var b = _folder.CreateFile("dog\tchien\n", "b.txt");
+
+        var results = FileIdentity.EnsureUniqueIds([a, b], new ScriptedIds("0b4d1e85", "0b4d1e85", "c1d2e3f4").Next);
+
+        Assert.Equal(["0b4d1e85", "c1d2e3f4"], FoundIds(results[0], results[1]));
+    }
+
+    [MacOSFact]
+    public void EnsureUniqueIds_NewIdForDuplicateTakenByOtherFile_ReturnsNextNewId()
+    {
+        var copy = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "a-verbs.txt", February1);
+        var animals = CreateFileCreatedAt("# vocabdrill-id: 0b4d1e85\ndog\tchien\n", "animals.txt", February1);
+        var verbs = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "verbs.txt", January1);
+
+        var results = FileIdentity.EnsureUniqueIds([copy, animals, verbs], new ScriptedIds("0b4d1e85", "7f3a9c2e", "c1d2e3f4").Next);
+
+        Assert.Equal(
+            [new IdResult.Found("c1d2e3f4"), new IdResult.Found("0b4d1e85"), new IdResult.Found("7f3a9c2e")],
+            results);
+    }
+
+    [Fact]
+    public void EnsureUniqueIds_UnreadableFileInList_ReturnsUnreadableAndProcessesOthers()
+    {
+        var invalid = _folder.CreateFile([0x73, 0x75, 0x6D, 0x6D, 0x65, 0x72, 0x09, 0xE9, 0x74, 0xE9], "invalid.txt");
+        var a = _folder.CreateFile("cat\tchat\n", "a.txt");
+
+        var results = FileIdentity.EnsureUniqueIds([invalid, a], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal([new IdResult.Unreadable(), new IdResult.Found("0b4d1e85")], results);
+    }
+
+    [Fact]
+    public void EnsureUniqueIds_UnreadableFileInList_LeavesItsBytesUnchanged()
+    {
+        byte[] original = [0x73, 0x75, 0x6D, 0x6D, 0x65, 0x72, 0x09, 0xE9, 0x74, 0xE9];
+        var invalid = _folder.CreateFile(original, "invalid.txt");
+        var a = _folder.CreateFile("cat\tchat\n", "a.txt");
+
+        FileIdentity.EnsureUniqueIds([invalid, a], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal(original, File.ReadAllBytes(invalid));
+    }
+
+    [Fact]
+    public void EnsureUniqueIds_FileNotFoundInList_ReturnsUnreadable()
+    {
+        var gone = _folder.CreateFile("cat\tchat\n", "gone.txt");
+        File.Delete(gone);
+        var verbs = _folder.CreateFile("# vocabdrill-id: 7f3a9c2e\ndog\tchien\n", "verbs.txt");
+
+        var results = FileIdentity.EnsureUniqueIds([gone, verbs], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal([new IdResult.Unreadable(), new IdResult.Found("7f3a9c2e")], results);
+    }
+
+    [MacOSFact]
+    public void EnsureUniqueIds_UnreadableFileWithSameIdCreatedEarlier_OtherFileKeepsId()
+    {
+        var invalid = CreateFileCreatedAt([.. IdLine, 0x73, 0x75, 0x6D, 0x6D, 0x65, 0x72, 0x09, 0xE9, 0x74, 0xE9], "invalid.txt", January1);
+        var verbs = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ndog\tchien\n", "verbs.txt", February1);
+
+        var results = FileIdentity.EnsureUniqueIds([invalid, verbs], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal([new IdResult.Unreadable(), new IdResult.Found("7f3a9c2e")], results);
+    }
+
+    [MacOSFact]
+    public void EnsureUniqueIds_UnreadableFileWithSameIdCreatedEarlier_LeavesBothFilesUnchanged()
+    {
+        byte[] invalidBytes = [.. IdLine, 0x73, 0x75, 0x6D, 0x6D, 0x65, 0x72, 0x09, 0xE9, 0x74, 0xE9];
+        var verbsBytes = Encoding.UTF8.GetBytes("# vocabdrill-id: 7f3a9c2e\ndog\tchien\n");
+        var invalid = CreateFileCreatedAt(invalidBytes, "invalid.txt", January1);
+        var verbs = CreateFileCreatedAt(verbsBytes, "verbs.txt", February1);
+
+        FileIdentity.EnsureUniqueIds([invalid, verbs], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal(invalidBytes, File.ReadAllBytes(invalid));
+        Assert.Equal(verbsBytes, File.ReadAllBytes(verbs));
+    }
+
+    [MacOSTheory]
+    [InlineData("﻿# vocabdrill-id: 7f3a9c2e\r\ncat\tchat\r\n", "﻿# vocabdrill-id: 0b4d1e85\r\ncat\tchat\r\n")]
+    [InlineData("cat\tchat\r\n# vocabdrill-id: 7f3a9c2e\r\n# vocabdrill-id: 7f3a9c2e\r\n", "cat\tchat\r\n# vocabdrill-id: 0b4d1e85\r\n# vocabdrill-id: 7f3a9c2e\r\n")]
+    [InlineData("# vocabdrill-id: 7f3a9c2e\n# vocabdrill-id: 5a6b7c8d\ndog\tchien", "# vocabdrill-id: 0b4d1e85\n# vocabdrill-id: 5a6b7c8d\ndog\tchien")]
+    [InlineData("  # vocabdrill-id: 7f3a9c2e \r\ndog\tchien", "  # vocabdrill-id: 0b4d1e85 \r\ndog\tchien")]
+    [InlineData("\t# vocabdrill-id: 7f3a9c2e\t\ncat\tchat\n", "\t# vocabdrill-id: 0b4d1e85\t\ncat\tchat\n")]
+    [InlineData("summer\tété\nboy\tgarçon\n# vocabdrill-id: 7f3a9c2e\nfather\tpère", "summer\tété\nboy\tgarçon\n# vocabdrill-id: 0b4d1e85\nfather\tpère")]
+    [InlineData("cat\t7f3a9c2e\n# vocabdrill-id: 7f3a9c2e\n", "cat\t7f3a9c2e\n# vocabdrill-id: 0b4d1e85\n")]
+    [InlineData("# vocabdrill-id: 7f3a9c2e old\n# vocabdrill-id: 7F3A9C2E\n# vocabdrill-id: 7f3a9c2e\n", "# vocabdrill-id: 7f3a9c2e old\n# vocabdrill-id: 7F3A9C2E\n# vocabdrill-id: 0b4d1e85\n")]
+    [InlineData("cat\tchat\n# vocabdrill-id: 7f3a9c2e", "cat\tchat\n# vocabdrill-id: 0b4d1e85")]
+    [InlineData("cat\tchat\r\ndog\tchien\n# vocabdrill-id: 7f3a9c2e\r\n", "cat\tchat\r\ndog\tchien\n# vocabdrill-id: 0b4d1e85\r\n")]
+    public void EnsureUniqueIds_CopyCreatedLater_ReplacesOnlyIdCharactersOfFirstIdLine(string content, string expected)
+    {
+        CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "verbs.txt", January1);
+        var copy = CreateFileCreatedAt(content, "a-verbs.txt", February1);
+        var verbs = Path.Combine(_folder.Path, "verbs.txt");
+
+        FileIdentity.EnsureUniqueIds([copy, verbs], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(expected), File.ReadAllBytes(copy));
+    }
+
+    [MacOSFact]
+    [UnsupportedOSPlatform("windows")]
+    public void EnsureUniqueIds_CopyInReadOnlyFolder_ReturnsFoundSharedIdForCopy()
+    {
+        var folder = _folder.CreateFolder("animaux");
+        var copy = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", Path.Combine("animaux", "a-verbs.txt"), February1);
+        var verbs = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "verbs.txt", January1);
+        _folder.MakeFolderReadOnly(folder);
+
+        var results = FileIdentity.EnsureUniqueIds([copy, verbs], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal([new IdResult.Found("7f3a9c2e"), new IdResult.Found("7f3a9c2e")], results);
+    }
+
+    [MacOSFact]
+    [UnsupportedOSPlatform("windows")]
+    public void EnsureUniqueIds_CopyInReadOnlyFolder_LeavesCopyBytesUnchanged()
+    {
+        var folder = _folder.CreateFolder("animaux");
+        var original = Encoding.UTF8.GetBytes("# vocabdrill-id: 7f3a9c2e\nsummer\tété\n");
+        var copy = CreateFileCreatedAt(original, Path.Combine("animaux", "a-verbs.txt"), February1);
+        var verbs = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "verbs.txt", January1);
+        _folder.MakeFolderReadOnly(folder);
+
+        FileIdentity.EnsureUniqueIds([copy, verbs], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal(original, File.ReadAllBytes(copy));
+    }
+
+    [MacOSFact]
+    [UnsupportedOSPlatform("windows")]
+    public void EnsureUniqueIds_CopyInReadOnlyFolder_StillAssignsIdToOtherFileWithoutId()
+    {
+        var folder = _folder.CreateFolder("animaux");
+        var copy = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", Path.Combine("animaux", "a-verbs.txt"), February1);
+        var b = CreateFileCreatedAt("dog\tchien\n", "b.txt", February1);
+        var verbs = CreateFileCreatedAt("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "verbs.txt", January1);
+        _folder.MakeFolderReadOnly(folder);
+
+        var results = FileIdentity.EnsureUniqueIds([copy, b, verbs], new ScriptedIds("0b4d1e85", "c1d2e3f4").Next);
+
+        var found = Assert.IsType<IdResult.Found>(results[1]);
+        Assert.Contains(found.Id, ScriptedNewIds);
+        Assert.Equal(found, FileIdentity.ReadId(b));
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void EnsureUniqueIds_FileWithoutIdInReadOnlyFolder_ReturnsMissingAndProcessesOthers()
+    {
+        var folder = _folder.CreateFolder("animaux");
+        var locked = _folder.CreateFile("cat\tchat\n", Path.Combine("animaux", "a.txt"));
+        var b = _folder.CreateFile("dog\tchien\n", "b.txt");
+        _folder.MakeFolderReadOnly(folder);
+
+        var results = FileIdentity.EnsureUniqueIds([locked, b], new ScriptedIds("0b4d1e85", "c1d2e3f4").Next);
+
+        Assert.IsType<IdResult.Missing>(results[0]);
+        var found = Assert.IsType<IdResult.Found>(results[1]);
+        Assert.Contains(found.Id, ScriptedNewIds);
+        Assert.Equal(found, FileIdentity.ReadId(b));
+    }
+
+    private string CreateFileCreatedAt(string content, string name, DateTime creationTime) =>
+        CreateFileCreatedAt(Encoding.UTF8.GetBytes(content), name, creationTime);
+
+    private string CreateFileCreatedAt(byte[] bytes, string name, DateTime creationTime)
+    {
+        var path = _folder.CreateFile(bytes, name);
+        File.SetCreationTimeUtc(path, creationTime);
+        return path;
+    }
+
+    private static string[] FoundIds(params IdResult[] results) =>
+        [.. results.Select(result => Assert.IsType<IdResult.Found>(result).Id).Order(StringComparer.Ordinal)];
 }

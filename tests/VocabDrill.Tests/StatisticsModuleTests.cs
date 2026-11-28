@@ -206,6 +206,18 @@ public sealed class StatisticsModuleTests : IDisposable
     }
 
     [Fact]
+    public void Load_ValidFileWithBom_ReturnsRecords()
+    {
+        _folder.CreateFileWithBom(
+            """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""",
+            StatisticsFileName);
+
+        var result = StatisticsModule.Load(_folder.Path, Clock);
+
+        AssertLoaded(result, new StatisticsRecord("7f3a9c2e", 3, 1840));
+    }
+
+    [Fact]
     public void Load_EmptyArray_ReturnsNoRecords()
     {
         _folder.CreateFile("[]", StatisticsFileName);
@@ -458,6 +470,30 @@ public sealed class StatisticsModuleTests : IDisposable
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed);
 
         Assert.Equal([new StatisticsRecord("7f3a9c2e", expectedCompletions, 2685)], ReadSavedRecords(_folder.Path));
+    }
+
+    [Fact]
+    public void RecordPractice_ValidFileWithBom_ReturnsSaved()
+    {
+        _folder.CreateFileWithBom(
+            """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""",
+            StatisticsFileName);
+
+        var result = StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
+
+        Assert.IsType<SaveResult.Saved>(result);
+    }
+
+    [Fact]
+    public void RecordPractice_ValidFileWithBom_StoresAccumulatedRecord()
+    {
+        _folder.CreateFileWithBom(
+            """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""",
+            StatisticsFileName);
+
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
+
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 4, 2685)], ReadSavedRecords(_folder.Path));
     }
 
     [Fact]

@@ -32,6 +32,8 @@ internal static class FileIdentity
             : file.Result).ToList();
     }
 
+    internal static bool IsId(string value) => value.Length == IdLength && value.All(char.IsAsciiHexDigitLower);
+
     internal static string NewId(Random random) =>
         string.Concat(Enumerable.Range(0, IdLength).Select(_ => HexDigits[random.Next(HexDigits.Length)]));
 
@@ -163,7 +165,5 @@ internal static class FileIdentity
         || (!OperatingSystem.IsWindows() && !File.GetUnixFileMode(path).HasFlag(UnixFileMode.UserWrite));
 
     private static bool IsIdLine(string line) =>
-        line.Length == IdPrefix.Length + IdLength
-        && line.StartsWith(IdPrefix, StringComparison.Ordinal)
-        && line[IdPrefix.Length..].All(char.IsAsciiHexDigitLower);
+        line.StartsWith(IdPrefix, StringComparison.Ordinal) && IsId(line[IdPrefix.Length..]);
 }

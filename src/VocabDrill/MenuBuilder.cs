@@ -54,6 +54,16 @@ internal static class MenuBuilder
 
     internal static string SeparatorLine(string category) => MenuLayout.SeparatorLine(category);
 
+    internal static int PageCount(int fileCount) => throw new NotImplementedException();
+
+    internal static IReadOnlyList<MenuLine> Render(
+        IReadOnlyList<MenuRow> rows,
+        int page,
+        int fileCompletionsForSuccess,
+        long totalPracticeSeconds,
+        IReadOnlyList<string> messages) =>
+        throw new NotImplementedException();
+
     private static int CountWords(string path)
     {
         if (!ContentFile.TryReadBytes(path, File.ReadAllBytes, out var bytes, out _))

@@ -352,15 +352,17 @@ When 180 seconds pass without a key press, the timer pauses and those 180 second
 | FileCompletions | Number of file completions (§1) |
 | TotalPracticeSeconds | Sum of practice times, in whole seconds |
 
-- Read every time the menu is shown. Written when a practice ends (finish or Esc → y).
-- Writes are atomic: write to a temporary file in the same folder, then rename it over `statistics.json`.
+- The file is valid when it is a JSON array of objects, each with a `FileId` in the format of §5.5 and `FileCompletions` and `TotalPracticeSeconds` as non-negative integers, and no `FileId` appears twice. Unknown fields are ignored.
+- Read every time the menu is shown. Written when a practice ends (finish or Esc → y): the file is read again, the practiced file's record is updated or appended, and the other records are written unchanged.
+- Writes are atomic: write to a temporary file `.statistics.json.vocabdrill-tmp` in the same folder, then rename it over `statistics.json`. A leftover temporary file is overwritten.
 - Records of deleted files are kept.
 - Missing file: statistics are empty. The file is created on the first save.
 
 ### 11.2 Failures
 
-- Invalid JSON or schema: rename the file to `statistics.corrupted-{yyyy-MM-dd-HHmmss}.json`, start with empty statistics, and show `The statistics file was corrupted and has been reset. Backup: {file}.` above the menu.
-- Save failure: show `Could not save statistics: {reason}.` above the menu. The application keeps running.
+- Invalid JSON or schema: rename the file to `statistics.corrupted-{yyyy-MM-dd-HHmmss}.json` (local time), start with empty statistics, and show `The statistics file was corrupted and has been reset. Backup: {file}.` above the menu.
+- The file cannot be read, or an invalid file cannot be renamed: statistics are empty for this menu, and no message is shown.
+- Save failure: show `Could not save statistics: {reason}.` above the menu. The application keeps running. A save fails without changing the file when the file cannot be read (its reason) or is invalid (`general error`).
 
 ### 11.3 Time formats
 

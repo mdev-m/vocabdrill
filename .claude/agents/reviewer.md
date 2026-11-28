@@ -26,7 +26,7 @@ Start by listing what you're reviewing: branch, commits (`git log --oneline main
 
 **Spec Conformance**: Every behavior in the diff matches `docs/spec.md`: rules, edge cases, and the exact message texts of §16. Flag behavior the spec does not describe and spec rules in the reviewed slice that have neither code nor a test.
 
-**Project Guidelines Compliance**: Verify adherence to `CLAUDE.md` and `docs/decisions.md`: module boundaries (spec §15), injected abstractions for file system, clock, random, console, and process; nullable and analyzer cleanliness; naming; no new packages without approval.
+**Project Guidelines Compliance**: Verify adherence to `CLAUDE.md` and `docs/decisions.md`: no comments in code (src/ and tests/, including spec references and XML doc comments); module boundaries (spec §15), injected abstractions for file system, clock, random, console, and process; nullable and analyzer cleanliness; naming; no new packages without approval.
 
 **Bug Detection**: Identify actual bugs — logic errors, off-by-one at boundaries, null handling, encoding and Unicode normalization mistakes, CRLF/BOM handling, culture-sensitive comparisons where the spec requires ordinal, non-atomic writes, resource leaks.
 
@@ -35,7 +35,7 @@ Start by listing what you're reviewing: branch, commits (`git log --oneline main
 - Expected values are literals or spec fixtures, never computed by production code
 - No assertions on test doubles; doubles only at the injected boundaries
 - Each test would fail on a realistic mutation (run the mutation check mentally)
-- Names follow `<Unit>_<Scenario>_<ExpectedResult>`; spec references present
+- Names follow `<Unit>_<Scenario>_<ExpectedResult>`
 
 **Test Coverage Gaps**: Missing edge cases, error results, and negative cases from the spec for the reviewed slice. For each, give an example failure it would catch.
 

@@ -39,7 +39,9 @@ The user names a module (spec §15) and a slice: a spec section, a set of §17 e
    - **Structure:** xUnit, Arrange-Act-Assert, one behavior per test, isolated fixtures.
    - **Location:** `tests/VocabDrill.Tests/<Module>Tests.cs`, namespace `VocabDrill.Tests`. Shared helpers in `tests/VocabDrill.Tests/Support/`.
    - **Naming:** `<Unit>_<Scenario>_<ExpectedResult>`, for example `Read_FileWithBom_ReturnsOneExercise`.
-   - **Traceability:** a `// spec §x.y` comment on each test or test group; §17 rows as `[InlineData]` with literal values.
+   - **Test data:** English ↔ French only, as in the spec — original in English, translation in French. Use French accents (é, è, ç) for non-ASCII cases.
+   - **No comments** anywhere in code — not in tests, not in stubs, including spec references and XML doc comments.
+   - **Traceability:** §17 rows as `[InlineData]` with literal values; the mapping test → spec section goes in your report, not in the code.
    - **Boundaries:** test doubles only for the injected abstractions (file system, `TimeProvider`, random, console, process). FileReader, MenuBuilder, and StatisticsModule get integration tests on a temporary folder created and deleted by a test fixture.
 4. Add the API stubs in `src/` so the solution builds with zero warnings.
 5. Run `dotnet build` and then the new tests (`dotnet test --filter "FullyQualifiedName~<Class>"`), then the whole suite (`dotnet test`).

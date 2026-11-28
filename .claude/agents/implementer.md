@@ -60,6 +60,7 @@ You MUST follow these rules exactly. Violating any of them is a failure.
    - Keep the public API the stubs declared; tests depend on it
    - Dependencies on file system, clock, random, console, and process go through the injected abstractions (decision 31); use `TimeProvider` for time
    - Keep methods small and focused
+   - No comments in code, including spec references and XML doc comments
    - Don't add error handling unless tests require it
 
 4. **Success Criteria**

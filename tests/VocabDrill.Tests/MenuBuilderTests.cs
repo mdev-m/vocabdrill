@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using System.Text;
 using VocabDrill.Tests.Support;
 
 namespace VocabDrill.Tests;
@@ -605,25 +606,14 @@ public sealed class MenuBuilderTests : IDisposable
         return path;
     }
 
-    private string CreateContentFile(string relativePath, string content)
-    {
-        var path = Path.Combine("content", relativePath);
-        _folder.CreateFolder(Path.GetDirectoryName(path)!);
-        return _folder.CreateFile(content, path);
-    }
+    private string CreateContentFile(string relativePath, string content = Exercises) =>
+        CreateContentFile(relativePath, Encoding.UTF8.GetBytes(content));
 
     private string CreateContentFile(string relativePath, byte[] bytes)
     {
         var path = Path.Combine("content", relativePath);
         _folder.CreateFolder(Path.GetDirectoryName(path)!);
         return _folder.CreateFile(bytes, path);
-    }
-
-    private void CreateContentFile(string relativePath)
-    {
-        var path = Path.Combine("content", relativePath);
-        _folder.CreateFolder(Path.GetDirectoryName(path)!);
-        _folder.CreateFile(Exercises, path);
     }
 
     private static void AssertEntries(IEnumerable<(string? Category, string Name)> expected, IReadOnlyList<MenuFile> files) =>

@@ -1,7 +1,373 @@
+using System.Runtime.Versioning;
+using System.Text;
+using VocabDrill.Tests.Support;
+
 namespace VocabDrill.Tests;
 
-public sealed class ThemeModuleTests
+public sealed class ThemeModuleTests : IDisposable
 {
+    private const string ThemesFolderName = "configuration/themes";
+
+    private const string DarkContent =
+        "{\n" +
+        "  \"Background\": \"#1E1E1E\",\n" +
+        "  \"Text\": \"#FFFFFF\",\n" +
+        "  \"Success\": \"#4EC94E\",\n" +
+        "  \"Error\": \"#F14C4C\"\n" +
+        "}\n";
+
+    private const string NordContent =
+        "{\n" +
+        "  \"Background\": \"#2E3440\",\n" +
+        "  \"Text\": \"#ECEFF4\",\n" +
+        "  \"Success\": \"#A3BE8C\",\n" +
+        "  \"Error\": \"#BF616A\"\n" +
+        "}\n";
+
+    private const string OceanContent =
+        "{\n" +
+        "  \"Background\": \"#102030\",\n" +
+        "  \"Text\": \"#E0E0E0\",\n" +
+        "  \"Success\": \"#00AA00\",\n" +
+        "  \"Error\": \"#AA0000\"\n" +
+        "}\n";
+
+    private static readonly Theme HardCodedDark = new("#1E1E1E", "#FFFFFF", "#4EC94E", "#F14C4C");
+
+    private readonly TemporaryFolder _folder = new();
+
+    public void Dispose() => _folder.Dispose();
+
+    public static TheoryData<string> InvalidContents { get; } = new()
+    {
+        "not json",
+        "",
+        "[]",
+        "{ \"Text\": \"#FFFFFF\", \"Success\": \"#4EC94E\", \"Error\": \"#F14C4C\" }",
+        "{ \"Background\": \"#1E1E1E\", \"Success\": \"#4EC94E\", \"Error\": \"#F14C4C\" }",
+        "{ \"Background\": \"#1E1E1E\", \"Text\": \"#FFFFFF\", \"Error\": \"#F14C4C\" }",
+        "{ \"Background\": \"#1E1E1E\", \"Text\": \"#FFFFFF\", \"Success\": \"#4EC94E\" }",
+        "{ \"Background\": \"#12345\", \"Text\": \"#FFFFFF\", \"Success\": \"#4EC94E\", \"Error\": \"#F14C4C\" }",
+        "{ \"Background\": \"1E1E1E\", \"Text\": \"#FFFFFF\", \"Success\": \"#4EC94E\", \"Error\": \"#F14C4C\" }",
+        "{ \"Background\": \"#1E1E1E\", \"Text\": \"#GGGGGG\", \"Success\": \"#4EC94E\", \"Error\": \"#F14C4C\" }",
+        "{ \"Background\": \"#1E1E1E\", \"Text\": \"#FFFFFF\", \"Success\": \"#1E1E1E0\", \"Error\": \"#F14C4C\" }",
+        "{ \"Background\": \"#1E1E1E\", \"Text\": \"#FFFFFF\", \"Success\": \"#4EC94E\", \"Error\": 16777215 }",
+        "{ \"Background\": \"#1E1E1E\", \"Text\": \"#FFFFFF\", \"Success\": \"#4EC94E\", \"Error\": null }",
+        "null",
+    };
+
+    [Theory]
+    [InlineData("Dark", "#1E1E1E", "#FFFFFF", "#4EC94E", "#F14C4C")]
+    [InlineData("Light", "#FFFFFF", "#1E1E1E", "#107C10", "#C50F1F")]
+    [InlineData("Blue", "#012456", "#FFFFFF", "#3BD16F", "#FF6B6B")]
+    [InlineData("SolarizedDark", "#002B36", "#93A1A1", "#859900", "#DC322F")]
+    [InlineData("Nord", "#2E3440", "#ECEFF4", "#A3BE8C", "#BF616A")]
+    [InlineData("Gruvbox", "#282828", "#EBDBB2", "#B8BB26", "#FB4934")]
+    [InlineData("Dracula", "#282A36", "#F8F8F2", "#50FA7B", "#FF5555")]
+    [InlineData("Monokai", "#272822", "#F8F8F2", "#A6E22E", "#F92672")]
+    public void Load_BuiltInFileMissing_ReturnsBuiltInTheme(string name, string background, string text, string success, string error)
+    {
+        _folder.CreateFolder(ThemesFolderName);
+
+        var result = ThemeModule.Load(_folder.Path, name);
+
+        Assert.Equal(new ThemeLoad(new Theme(background, text, success, error), false), result);
+    }
+
+    [Theory]
+    [InlineData("Dark", "#1E1E1E", "#FFFFFF", "#4EC94E", "#F14C4C")]
+    [InlineData("Light", "#FFFFFF", "#1E1E1E", "#107C10", "#C50F1F")]
+    [InlineData("Blue", "#012456", "#FFFFFF", "#3BD16F", "#FF6B6B")]
+    [InlineData("SolarizedDark", "#002B36", "#93A1A1", "#859900", "#DC322F")]
+    [InlineData("Nord", "#2E3440", "#ECEFF4", "#A3BE8C", "#BF616A")]
+    [InlineData("Gruvbox", "#282828", "#EBDBB2", "#B8BB26", "#FB4934")]
+    [InlineData("Dracula", "#282A36", "#F8F8F2", "#50FA7B", "#FF5555")]
+    [InlineData("Monokai", "#272822", "#F8F8F2", "#A6E22E", "#F92672")]
+    public void Load_BuiltInFileMissing_CreatesFileInSpecLayout(string name, string background, string text, string success, string error)
+    {
+        _folder.CreateFolder(ThemesFolderName);
+
+        ThemeModule.Load(_folder.Path, name);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(Layout(background, text, success, error)), File.ReadAllBytes(ThemePath(name)));
+    }
+
+    [Fact]
+    public void Load_NordFileMissing_CreatesExactNordBytes()
+    {
+        _folder.CreateFolder(ThemesFolderName);
+
+        ThemeModule.Load(_folder.Path, "Nord");
+
+        Assert.Equal(Encoding.UTF8.GetBytes(NordContent), File.ReadAllBytes(ThemePath("Nord")));
+    }
+
+    [Fact]
+    public void Load_BuiltInWithThemesFolderMissing_ReturnsBuiltInTheme()
+    {
+        _folder.CreateFolder("configuration");
+
+        var result = ThemeModule.Load(_folder.Path, "Nord");
+
+        Assert.Equal(new ThemeLoad(new Theme("#2E3440", "#ECEFF4", "#A3BE8C", "#BF616A"), false), result);
+    }
+
+    [Fact]
+    public void Load_BuiltInWithThemesFolderMissing_CreatesFolderAndFile()
+    {
+        _folder.CreateFolder("configuration");
+
+        ThemeModule.Load(_folder.Path, "Nord");
+
+        Assert.Equal(Encoding.UTF8.GetBytes(NordContent), File.ReadAllBytes(ThemePath("Nord")));
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidContents))]
+    public void Load_BuiltInFileInvalid_ReturnsBuiltInTheme(string content)
+    {
+        WriteTheme("Nord", content);
+
+        var result = ThemeModule.Load(_folder.Path, "Nord");
+
+        Assert.Equal(new ThemeLoad(new Theme("#2E3440", "#ECEFF4", "#A3BE8C", "#BF616A"), false), result);
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidContents))]
+    public void Load_BuiltInFileInvalid_RecreatesFileInSpecLayout(string content)
+    {
+        WriteTheme("Nord", content);
+
+        ThemeModule.Load(_folder.Path, "Nord");
+
+        Assert.Equal(Encoding.UTF8.GetBytes(NordContent), File.ReadAllBytes(ThemePath("Nord")));
+    }
+
+    [Fact]
+    public void Load_BuiltInFileWithChangedColors_ReturnsFileColors()
+    {
+        WriteTheme("Dark", DarkContent.Replace("#1E1E1E", "#000000", StringComparison.Ordinal));
+
+        var result = ThemeModule.Load(_folder.Path, "Dark");
+
+        Assert.Equal(new ThemeLoad(new Theme("#000000", "#FFFFFF", "#4EC94E", "#F14C4C"), false), result);
+    }
+
+    [Fact]
+    public void Load_BuiltInFileWithChangedColors_LeavesFileUnchanged()
+    {
+        var content = DarkContent.Replace("#1E1E1E", "#000000", StringComparison.Ordinal);
+        WriteTheme("Dark", content);
+
+        ThemeModule.Load(_folder.Path, "Dark");
+
+        Assert.Equal(Encoding.UTF8.GetBytes(content), File.ReadAllBytes(ThemePath("Dark")));
+    }
+
+    [Theory]
+    [InlineData("Nord")]
+    [InlineData("Ocean")]
+    public void Load_FileWithLowerCaseHex_ReturnsColorsAsWritten(string name)
+    {
+        WriteTheme(name, "{ \"Background\": \"#2e3440\", \"Text\": \"#eceff4\", \"Success\": \"#a3Be8c\", \"Error\": \"#bf616a\" }");
+
+        var result = ThemeModule.Load(_folder.Path, name);
+
+        Assert.Equal(new ThemeLoad(new Theme("#2e3440", "#eceff4", "#a3Be8c", "#bf616a"), false), result);
+    }
+
+    [Theory]
+    [InlineData("Nord")]
+    [InlineData("Ocean")]
+    public void Load_FileWithLowerCaseHex_LeavesFileUnchanged(string name)
+    {
+        const string content = "{ \"Background\": \"#2e3440\", \"Text\": \"#eceff4\", \"Success\": \"#a3Be8c\", \"Error\": \"#bf616a\" }";
+        WriteTheme(name, content);
+
+        ThemeModule.Load(_folder.Path, name);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(content), File.ReadAllBytes(ThemePath(name)));
+    }
+
+    [Theory]
+    [InlineData("Nord")]
+    [InlineData("Ocean")]
+    public void Load_FileWithUnknownFields_ReturnsFileColors(string name)
+    {
+        WriteTheme(name, "{ \"Name\": \"été\", \"Background\": \"#102030\", \"Text\": \"#E0E0E0\", \"Success\": \"#00AA00\", \"Error\": \"#AA0000\", \"Border\": 3 }");
+
+        var result = ThemeModule.Load(_folder.Path, name);
+
+        Assert.Equal(new ThemeLoad(new Theme("#102030", "#E0E0E0", "#00AA00", "#AA0000"), false), result);
+    }
+
+    [Theory]
+    [InlineData("Nord")]
+    [InlineData("Ocean")]
+    public void Load_FileWithUnknownFields_LeavesFileUnchanged(string name)
+    {
+        const string content = "{ \"Name\": \"été\", \"Background\": \"#102030\", \"Text\": \"#E0E0E0\", \"Success\": \"#00AA00\", \"Error\": \"#AA0000\", \"Border\": 3 }";
+        WriteTheme(name, content);
+
+        ThemeModule.Load(_folder.Path, name);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(content), File.ReadAllBytes(ThemePath(name)));
+    }
+
+    [Theory]
+    [InlineData("Nord")]
+    [InlineData("Ocean")]
+    public void Load_FileWithBom_ReturnsFileColors(string name)
+    {
+        WriteThemeWithBom(name, OceanContent);
+
+        var result = ThemeModule.Load(_folder.Path, name);
+
+        Assert.Equal(new ThemeLoad(new Theme("#102030", "#E0E0E0", "#00AA00", "#AA0000"), false), result);
+    }
+
+    [Theory]
+    [InlineData("Nord")]
+    [InlineData("Ocean")]
+    public void Load_FileWithBom_LeavesFileUnchanged(string name)
+    {
+        WriteThemeWithBom(name, OceanContent);
+
+        ThemeModule.Load(_folder.Path, name);
+
+        Assert.Equal([0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes(OceanContent)], File.ReadAllBytes(ThemePath(name)));
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Load_BuiltInFileMissingInReadOnlyThemesFolder_ReturnsBuiltInTheme()
+    {
+        _folder.MakeFolderReadOnly(_folder.CreateFolder(ThemesFolderName));
+
+        var result = ThemeModule.Load(_folder.Path, "Nord");
+
+        Assert.Equal(new ThemeLoad(new Theme("#2E3440", "#ECEFF4", "#A3BE8C", "#BF616A"), false), result);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Load_BuiltInFileMissingInReadOnlyThemesFolder_CreatesNoFile()
+    {
+        _folder.MakeFolderReadOnly(_folder.CreateFolder(ThemesFolderName));
+
+        ThemeModule.Load(_folder.Path, "Nord");
+
+        Assert.False(File.Exists(ThemePath("Nord")));
+    }
+
+    [Fact]
+    public void Load_CustomFileValid_ReturnsFileColors()
+    {
+        WriteTheme("Ocean", OceanContent);
+
+        var result = ThemeModule.Load(_folder.Path, "Ocean");
+
+        Assert.Equal(new ThemeLoad(new Theme("#102030", "#E0E0E0", "#00AA00", "#AA0000"), false), result);
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidContents))]
+    public void Load_CustomFileInvalid_ReturnsHardCodedDarkAndCustomInvalid(string content)
+    {
+        WriteTheme("Ocean", content);
+
+        var result = ThemeModule.Load(_folder.Path, "Ocean");
+
+        Assert.Equal(new ThemeLoad(HardCodedDark, true), result);
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidContents))]
+    public void Load_CustomFileInvalid_LeavesFileUnchanged(string content)
+    {
+        WriteTheme("Ocean", content);
+
+        ThemeModule.Load(_folder.Path, "Ocean");
+
+        Assert.Equal(Encoding.UTF8.GetBytes(content), File.ReadAllBytes(ThemePath("Ocean")));
+    }
+
+    [Fact]
+    public void Load_CustomFileInvalidWithChangedDarkFile_ReturnsHardCodedDark()
+    {
+        WriteTheme("Dark", DarkContent.Replace("#1E1E1E", "#000000", StringComparison.Ordinal));
+        WriteTheme("Ocean", "not json");
+
+        var result = ThemeModule.Load(_folder.Path, "Ocean");
+
+        Assert.Equal(new ThemeLoad(HardCodedDark, true), result);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Load_CustomFileUnreadable_ReturnsHardCodedDarkAndCustomInvalid()
+    {
+        _folder.CreateFolder(ThemesFolderName);
+        _folder.CreateUnreadableFile(OceanContent, ThemesFolderName + "/Ocean.json");
+
+        var result = ThemeModule.Load(_folder.Path, "Ocean");
+
+        Assert.Equal(new ThemeLoad(HardCodedDark, true), result);
+    }
+
+    [Fact]
+    public void Load_CustomFileMissing_ReturnsHardCodedDarkAndCustomInvalid()
+    {
+        _folder.CreateFolder(ThemesFolderName);
+
+        var result = ThemeModule.Load(_folder.Path, "Ocean");
+
+        Assert.Equal(new ThemeLoad(HardCodedDark, true), result);
+    }
+
+    [Fact]
+    public void Load_CustomFileMissing_CreatesNoFile()
+    {
+        var themesFolder = _folder.CreateFolder(ThemesFolderName);
+
+        ThemeModule.Load(_folder.Path, "Ocean");
+
+        Assert.Empty(Directory.EnumerateFileSystemEntries(themesFolder));
+    }
+
+    [Fact]
+    public void Load_CustomFileMissingWithThemesFolderMissing_CreatesNothing()
+    {
+        var configurationFolder = _folder.CreateFolder("configuration");
+
+        ThemeModule.Load(_folder.Path, "Ocean");
+
+        Assert.Empty(Directory.EnumerateFileSystemEntries(configurationFolder));
+    }
+
+    private static string Layout(string background, string text, string success, string error) =>
+        "{\n" +
+        $"  \"Background\": \"{background}\",\n" +
+        $"  \"Text\": \"{text}\",\n" +
+        $"  \"Success\": \"{success}\",\n" +
+        $"  \"Error\": \"{error}\"\n" +
+        "}\n";
+
+    private string ThemePath(string name) => Path.Combine(_folder.Path, ThemesFolderName, name + ".json");
+
+    private void WriteTheme(string name, string content)
+    {
+        _folder.CreateFolder(ThemesFolderName);
+        _folder.CreateFile(content, ThemesFolderName + "/" + name + ".json");
+    }
+
+    private void WriteThemeWithBom(string name, string content)
+    {
+        _folder.CreateFolder(ThemesFolderName);
+        _folder.CreateFileWithBom(content, ThemesFolderName + "/" + name + ".json");
+    }
+
     [Theory]
     [InlineData("truecolor")]
     [InlineData("24bit")]

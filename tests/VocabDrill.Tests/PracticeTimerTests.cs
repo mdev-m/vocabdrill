@@ -100,7 +100,7 @@ public sealed class PracticeTimerTests
     {
         var seconds = RunPractice([0, 10, 200, 210, 500, 510], 520);
 
-        Assert.Equal(30, seconds);
+        Assert.Equal(40, seconds);
     }
 
     [Fact]

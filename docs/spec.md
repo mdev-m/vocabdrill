@@ -352,7 +352,7 @@ When 180 seconds pass without a key press, the timer pauses and those 180 second
 | FileCompletions | Number of file completions (§1) |
 | TotalPracticeSeconds | Sum of practice times, in whole seconds |
 
-- The file is valid when it is a JSON array of objects, each with a `FileId` in the format of §5.5 and `FileCompletions` and `TotalPracticeSeconds` as non-negative integers (at most 2147483647 and 9223372036854775807), and no `FileId` appears twice. Unknown fields are ignored and are not kept when the file is written.
+- The file is valid when it is a JSON array of objects, each with a `FileId` in the format of §5.5 and `FileCompletions` and `TotalPracticeSeconds` as non-negative integers (at most 2147483647 and 9223372036854775807), and no `FileId` appears twice. Unknown fields are ignored and are not kept when the file is written. A UTF-8 BOM is accepted; the file is written without one.
 - Read every time the menu is shown. Written when a practice ends (finish or Esc → y): the file is read again, the practiced file's record is updated or appended, and the other records are written unchanged.
 - Writes are atomic: write to a temporary file `.statistics.json.vocabdrill-tmp` in the same folder, then rename it over `statistics.json`. A leftover temporary file is overwritten.
 - Records of deleted files are kept.

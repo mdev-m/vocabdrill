@@ -91,6 +91,9 @@ jobs:
         with:
           global-json-file: global.json
 
+      - name: Test on macOS
+        run: dotnet test --configuration Release --logger "console;verbosity=normal"
+
       - name: Publish single-file executable
         run: dotnet publish src/VocabDrill --configuration Release --runtime osx-arm64 --output publish
 

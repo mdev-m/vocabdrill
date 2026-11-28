@@ -6,6 +6,7 @@ internal sealed class ScriptedTerminal : ITerminal
 {
     private readonly Queue<Step> _steps = new();
     private readonly StringBuilder _output = new();
+    private readonly List<(string Text, Action Action)> _writeHooks = [];
 
     public ScriptedTerminal(params ConsoleKeyInfo[] keys)
     {
@@ -34,6 +35,12 @@ internal sealed class ScriptedTerminal : ITerminal
         return this;
     }
 
+    public ScriptedTerminal AfterWriting(string text, Action action)
+    {
+        _writeHooks.Add((text, action));
+        return this;
+    }
+
     public ConsoleKeyInfo ReadKey()
     {
         while (_steps.Count > 0)
@@ -53,6 +60,12 @@ internal sealed class ScriptedTerminal : ITerminal
     public void Write(string text)
     {
         _output.Append(text);
+        var hooks = _writeHooks.Where(hook => text.Contains(hook.Text, StringComparison.Ordinal)).ToList();
+        foreach (var hook in hooks)
+        {
+            _writeHooks.Remove(hook);
+            hook.Action();
+        }
     }
 
     private sealed record Step(ConsoleKeyInfo Key, Action? Action);

@@ -8,6 +8,7 @@ internal static class StatisticsModule
 {
     private const string StatisticsFileName = "statistics.json";
     private const string TemporaryFileName = ".statistics.json.vocabdrill-tmp";
+    private static readonly byte[] Utf8Bom = [0xEF, 0xBB, 0xBF];
 
     internal static string FormatPracticeTime(long seconds) =>
         $"{Quantity(seconds / 60, "minute")}, {Quantity(seconds % 60, "second")}";
@@ -64,10 +65,13 @@ internal static class StatisticsModule
                 : new StoredStatistics.Unreadable(failure);
         }
 
-        return TryParse(bytes, out var records)
+        return TryParse(WithoutBom(bytes), out var records)
             ? new StoredStatistics.Found(records)
             : new StoredStatistics.Invalid();
     }
+
+    private static ReadOnlyMemory<byte> WithoutBom(byte[] bytes) =>
+        bytes.AsSpan().StartsWith(Utf8Bom) ? bytes.AsMemory(Utf8Bom.Length) : bytes;
 
     private static StatisticsLoad MoveToBackup(string appFolder, string path, TimeProvider timeProvider)
     {
@@ -158,7 +162,7 @@ internal static class StatisticsModule
     private static FailureReason ToFailureReason(Exception exception) =>
         exception is UnauthorizedAccessException ? FailureReason.PermissionDenied : FailureReason.GeneralError;
 
-    private static bool TryParse(byte[] bytes, [NotNullWhen(true)] out List<StatisticsRecord>? records)
+    private static bool TryParse(ReadOnlyMemory<byte> bytes, [NotNullWhen(true)] out List<StatisticsRecord>? records)
     {
         records = null;
         try

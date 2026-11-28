@@ -212,7 +212,7 @@ All four fields are required, each a JSON string in `#RRGGBB` format (hex digits
   1. Files without a category.
   2. Categories. Inside a category: its own files, then each subfolder in order, depth-first, with the same rule.
 - A category without files is hidden.
-- `Archive` is matched case-insensitively. Hidden files and folders (names starting with `.`) are skipped. Symbolic links to folders are not followed; symbolic links to files are listed.
+- `Archive` is matched case-insensitively. Hidden files and folders (names starting with `.`) are skipped. Symbolic links to folders are not followed; symbolic links to files are listed. A subfolder that cannot be read is skipped.
 - Equal names under the case-insensitive comparison are ordered by ordinal comparison.
 - A missing `content/` folder is created; when it cannot be created, the menu shows no files.
 - Numbers start at 1 and continue across categories.

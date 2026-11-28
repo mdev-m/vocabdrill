@@ -135,7 +135,7 @@ Accents and diacritics are significant: `e`, `é`, `è`, `ê` are different lett
 | FileCompletionsForSuccess | integer, 1–99 | A menu row is shown in the success color when the file's completions ≥ this value |
 | Theme | non-empty string; a built-in theme name or the name of an existing file in `configuration/themes/` | Active theme |
 | TargetLanguage | string matching `^[a-z]{2}_[A-Z]{2}$` | Locale of translations, used to pick a voice |
-| Voice | string, may be empty | Name of a macOS voice; empty means the system default voice for TargetLanguage |
+| Voice | string, may be empty | Name of a macOS voice; empty means the first listed voice for TargetLanguage (§12.1) |
 
 - The file is valid when it is a JSON object containing all fields with valid values. Unknown fields are ignored. Integers must be JSON integers (`5.0` is invalid), strings must be JSON strings, and `null` is invalid. A UTF-8 BOM is accepted.
 - A Theme name is matched case-sensitively; a name containing `/` is invalid.

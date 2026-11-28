@@ -15,9 +15,6 @@ internal static class MenuLayout
     private const char SeparatorFill = '=';
     private const string Ellipsis = "…";
     private const int PageSize = 100;
-    private const string Welcome = "WELCOME TO VOCABDRILL!";
-    private const string NoFiles = "No files found. Add .txt files to the content folder.";
-    private const string TotalTimePrefix = "Total practice time: ";
 
     internal static int PageCount(int fileCount) => Math.Max(1, (fileCount + PageSize - 1) / PageSize);
 
@@ -29,7 +26,7 @@ internal static class MenuLayout
         IReadOnlyList<string> messages)
     {
         var lines = messages.Select(Plain).ToList();
-        lines.Add(Plain(Welcome));
+        lines.Add(Plain(Messages.Welcome));
         lines.Add(Plain(string.Empty));
         lines.Add(Plain(HeaderLine()));
         lines.Add(Plain(Underline()));
@@ -40,7 +37,7 @@ internal static class MenuLayout
         }
 
         lines.Add(Plain(string.Empty));
-        lines.Add(Plain(TotalTimePrefix + StatisticsModule.FormatTotalTime(totalPracticeSeconds)));
+        lines.Add(Plain(Messages.TotalTime(StatisticsModule.FormatTotalTime(totalPracticeSeconds))));
         return lines;
     }
 
@@ -67,7 +64,7 @@ internal static class MenuLayout
     {
         if (rows.Count == 0)
         {
-            lines.Add(Plain(NoFiles));
+            lines.Add(Plain(Messages.NoFiles));
             return;
         }
 
@@ -89,15 +86,14 @@ internal static class MenuLayout
     {
         var from = page * PageSize + 1;
         var to = Math.Min(total, (page + 1) * PageSize);
-        var range = $"{Number(from)}–{Number(to)} of {Number(total)}.";
         if (page == 0)
         {
-            return $"{range} Press → for the next page.";
+            return Messages.PageFirst(from, to, total);
         }
 
         return to == total
-            ? $"{range} Press ← for the previous page."
-            : $"{range} Press ← for the previous page, → for the next page.";
+            ? Messages.PageLast(from, to, total)
+            : Messages.PageMiddle(from, to, total);
     }
 
     private static MenuLine Plain(string text) => new(text, false);
@@ -109,7 +105,7 @@ internal static class MenuLayout
             .Append(Pad(name, NameWidth + ColumnGap))
             .Append(Pad(words, WordsWidth + ColumnGap))
             .Append(completions);
-        return line.ToString().TrimEnd(' ');
+        return line.ToString();
     }
 
     private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);

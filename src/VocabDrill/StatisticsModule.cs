@@ -22,16 +22,55 @@ internal static class StatisticsModule
     internal static StatisticsLoad Load(string appFolder, TimeProvider timeProvider)
     {
         var path = Path.Combine(appFolder, StatisticsFileName);
-        if (!ContentFile.TryReadBytes(path, File.ReadAllBytes, out var bytes, out _))
+        return Read(path) switch
         {
-            return new StatisticsLoad.Loaded([]);
+            StoredStatistics.Found found => new StatisticsLoad.Loaded(found.Records),
+            StoredStatistics.Invalid => MoveToBackup(appFolder, path, timeProvider),
+            _ => new StatisticsLoad.Loaded([]),
+        };
+    }
+
+    internal static SaveResult RecordPractice(string appFolder, string fileId, long seconds, bool completed)
+    {
+        var path = Path.Combine(appFolder, StatisticsFileName);
+        List<StatisticsRecord> records;
+        switch (Read(path))
+        {
+            case StoredStatistics.Found found:
+                records = found.Records;
+                break;
+            case StoredStatistics.Unreadable unreadable:
+                return new SaveResult.Failed(ToFailureReason(unreadable.Failure));
+            case StoredStatistics.Invalid:
+                return new SaveResult.Failed(FailureReason.GeneralError);
+            default:
+                records = [];
+                break;
         }
 
-        if (TryParse(bytes, out var records))
+        AddPractice(records, fileId, seconds, completed ? 1 : 0);
+        return Write(appFolder, path, records);
+    }
+
+    internal static long TotalPracticeSeconds(IEnumerable<StatisticsRecord> records) =>
+        records.Sum(record => record.TotalPracticeSeconds);
+
+    private static StoredStatistics Read(string path)
+    {
+        if (!ContentFile.TryReadBytes(path, File.ReadAllBytes, out var bytes, out var failure))
         {
-            return new StatisticsLoad.Loaded(records);
+            return failure is FileNotFoundException
+                ? new StoredStatistics.Missing()
+                : new StoredStatistics.Unreadable(failure);
         }
 
+        return TryParse(bytes, out var records)
+            ? new StoredStatistics.Found(records)
+            : new StoredStatistics.Invalid();
+    }
+
+    private static StatisticsLoad MoveToBackup(string appFolder, string path, TimeProvider timeProvider)
+    {
         var backupName = string.Create(
             CultureInfo.InvariantCulture,
             $"statistics.corrupted-{timeProvider.GetLocalNow():yyyy-MM-dd-HHmmss}.json");
@@ -45,29 +84,6 @@ internal static class StatisticsModule
             return new StatisticsLoad.Loaded([]);
         }
     }
-
-    internal static SaveResult RecordPractice(string appFolder, string fileId, long seconds, bool completed)
-    {
-        var path = Path.Combine(appFolder, StatisticsFileName);
-        List<StatisticsRecord>? records = [];
-        if (ContentFile.TryReadBytes(path, File.ReadAllBytes, out var bytes, out var failure))
-        {
-            if (!TryParse(bytes, out records))
-            {
-                return new SaveResult.Failed(FailureReason.GeneralError);
-            }
-        }
-        else if (failure is not FileNotFoundException)
-        {
-            return new SaveResult.Failed(ToFailureReason(failure));
-        }
-
-        AddPractice(records, fileId, seconds, completed ? 1 : 0);
-        return Write(appFolder, path, records);
-    }
-
-    internal static long TotalPracticeSeconds(IEnumerable<StatisticsRecord> records) =>
-        records.Sum(record => record.TotalPracticeSeconds);
 
     private static void AddPractice(List<StatisticsRecord> records, string fileId, long seconds, int completions)
     {
@@ -172,7 +188,7 @@ internal static class StatisticsModule
             records = parsed;
             return true;
         }
-        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
+        catch (JsonException)
         {
             return false;
         }
@@ -181,25 +197,74 @@ internal static class StatisticsModule
     private static bool TryParseRecord(JsonElement element, [NotNullWhen(true)] out StatisticsRecord? record)
     {
         record = null;
-        if (element.ValueKind == JsonValueKind.Object
-            && element.TryGetProperty("FileId", out var fileId)
-            && fileId.ValueKind == JsonValueKind.String
-            && FileIdentity.IsId(fileId.GetString()!)
-            && element.TryGetProperty("FileCompletions", out var completions)
-            && completions.ValueKind == JsonValueKind.Number
-            && completions.TryGetInt32(out var fileCompletions)
-            && fileCompletions >= 0
-            && element.TryGetProperty("TotalPracticeSeconds", out var seconds)
-            && seconds.ValueKind == JsonValueKind.Number
-            && seconds.TryGetInt64(out var totalPracticeSeconds)
-            && totalPracticeSeconds >= 0)
+        if (element.ValueKind != JsonValueKind.Object
+            || !TryGetFileId(element, out var fileId)
+            || !TryGetNonNegativeInt32(element, "FileCompletions", out var fileCompletions)
+            || !TryGetNonNegativeInt64(element, "TotalPracticeSeconds", out var totalPracticeSeconds))
         {
-            record = new StatisticsRecord(fileId.GetString()!, fileCompletions, totalPracticeSeconds);
+            return false;
         }
 
-        return record is not null;
+        record = new StatisticsRecord(fileId, fileCompletions, totalPracticeSeconds);
+        return true;
+    }
+
+    private static bool TryGetFileId(JsonElement element, [NotNullWhen(true)] out string? fileId)
+    {
+        fileId = null;
+        if (!element.TryGetProperty("FileId", out var property) || property.ValueKind != JsonValueKind.String)
+        {
+            return false;
+        }
+
+        string text;
+        try
+        {
+            text = property.GetString()!;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+
+        if (!FileIdentity.IsId(text))
+        {
+            return false;
+        }
+
+        fileId = text;
+        return true;
+    }
+
+    private static bool TryGetNonNegativeInt32(JsonElement element, string name, out int value)
+    {
+        value = 0;
+        return element.TryGetProperty(name, out var property)
+            && property.ValueKind == JsonValueKind.Number
+            && property.TryGetInt32(out value)
+            && value >= 0;
+    }
+
+    private static bool TryGetNonNegativeInt64(JsonElement element, string name, out long value)
+    {
+        value = 0;
+        return element.TryGetProperty(name, out var property)
+            && property.ValueKind == JsonValueKind.Number
+            && property.TryGetInt64(out value)
+            && value >= 0;
     }
 
     private static string Quantity(long count, string unit) =>
         string.Create(CultureInfo.InvariantCulture, $"{count} {unit}{(count == 1 ? "" : "s")}");
+
+    private abstract record StoredStatistics
+    {
+        internal sealed record Missing : StoredStatistics;
+
+        internal sealed record Found(List<StatisticsRecord> Records) : StoredStatistics;
+
+        internal sealed record Unreadable(Exception Failure) : StoredStatistics;
+
+        internal sealed record Invalid : StoredStatistics;
+    }
 }

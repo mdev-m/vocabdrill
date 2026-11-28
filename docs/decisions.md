@@ -59,7 +59,7 @@ Each entry: decision — reason. Details live in [spec.md](spec.md).
 35. **Content text is kept as in the file; NFC is applied only when comparing answers.** The file stays the source of truth; normalization belongs to comparison (§5.6).
 36. **"Whitespace" in exercise parsing means `char.IsWhiteSpace`, including the non-breaking space.** Text copied from web pages often contains U+00A0.
 37. **Encoding is checked before structure.** Lines cannot be parsed reliably before the file is decoded.
-38. **A file that exists but cannot be read gets its own messages: permission denied, or the I/O error reason.** "File not found" would mislead when the file is visible in Finder.
+38. **A file that exists but cannot be read gets its own messages: permission denied, or a general error.** "File not found" would mislead when the file is visible in Finder.
 39. **Errors are shown with two recognized causes and one general one: not found (`FileNotFoundException`, `DirectoryNotFoundException`) and permission denied (`UnauthorizedAccessException`); any other error is `general error`.** System messages are long, contain paths, and differ between macOS versions; other causes, such as a full disk, are too rare to name.
 40. **Mutation testing with Stryker.NET, locally and in CI, failing below 80 %.** Coverage shows what ran, not what is checked; the culture-sensitive tuple comparison in the FileReader tests passed line coverage and was caught only by mutations.
 41. **An ID line is exactly `# vocabdrill-id: ` plus 8 characters `[0-9a-f]` after trimming whitespace; any other similar line is ignored and the next valid ID line wins.** A malformed line must never attach a file to another file's statistics.

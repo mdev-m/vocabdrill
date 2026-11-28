@@ -4,33 +4,28 @@ internal sealed class PracticeTimer(TimeProvider timeProvider)
 {
     private static readonly TimeSpan IdleGapLimit = TimeSpan.FromSeconds(180);
 
-    private readonly TimeProvider _timeProvider = timeProvider;
-    private DateTimeOffset _lastMoment;
+    private long _lastTimestamp;
     private TimeSpan _total;
 
-    public void Start()
-    {
-        _lastMoment = _timeProvider.GetUtcNow();
-        _total = TimeSpan.Zero;
-    }
+    public void Start() => _lastTimestamp = timeProvider.GetTimestamp();
 
-    public void KeyPressed() => AddGapSinceLastMoment();
+    public void KeyPressed() => AddGapSinceLastTimestamp();
 
     public long Stop()
     {
-        AddGapSinceLastMoment();
+        AddGapSinceLastTimestamp();
         return (long)_total.TotalSeconds;
     }
 
-    private void AddGapSinceLastMoment()
+    private void AddGapSinceLastTimestamp()
     {
-        var now = _timeProvider.GetUtcNow();
-        var gap = now - _lastMoment;
+        var now = timeProvider.GetTimestamp();
+        var gap = timeProvider.GetElapsedTime(_lastTimestamp, now);
         if (gap < IdleGapLimit)
         {
             _total += gap;
         }
 
-        _lastMoment = now;
+        _lastTimestamp = now;
     }
 }

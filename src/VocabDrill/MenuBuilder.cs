@@ -8,22 +8,25 @@ internal static class MenuBuilder
     internal static IReadOnlyList<MenuFile> Scan(string appFolder)
     {
         var contentFolder = Path.Combine(appFolder, AppPaths.ContentFolder);
-        var files = new List<MenuFile>();
+        DirectoryInfo content;
         try
         {
-            var content = Directory.CreateDirectory(contentFolder);
-            AddFiles(content, null, files);
-            foreach (var category in SortedFolders(content))
-            {
-                if (!category.Name.Equals(ArchiveFolder, StringComparison.OrdinalIgnoreCase))
-                {
-                    AddFolder(category, category.Name, files);
-                }
-            }
+            content = Directory.CreateDirectory(contentFolder);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        catch (Exception exception) when (IsAccessFailure(exception))
         {
             return [];
+        }
+
+        var files = new List<MenuFile>();
+        var (rootFiles, categories) = List(content);
+        AddFiles(rootFiles, null, files);
+        foreach (var category in categories)
+        {
+            if (!category.Name.Equals(ArchiveFolder, StringComparison.OrdinalIgnoreCase))
+            {
+                AddFolder(category, category.Name, files);
+            }
         }
 
         return files;
@@ -31,26 +34,40 @@ internal static class MenuBuilder
 
     private static void AddFolder(DirectoryInfo folder, string category, List<MenuFile> files)
     {
-        AddFiles(folder, category, files);
-        foreach (var subfolder in SortedFolders(folder))
+        var (folderFiles, subfolders) = List(folder);
+        AddFiles(folderFiles, category, files);
+        foreach (var subfolder in subfolders)
         {
             AddFolder(subfolder, category, files);
         }
     }
 
-    private static void AddFiles(DirectoryInfo folder, string? category, List<MenuFile> files)
+    private static void AddFiles(IEnumerable<FileInfo> textFiles, string? category, List<MenuFile> files)
     {
-        var textFiles = folder.EnumerateFiles()
-            .Where(file => IsVisible(file) && file.Extension.Equals(TextExtension, StringComparison.OrdinalIgnoreCase));
-        foreach (var file in Sorted(textFiles))
+        foreach (var file in textFiles)
         {
             files.Add(new MenuFile(file.FullName, Path.GetFileNameWithoutExtension(file.Name), category));
         }
     }
 
-    private static IEnumerable<DirectoryInfo> SortedFolders(DirectoryInfo folder) =>
-        Sorted(folder.EnumerateDirectories()
-            .Where(subfolder => IsVisible(subfolder) && !subfolder.Attributes.HasFlag(FileAttributes.ReparsePoint)));
+    private static (List<FileInfo> Files, List<DirectoryInfo> Folders) List(DirectoryInfo folder)
+    {
+        try
+        {
+            var textFiles = folder.EnumerateFiles()
+                .Where(file => IsVisible(file) && file.Extension.Equals(TextExtension, StringComparison.OrdinalIgnoreCase));
+            var subfolders = folder.EnumerateDirectories()
+                .Where(subfolder => IsVisible(subfolder) && !subfolder.Attributes.HasFlag(FileAttributes.ReparsePoint));
+            return ([.. Sorted(textFiles)], [.. Sorted(subfolders)]);
+        }
+        catch (Exception exception) when (IsAccessFailure(exception))
+        {
+            return ([], []);
+        }
+    }
+
+    private static bool IsAccessFailure(Exception exception) =>
+        exception is IOException or UnauthorizedAccessException;
 
     private static bool IsVisible(FileSystemInfo entry) => !entry.Name.StartsWith('.');
 

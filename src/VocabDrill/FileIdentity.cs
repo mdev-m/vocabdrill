@@ -31,6 +31,12 @@ internal static class FileIdentity
         return new IdResult.Missing();
     }
 
+    internal static IdResult EnsureId(string path, Func<string> newId) =>
+        throw new NotImplementedException();
+
+    internal static string NewId(Random random) =>
+        throw new NotImplementedException();
+
     private static bool IsIdLine(string line) =>
         line.Length == IdPrefix.Length + IdLength
         && line.StartsWith(IdPrefix, StringComparison.Ordinal)

@@ -7,6 +7,8 @@ internal sealed class TemporaryFolder : IDisposable
 {
     private static readonly UTF8Encoding Utf8WithoutBom = new(encoderShouldEmitUTF8Identifier: false);
 
+    private readonly List<string> _readOnlyFolders = [];
+
     public TemporaryFolder()
     {
         Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "vocabdrill-tests-" + Guid.NewGuid().ToString("N"));
@@ -39,5 +41,23 @@ internal sealed class TemporaryFolder : IDisposable
         return path;
     }
 
-    public void Dispose() => Directory.Delete(Path, recursive: true);
+    [UnsupportedOSPlatform("windows")]
+    public void MakeFolderReadOnly(string folder)
+    {
+        File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserExecute);
+        _readOnlyFolders.Add(folder);
+    }
+
+    public void Dispose()
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            foreach (var folder in _readOnlyFolders)
+            {
+                File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
+            }
+        }
+
+        Directory.Delete(Path, recursive: true);
+    }
 }

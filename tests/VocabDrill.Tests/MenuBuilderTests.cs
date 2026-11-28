@@ -330,6 +330,29 @@ public sealed class MenuBuilderTests : IDisposable
     }
 
     [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Scan_MissingContentFolderInReadOnlyAppFolder_ReturnsNoFiles()
+    {
+        _folder.MakeFolderReadOnly(_folder.Path);
+
+        var files = MenuBuilder.Scan(_folder.Path);
+
+        Assert.Empty(files);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Scan_UnreadableContentFolder_ReturnsNoFiles()
+    {
+        CreateContentFile("zoo.txt");
+        _folder.MakeFolderUnreadable(Path.Combine(_folder.Path, "content"));
+
+        var files = MenuBuilder.Scan(_folder.Path);
+
+        Assert.Empty(files);
+    }
+
+    [Fact]
     public void BuildRows_ThreeFiles_NumbersRowsFromOneInMenuOrder()
     {
         CreateContentFile("zoo.txt", VerbsWithId);
@@ -388,6 +411,19 @@ public sealed class MenuBuilderTests : IDisposable
     {
         _folder.CreateFolder("content");
         _folder.CreateFileWithBom("cat\tchat\nsummer\tété\n", Path.Combine("content", "words.txt"));
+        var files = MenuBuilder.Scan(_folder.Path);
+
+        var rows = MenuBuilder.BuildRows(files, [], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal(2, Assert.Single(rows).Words);
+    }
+
+    [Fact]
+    public void BuildRows_SymbolicLinkToFile_ReturnsNumberOfExerciseLinesInTargetAsWords()
+    {
+        _folder.CreateFolder("content");
+        var target = _folder.CreateFile(Exercises, "words.txt");
+        _folder.CreateSymbolicLink("content/summer.txt", target);
         var files = MenuBuilder.Scan(_folder.Path);
 
         var rows = MenuBuilder.BuildRows(files, [], new ScriptedIds("0b4d1e85").Next);

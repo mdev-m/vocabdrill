@@ -165,7 +165,7 @@ Keys other than `y` and `n` (case-insensitive) are ignored.
 }
 ```
 
-All four fields are required, each in `#RRGGBB` format.
+All four fields are required, each a JSON string in `#RRGGBB` format (hex digits in either case). Unknown fields are ignored. A UTF-8 BOM is accepted. A file that cannot be read is invalid.
 
 | Color | Used for |
 |---|---|
@@ -189,9 +189,10 @@ All four fields are required, each in `#RRGGBB` format.
 
 ### 7.3 Loading and recovery
 
-- Built-in theme file missing or invalid (including a missing `themes/` folder): recreate it from the hard-coded definition without asking.
-- Custom theme file invalid: use Dark for this session and show `Theme file {name}.json is invalid. Using Dark.` above the menu.
-- Rendering: 24-bit color when the `COLORTERM` environment variable is `truecolor` or `24bit`; otherwise the nearest color of the 256-color palette.
+- Built-in theme file missing or invalid (including a missing `themes/` folder): recreate it from the hard-coded definition without asking. The file is written in the layout of §7.1 (UTF-8 without BOM, LF line endings, upper-case hex). When it cannot be written, the hard-coded definition is used for this session without a message.
+- Custom theme file invalid: use the hard-coded Dark theme for this session and show `Theme file {name}.json is invalid. Using Dark.` above the menu.
+- Rendering: 24-bit color when the `COLORTERM` environment variable is `truecolor` or `24bit`; otherwise the nearest color of the 256-color palette. Colors are set with SGR sequences: `ESC[38;2;{r};{g};{b}m` and `ESC[48;2;{r};{g};{b}m` for 24-bit, `ESC[38;5;{n}m` and `ESC[48;5;{n}m` for 256 colors; `ESC[0m` resets.
+- Nearest color: the palette entry 16–255 with the smallest squared RGB distance; on a tie, the lowest index. Cube levels are 0, 95, 135, 175, 215, 255; grays are 8 + 10·k for k = 0…23. Entries 0–15 are skipped.
 - On every exit (normal, Esc, signal) the application resets terminal colors and clears the screen.
 
 ## 8. Terminal size

@@ -5,7 +5,7 @@ public sealed class TextComparisonTests
     [Theory]
     [InlineData("bonjour", "Bonjour")]
     [InlineData("J'ai un chien", "  j'ai  un chien ")]
-    [InlineData("café", "café")]
+    [InlineData("cafe\u0301", "café")]
     public void Matches_SpecMatchingAnswer_ReturnsTrue(string expected, string actual)
     {
         Assert.True(TextComparison.Matches(expected, actual));
@@ -40,14 +40,14 @@ public sealed class TextComparisonTests
     [Fact]
     public void Matches_NfcTranslationAndNfdAnswer_ReturnsTrue()
     {
-        Assert.True(TextComparison.Matches("café", "café"));
+        Assert.True(TextComparison.Matches("café", "cafe\u0301"));
     }
 
     [Theory]
     [InlineData("J'ai\tun chien")]
-    [InlineData("J'ai un chien")]
-    [InlineData("J'ai \t  un chien")]
-    [InlineData(" J'ai un chien\t")]
+    [InlineData("J'ai\u00A0un chien")]
+    [InlineData("J'ai \t\u00A0 un chien")]
+    [InlineData("\u00A0J'ai un chien\t")]
     public void Matches_AnswerWithTabOrNonBreakingSpace_ReturnsTrue(string actual)
     {
         Assert.True(TextComparison.Matches("J'ai un chien", actual));

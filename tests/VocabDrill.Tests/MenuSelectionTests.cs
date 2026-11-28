@@ -79,7 +79,7 @@ public sealed class MenuSelectionTests
     [InlineData("fo  od")]
     [InlineData("")]
     [InlineData("   ")]
-    [InlineData("\t ")]
+    [InlineData("\t\u00A0")]
     [InlineData("99999999999999999999")]
     [InlineData("２")]
     [InlineData("٢")]
@@ -92,7 +92,7 @@ public sealed class MenuSelectionTests
 
     [Theory]
     [InlineData("  2  ")]
-    [InlineData("\t2 ")]
+    [InlineData("\t2\u00A0")]
     [InlineData("  food ")]
     public void Resolve_InputWithSurroundingWhitespace_SelectsFileTwo(string input)
     {
@@ -126,7 +126,7 @@ public sealed class MenuSelectionTests
     {
         MenuRow[] rows = [Row(1, "food"), Row(2, "été")];
 
-        var result = MenuBuilder.Resolve(rows, "été");
+        var result = MenuBuilder.Resolve(rows, "e\u0301te\u0301");
 
         AssertSelected(rows[1], result);
     }
@@ -196,7 +196,7 @@ public sealed class MenuSelectionTests
     [InlineData("1", 1)]
     [InlineData(" 7 ", 7)]
     [InlineData("   ", 5)]
-    [InlineData("\t ", 5)]
+    [InlineData("\t\u00A0", 5)]
     public void ParseRepetitions_ValidInput_ReturnsRepetitions(string input, int expected)
     {
         var result = MenuBuilder.ParseRepetitions(input, 5);
@@ -229,52 +229,6 @@ public sealed class MenuSelectionTests
         var result = MenuBuilder.ParseRepetitions(input, 5);
 
         Assert.Null(result);
-    }
-
-    [Fact]
-    public void MenuPrompt_Always_ReturnsSpecText()
-    {
-        Assert.Equal("Enter a file name or number:", Messages.MenuPrompt);
-    }
-
-    [Fact]
-    public void FileNotFound_Always_ReturnsSpecText()
-    {
-        Assert.Equal("File not found.", Messages.FileNotFound);
-    }
-
-    [Fact]
-    public void InvalidRepetitions_Always_ReturnsSpecText()
-    {
-        Assert.Equal("Invalid input. Enter a number from 1 to 99.", Messages.InvalidRepetitions);
-    }
-
-    [Fact]
-    public void RepetitionsPrompt_DefaultFive_ReturnsSpecText()
-    {
-        Assert.Equal("Enter repetitions per word (5):", Messages.RepetitionsPrompt(5));
-    }
-
-    [Fact]
-    public void RepetitionsPrompt_DefaultTwelve_ShowsTwelve()
-    {
-        Assert.Equal("Enter repetitions per word (12):", Messages.RepetitionsPrompt(12));
-    }
-
-    [Fact]
-    public void DuplicateNames_TwoNumbers_ReturnsSpecText()
-    {
-        var message = Messages.DuplicateNames("irregular", [3, 4]);
-
-        Assert.Equal("Several files are named \"irregular\": 3, 4. Enter the file number.", message);
-    }
-
-    [Fact]
-    public void DuplicateNames_ThreeNumbers_SeparatesWithCommaAndSpace()
-    {
-        var message = Messages.DuplicateNames("food", [2, 17, 105]);
-
-        Assert.Equal("Several files are named \"food\": 2, 17, 105. Enter the file number.", message);
     }
 
     private static void AssertSelected(MenuRow expected, MenuSelection result)

@@ -249,6 +249,8 @@ Columns, left-aligned, separated by two spaces (total width `W`):
 - A row is drawn in the Success color when Completions ≥ FileCompletionsForSuccess.
 - Empty `content/`: the list area shows `No files found. Add .txt files to the content folder.`
 - The total practice time line follows the list (format in §11.3).
+- Lengths are counted in user-perceived characters (a letter with a combining accent is one character). Lines have no trailing spaces. Upper case uses the invariant culture; a cut category name keeps its first `W − 7` characters plus `…`.
+- Screen order: messages above the menu, one per line, in startup order (ThemeInvalid, NarrowWindow, VoiceUnavailable); the welcome line; a blank line; the header; the underline; the list; the page line (§9.3), when shown; a blank line; the total practice time line; the prompt.
 
 ### 9.3 Pages
 

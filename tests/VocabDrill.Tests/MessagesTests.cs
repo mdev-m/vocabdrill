@@ -57,4 +57,14 @@ public sealed class MessagesTests
 
         Assert.Equal(expected, message);
     }
+
+    [Theory]
+    [InlineData("Thomas", "Voice is unavailable: no voice found for Thomas.")]
+    [InlineData("fr_FR", "Voice is unavailable: no voice found for fr_FR.")]
+    [InlineData("Bad News", "Voice is unavailable: no voice found for Bad News.")]
+    [InlineData("{0}", "Voice is unavailable: no voice found for {0}.")]
+    public void VoiceUnavailable_Voice_ReturnsSpecText(string voice, string expected)
+    {
+        Assert.Equal(expected, Messages.VoiceUnavailable(voice));
+    }
 }

@@ -30,6 +30,8 @@ internal static class Messages
     internal static string RepetitionsPrompt(int defaultRepetitions) =>
         Format("Enter repetitions per word ({0}):", defaultRepetitions);
 
+    internal static string VoiceUnavailable(string voice) => throw new NotImplementedException();
+
     private static string Format(string template, params object[] values) =>
         string.Format(CultureInfo.InvariantCulture, template, values);
 }

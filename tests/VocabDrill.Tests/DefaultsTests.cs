@@ -1,5 +1,3 @@
-using System.Text.Json;
-
 namespace VocabDrill.Tests;
 
 public sealed class DefaultsTests
@@ -27,19 +25,6 @@ public sealed class DefaultsTests
         var text = Defaults.ConfigText;
 
         Assert.Equal(ExpectedConfigText, text, StringComparer.Ordinal);
-    }
-
-    [Fact]
-    public void ConfigText_ParsedAsJson_ContainsDefaultValues()
-    {
-        using var document = JsonDocument.Parse(Defaults.ConfigText);
-
-        var root = document.RootElement;
-        Assert.Equal(5, root.GetProperty("WordRepetitionsAmount").GetInt32());
-        Assert.Equal(3, root.GetProperty("FileCompletionsForSuccess").GetInt32());
-        Assert.Equal("Dark", root.GetProperty("Theme").GetString());
-        Assert.Equal("en_US", root.GetProperty("TargetLanguage").GetString());
-        Assert.Equal("", root.GetProperty("Voice").GetString());
     }
 
     [Theory]

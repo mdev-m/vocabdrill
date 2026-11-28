@@ -46,6 +46,7 @@ public sealed class FileReaderTests : IDisposable
     [InlineData("cat\tchat\n\n\ndog\tchien")]
     [InlineData("cat\tchat\n   \n\ndog\tchien")]
     [InlineData("cat\tchat\n \t \n\ndog\tchien")]
+    [InlineData("cat\tchat\n\u00A0\u00A0\ndog\tchien")]
     public void Read_BlankLinesBetweenExercises_ReturnsExercisesInFileOrder(string content)
     {
         var path = _folder.CreateFile(content);
@@ -58,6 +59,8 @@ public sealed class FileReaderTests : IDisposable
     [Theory]
     [InlineData("# animals\ncat\tchat")]
     [InlineData("   # animals\ncat\tchat")]
+    [InlineData("\t# note\ncat\tchat")]
+    [InlineData("\u00A0# note\ncat\tchat")]
     public void Read_CommentLine_IsIgnored(string content)
     {
         var path = _folder.CreateFile(content);

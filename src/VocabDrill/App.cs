@@ -13,6 +13,9 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
     private readonly Random _random = random;
     private readonly string? _colorTerm = colorTerm;
     private readonly List<string> _startupMessages = [];
+    private IReadOnlyList<MenuRow> _rows = [];
+    private int _page;
+    private PracticeModule? _practice;
 
     internal Config Config { get; private set; } = null!;
 
@@ -39,29 +42,62 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
 
     internal void RunMenu()
     {
-        var rows = ShowMenu();
+        ShowMenu(0);
+        var prompt = true;
         while (true)
         {
-            _terminal.Write(Messages.MenuPrompt + " ");
-            if (InputReader.ReadLine(_terminal, pagesEnabled: true, play: null) is not InputLine.Entered entered)
+            if (prompt)
             {
-                return;
+                _terminal.Write(Messages.MenuPrompt + " ");
             }
 
-            SelectFile(rows, entered.Text);
+            prompt = true;
+            switch (InputReader.ReadLine(_terminal, pagesEnabled: true, play: null))
+            {
+                case InputLine.Entered entered:
+                    SelectFile(_rows, entered.Text);
+                    break;
+                case InputLine.PreviousPage:
+                    prompt = SwitchPage(_page - 1);
+                    break;
+                case InputLine.NextPage:
+                    prompt = SwitchPage(_page + 1);
+                    break;
+                default:
+                    return;
+            }
         }
     }
 
-    internal void Interrupt() => throw new NotImplementedException();
+    internal void Interrupt() => _practice?.Interrupt();
 
-    private IReadOnlyList<MenuRow> ShowMenu()
+    private bool SwitchPage(int page)
     {
+        if (page < 0 || page >= MenuLayout.PageCount(_rows.Count))
+        {
+            return false;
+        }
+
+        RedrawMenu(page);
+        return true;
+    }
+
+    private void RedrawMenu(int page)
+    {
+        _terminal.Write(ThemeModule.ClearScreen);
+        ShowMenu(page);
+    }
+
+    private void ShowMenu(int page)
+    {
+        _page = page;
         var statistics = StatisticsModule.Load(_appFolder, _timeProvider);
         var files = MenuBuilder.Scan(_appFolder);
         var rows = MenuBuilder.BuildRows(files, statistics, () => FileIdentity.NewId(_random));
+        _rows = rows;
         var lines = MenuLayout.Render(
             rows,
-            0,
+            page,
             Config.FileCompletionsForSuccess,
             StatisticsModule.TotalPracticeSeconds(statistics),
             MenuMessages());
@@ -69,8 +105,6 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
         {
             WriteMenuLine(line);
         }
-
-        return rows;
     }
 
     private List<string> MenuMessages()
@@ -102,7 +136,9 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
         _terminal.Write(text + "\n");
     }
 
-    private string Foreground(string color) => ThemeModule.Foreground(color, ThemeModule.IsTrueColor(_colorTerm));
+    private bool TrueColor => ThemeModule.IsTrueColor(_colorTerm);
+
+    private string Foreground(string color) => ThemeModule.Foreground(color, TrueColor);
 
     private void SelectFile(IReadOnlyList<MenuRow> rows, string input)
     {
@@ -169,8 +205,24 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
         }
     }
 
-    private static void Practice(MenuRow row, IReadOnlyList<Exercise> exercises, int repetitions) =>
-        throw new NotImplementedException();
+    private void Practice(MenuRow row, IReadOnlyList<Exercise> exercises, int repetitions)
+    {
+        var id = FileIdentity.ReadId(row.File.Path) is IdResult.Found found ? found.Id : null;
+        var colors = new PracticeColors(
+            Foreground(Theme.Theme.Text),
+            Foreground(Theme.Theme.Success),
+            Foreground(Theme.Theme.Error));
+        Action<string>? speak = Voice is VoiceResolution.Available available
+            ? translation => VoiceModule.Speak(_processes, available.Voice, translation)
+            : null;
+        Action<long, bool> record = id is null
+            ? (_, _) => { }
+            : (seconds, completed) => StatisticsModule.RecordPractice(_appFolder, id, seconds, completed);
+        _practice = new PracticeModule(_terminal, exercises, repetitions, _random, _timeProvider, colors, speak, record);
+        _practice.Run();
+        _practice = null;
+        RedrawMenu(0);
+    }
 
     private void WriteLine(string text) => _terminal.Write(text + "\n");
 
@@ -196,7 +248,7 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
     private void FillScreen()
     {
         Theme = ThemeModule.Load(_appFolder, Config.Theme);
-        var trueColor = ThemeModule.IsTrueColor(_colorTerm);
+        var trueColor = TrueColor;
         _terminal.Write(
             ThemeModule.Background(Theme.Theme.Background, trueColor)
             + ThemeModule.Foreground(Theme.Theme.Text, trueColor)

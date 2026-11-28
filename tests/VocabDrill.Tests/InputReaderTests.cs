@@ -146,7 +146,7 @@ public sealed class InputReaderTests
     [Fact]
     public void ReadLine_BackspaceAfterDecomposedAccent_RemovesWholeLetter()
     {
-        var terminal = new ScriptedTerminal([.. Keys.Text("café"), Keys.Backspace, Keys.Enter]);
+        var terminal = new ScriptedTerminal([.. Keys.Text("cafe\u0301"), Keys.Backspace, Keys.Enter]);
 
         var line = InputReader.ReadLine(terminal, false, null);
 
@@ -156,11 +156,11 @@ public sealed class InputReaderTests
     [Fact]
     public void ReadLine_BackspaceAfterDecomposedAccent_EchoesOneErase()
     {
-        var terminal = new ScriptedTerminal([.. Keys.Text("café"), Keys.Backspace, Keys.Enter]);
+        var terminal = new ScriptedTerminal([.. Keys.Text("cafe\u0301"), Keys.Backspace, Keys.Enter]);
 
         InputReader.ReadLine(terminal, false, null);
 
-        Assert.Equal("café\b \b\n", terminal.Output);
+        Assert.Equal("cafe\u0301\b \b\n", terminal.Output);
     }
 
     [Fact]

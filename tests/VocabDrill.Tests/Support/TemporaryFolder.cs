@@ -49,6 +49,10 @@ internal sealed class TemporaryFolder : IDisposable
     }
 
     [UnsupportedOSPlatform("windows")]
+    public void MakeFileReadOnly(string name) =>
+        File.SetUnixFileMode(System.IO.Path.Combine(Path, name), UnixFileMode.UserRead | UnixFileMode.GroupRead | UnixFileMode.OtherRead);
+
+    [UnsupportedOSPlatform("windows")]
     public void MakeFolderReadOnly(string folder)
     {
         File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserExecute);

@@ -22,6 +22,17 @@ public sealed class ConfigurationModuleTests : IDisposable
         "  \"Voice\": \"\"\n" +
         "}\n";
 
+    private static readonly byte[] DefaultBytes =
+    [
+        .. "{\n"u8,
+        .. "  \"WordRepetitionsAmount\": 5,\n"u8,
+        .. "  \"FileCompletionsForSuccess\": 3,\n"u8,
+        .. "  \"Theme\": \"Dark\",\n"u8,
+        .. "  \"TargetLanguage\": \"en_US\",\n"u8,
+        .. "  \"Voice\": \"\"\n"u8,
+        .. "}\n"u8,
+    ];
+
     private static readonly (string Name, string Value)[] DefaultFields =
     [
         ("WordRepetitionsAmount", "5"),
@@ -380,6 +391,149 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         Assert.Null(result);
     }
+
+    [Fact]
+    public void Restore_ConfigurationFolderAbsent_CreatesConfigurationFolder()
+    {
+        ConfigurationModule.Restore(_folder.Path);
+
+        Assert.True(Directory.Exists(Path.Combine(_folder.Path, ConfigFolderName)));
+    }
+
+    [Fact]
+    public void Restore_ConfigurationFolderAbsent_WritesDefaultBytes()
+    {
+        ConfigurationModule.Restore(_folder.Path);
+
+        Assert.Equal(DefaultBytes, ReadConfigBytes());
+    }
+
+    [Fact]
+    public void Restore_ConfigurationFolderAbsent_ReturnsDefaultConfig()
+    {
+        var result = ConfigurationModule.Restore(_folder.Path);
+
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", ""), result);
+    }
+
+    [Fact]
+    public void Restore_ConfigurationFolderWithoutFile_WritesDefaultBytes()
+    {
+        _folder.CreateFolder(ConfigFolderName);
+
+        ConfigurationModule.Restore(_folder.Path);
+
+        Assert.Equal(DefaultBytes, ReadConfigBytes());
+    }
+
+    [Fact]
+    public void Restore_InvalidFile_ReplacesWithDefaultBytes()
+    {
+        WriteConfig("not json");
+
+        ConfigurationModule.Restore(_folder.Path);
+
+        Assert.Equal(DefaultBytes, ReadConfigBytes());
+    }
+
+    [Fact]
+    public void Restore_InvalidFileLongerThanDefault_ReplacesWithDefaultBytes()
+    {
+        WriteConfig(ConfigJsonWith("Voice", "\"" + new string('é', 200) + "\"").Replace("\"Dark\"", "\"Unknown\"", StringComparison.Ordinal));
+
+        ConfigurationModule.Restore(_folder.Path);
+
+        Assert.Equal(DefaultBytes, ReadConfigBytes());
+    }
+
+    [Fact]
+    public void Restore_InvalidFile_ReturnsDefaultConfig()
+    {
+        WriteConfig("not json");
+
+        var result = ConfigurationModule.Restore(_folder.Path);
+
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", ""), result);
+    }
+
+    [Fact]
+    public void Load_AfterRestore_ReturnsDefaultConfig()
+    {
+        WriteConfig("not json");
+        ConfigurationModule.Restore(_folder.Path);
+
+        var result = ConfigurationModule.Load(_folder.Path);
+
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", ""), result);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Restore_ReadOnlyConfigurationFolder_ReturnsDefaultConfig()
+    {
+        _folder.MakeFolderReadOnly(_folder.CreateFolder(ConfigFolderName));
+
+        var result = ConfigurationModule.Restore(_folder.Path);
+
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", ""), result);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Restore_ReadOnlyConfigurationFolder_CreatesNoFile()
+    {
+        _folder.MakeFolderReadOnly(_folder.CreateFolder(ConfigFolderName));
+
+        ConfigurationModule.Restore(_folder.Path);
+
+        Assert.False(File.Exists(Path.Combine(_folder.Path, ConfigFileName)));
+    }
+
+    [Fact]
+    public void Restore_ConfigurationIsRegularFile_ReturnsDefaultConfig()
+    {
+        _folder.CreateFile("not a folder", ConfigFolderName);
+
+        var result = ConfigurationModule.Restore(_folder.Path);
+
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", ""), result);
+    }
+
+    [Fact]
+    public void Restore_ConfigurationIsRegularFile_LeavesFileUnchanged()
+    {
+        var path = _folder.CreateFile("not a folder", ConfigFolderName);
+
+        ConfigurationModule.Restore(_folder.Path);
+
+        Assert.Equal("not a folder"u8.ToArray(), File.ReadAllBytes(path));
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Restore_ReadOnlyConfigFile_ReturnsDefaultConfig()
+    {
+        WriteConfig("not json");
+        _folder.MakeFileReadOnly(ConfigFileName);
+
+        var result = ConfigurationModule.Restore(_folder.Path);
+
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", ""), result);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Restore_ReadOnlyConfigFile_LeavesFileUnchanged()
+    {
+        WriteConfig("not json");
+        _folder.MakeFileReadOnly(ConfigFileName);
+
+        ConfigurationModule.Restore(_folder.Path);
+
+        Assert.Equal("not json"u8.ToArray(), ReadConfigBytes());
+    }
+
+    private byte[] ReadConfigBytes() => File.ReadAllBytes(Path.Combine(_folder.Path, ConfigFileName));
 
     private static string ConfigJsonWith(string field, string? value)
     {

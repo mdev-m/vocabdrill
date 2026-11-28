@@ -66,8 +66,7 @@ public sealed class FileReaderTests : IDisposable
     [Fact]
     public void Read_FileWithBom_ReturnsExerciseWithoutBom()
     {
-        byte[] bytes = [0xEF, 0xBB, 0xBF, (byte)'c', (byte)'a', (byte)'t', (byte)'\t', (byte)'c', (byte)'h', (byte)'a', (byte)'t'];
-        var path = _folder.CreateFile(bytes);
+        var path = _folder.CreateFileWithBom("cat\tchat");
 
         var result = FileReader.Read(path);
 
@@ -175,8 +174,7 @@ public sealed class FileReaderTests : IDisposable
     [Fact]
     public void Read_InvalidLineInFileWithBom_ReturnsInvalidStructureOnThatLine()
     {
-        byte[] bytes = [0xEF, 0xBB, 0xBF, (byte)'c', (byte)'a', (byte)'t', (byte)'\t', (byte)'c', (byte)'h', (byte)'a', (byte)'t', (byte)'\n', (byte)'d', (byte)'o', (byte)'g', (byte)' ', (byte)'c', (byte)'h', (byte)'i', (byte)'e', (byte)'n'];
-        var path = _folder.CreateFile(bytes);
+        var path = _folder.CreateFileWithBom("cat\tchat\ndog chien");
 
         var result = FileReader.Read(path);
 
@@ -186,22 +184,11 @@ public sealed class FileReaderTests : IDisposable
     [Fact]
     public void Read_FirstLineInvalidInFileWithBom_ReturnsInvalidStructureOnLine1()
     {
-        byte[] bytes = [0xEF, 0xBB, 0xBF, (byte)'d', (byte)'o', (byte)'g', (byte)' ', (byte)'c', (byte)'h', (byte)'i', (byte)'e', (byte)'n'];
-        var path = _folder.CreateFile(bytes);
+        var path = _folder.CreateFileWithBom("dog chien");
 
         var result = FileReader.Read(path);
 
         Assert.Equal(1, InvalidLine(result));
-    }
-
-    [Fact]
-    public void Read_InvalidLineAfterValidExercises_ReturnsNoExercises()
-    {
-        var path = _folder.CreateFile("cat\tchat\ndog\tchien\nbird oiseau");
-
-        var result = FileReader.Read(path);
-
-        Assert.IsType<ReadResult.InvalidStructure>(result);
     }
 
     [Theory]

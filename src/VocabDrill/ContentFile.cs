@@ -7,6 +7,8 @@ internal static class ContentFile
 {
     private const char ByteOrderMark = '﻿';
 
+    private static readonly byte[] Utf8Bom = [0xEF, 0xBB, 0xBF];
+
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     internal static bool TryReadBytes(
@@ -43,4 +45,7 @@ internal static class ContentFile
 
         return text.StartsWith(ByteOrderMark) ? text[1..] : text;
     }
+
+    internal static ReadOnlyMemory<byte> WithoutBom(byte[] bytes) =>
+        bytes.AsSpan().StartsWith(Utf8Bom) ? bytes.AsMemory(Utf8Bom.Length) : bytes;
 }

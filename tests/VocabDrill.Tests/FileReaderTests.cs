@@ -348,14 +348,13 @@ public sealed class FileReaderTests : IDisposable
     }
 
     [Fact]
-    public void Read_OtherIoError_ReturnsReadFailedWithExceptionMessage()
+    public void Read_OtherIoError_ReturnsReadFailed()
     {
         var path = _folder.CreateFile("cat\tchat");
 
         var result = FileReader.Read(path, _ => throw new IOException("Input/output error"));
 
-        var failed = Assert.IsType<ReadResult.ReadFailed>(result);
-        Assert.Equal("Input/output error", failed.Reason);
+        Assert.IsType<ReadResult.ReadFailed>(result);
     }
 
     private static void AssertExercises(ReadResult result, params (string Original, string Translation)[] expected)

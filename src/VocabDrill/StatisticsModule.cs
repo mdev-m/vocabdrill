@@ -20,38 +20,11 @@ internal static class StatisticsModule
         return hours == 0 ? minutes : $"{Quantity(hours, "hour")}, {minutes}";
     }
 
-    internal static StatisticsLoad Load(string appFolder, TimeProvider timeProvider)
-    {
-        var path = Path.Combine(appFolder, StatisticsFileName);
-        return Read(path) switch
-        {
-            StoredStatistics.Found found => new StatisticsLoad.Loaded(found.Records),
-            StoredStatistics.Invalid => MoveToBackup(appFolder, path, timeProvider),
-            _ => new StatisticsLoad.Loaded([]),
-        };
-    }
+    internal static IReadOnlyList<StatisticsRecord> Load(string appFolder, TimeProvider timeProvider) =>
+        throw new NotImplementedException();
 
-    internal static SaveResult RecordPractice(string appFolder, string fileId, long seconds, bool completed)
-    {
-        var path = Path.Combine(appFolder, StatisticsFileName);
-        List<StatisticsRecord> records;
-        switch (Read(path))
-        {
-            case StoredStatistics.Found found:
-                records = found.Records;
-                break;
-            case StoredStatistics.Unreadable unreadable:
-                return new SaveResult.Failed(ToFailureReason(unreadable.Failure));
-            case StoredStatistics.Invalid:
-                return new SaveResult.Failed(FailureReason.GeneralError);
-            default:
-                records = [];
-                break;
-        }
-
-        AddPractice(records, fileId, seconds, completed ? 1 : 0);
-        return Write(appFolder, path, records);
-    }
+    internal static void RecordPractice(string appFolder, string fileId, long seconds, bool completed) =>
+        throw new NotImplementedException();
 
     internal static long TotalPracticeSeconds(IEnumerable<StatisticsRecord> records) =>
         records.Sum(record => record.TotalPracticeSeconds);
@@ -73,22 +46,6 @@ internal static class StatisticsModule
     private static ReadOnlyMemory<byte> WithoutBom(byte[] bytes) =>
         bytes.AsSpan().StartsWith(Utf8Bom) ? bytes.AsMemory(Utf8Bom.Length) : bytes;
 
-    private static StatisticsLoad MoveToBackup(string appFolder, string path, TimeProvider timeProvider)
-    {
-        var backupName = string.Create(
-            CultureInfo.InvariantCulture,
-            $"statistics.corrupted-{timeProvider.GetLocalNow():yyyy-MM-dd-HHmmss}.json");
-        try
-        {
-            File.Move(path, Path.Combine(appFolder, backupName), overwrite: false);
-            return new StatisticsLoad.Reset(backupName);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            return new StatisticsLoad.Loaded([]);
-        }
-    }
-
     private static void AddPractice(List<StatisticsRecord> records, string fileId, long seconds, int completions)
     {
         var index = records.FindIndex(record => record.FileId == fileId);
@@ -104,32 +61,6 @@ internal static class StatisticsModule
             FileCompletions = existing.FileCompletions + completions,
             TotalPracticeSeconds = existing.TotalPracticeSeconds + seconds,
         };
-    }
-
-    private static SaveResult Write(string appFolder, string path, List<StatisticsRecord> records)
-    {
-        var temporaryPath = Path.Combine(appFolder, TemporaryFileName);
-        var created = false;
-        try
-        {
-            using (var stream = new FileStream(temporaryPath, FileMode.Create, FileAccess.Write))
-            {
-                created = true;
-                WriteRecords(stream, records);
-            }
-
-            File.Move(temporaryPath, path, overwrite: true);
-            return new SaveResult.Saved();
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            if (created)
-            {
-                TryDelete(temporaryPath);
-            }
-
-            return new SaveResult.Failed(ToFailureReason(exception));
-        }
     }
 
     private static void WriteRecords(Stream stream, List<StatisticsRecord> records)
@@ -158,9 +89,6 @@ internal static class StatisticsModule
         {
         }
     }
-
-    private static FailureReason ToFailureReason(Exception exception) =>
-        exception is UnauthorizedAccessException ? FailureReason.PermissionDenied : FailureReason.GeneralError;
 
     private static bool TryParse(ReadOnlyMemory<byte> bytes, [NotNullWhen(true)] out List<StatisticsRecord>? records)
     {

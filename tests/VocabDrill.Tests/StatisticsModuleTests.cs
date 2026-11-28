@@ -15,10 +15,6 @@ public sealed class StatisticsModuleTests : IDisposable
 
     private const string TemporaryFileName = ".statistics.json.vocabdrill-tmp";
 
-    private static readonly FixedTimeProvider Clock = new(
-        new DateTimeOffset(2026, 11, 28, 13, 30, 5, TimeSpan.Zero),
-        LocalZone(TimeSpan.FromHours(1)));
-
     private const string RecordsWithUnknownFields =
         """
         [
@@ -32,6 +28,10 @@ public sealed class StatisticsModuleTests : IDisposable
           }
         ]
         """;
+
+    private static readonly FixedTimeProvider Clock = new(
+        new DateTimeOffset(2026, 11, 28, 13, 30, 5, TimeSpan.Zero),
+        LocalZone(TimeSpan.FromHours(1)));
 
     private readonly TemporaryFolder _folder = new();
 
@@ -482,8 +482,7 @@ public sealed class StatisticsModuleTests : IDisposable
     {
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
 
-        Assert.Equal([DataFolder], Directory.GetFileSystemEntries(_folder.Path));
-        Assert.Equal([Path.Combine(DataFolder, StatisticsFileName)], Directory.GetFileSystemEntries(DataFolder));
+        AssertAppFolderHoldsOnlyStatisticsFile();
     }
 
     [Theory]
@@ -628,8 +627,7 @@ public sealed class StatisticsModuleTests : IDisposable
 
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
 
-        Assert.Equal([DataFolder], Directory.GetFileSystemEntries(_folder.Path));
-        Assert.Equal([Path.Combine(DataFolder, StatisticsFileName)], Directory.GetFileSystemEntries(DataFolder));
+        AssertAppFolderHoldsOnlyStatisticsFile();
     }
 
     [Fact]
@@ -664,8 +662,7 @@ public sealed class StatisticsModuleTests : IDisposable
 
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
 
-        Assert.Equal([DataFolder], Directory.GetFileSystemEntries(_folder.Path));
-        Assert.Equal([Path.Combine(DataFolder, StatisticsFileName)], Directory.GetFileSystemEntries(DataFolder));
+        AssertAppFolderHoldsOnlyStatisticsFile();
     }
 
     [Theory]
@@ -863,6 +860,12 @@ public sealed class StatisticsModuleTests : IDisposable
     {
         _folder.CreateFolder(DataFolderName);
         return Path.Combine(DataFolderName, name);
+    }
+
+    private void AssertAppFolderHoldsOnlyStatisticsFile()
+    {
+        Assert.Equal([DataFolder], Directory.GetFileSystemEntries(_folder.Path));
+        Assert.Equal([Path.Combine(DataFolder, StatisticsFileName)], Directory.GetFileSystemEntries(DataFolder));
     }
 
     private string CreateSymbolicLinkLoop()

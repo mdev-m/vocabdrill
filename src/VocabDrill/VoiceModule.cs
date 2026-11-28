@@ -44,17 +44,7 @@ internal static class VoiceModule
             return [];
         }
 
-        var voices = new List<ListedVoice>();
-        foreach (var line in output.Split('\n'))
-        {
-            var parsed = ParseLine(line.TrimEnd('\r'));
-            if (parsed is not null)
-            {
-                voices.Add(parsed);
-            }
-        }
-
-        return voices;
+        return output.Split('\n').Select(ParseLine).OfType<ListedVoice>().ToList();
     }
 
     private static ListedVoice? ParseLine(string line)
@@ -68,7 +58,7 @@ internal static class VoiceModule
         }
 
         var locale = words[^1];
-        var name = text[..text.LastIndexOf(locale, StringComparison.Ordinal)].Trim();
+        var name = text[..^locale.Length].TrimEnd();
         return new ListedVoice(name, locale);
     }
 

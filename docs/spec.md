@@ -288,6 +288,8 @@ Esc at `Enter a file name or number:` exits the application.
 - Printable characters are echoed. Backspace removes the last character (a letter with a combining accent is one character). Enter ends the line and moves to a new line.
 - Keys not listed for a prompt (for example Tab, Delete, ↑, ↓) are ignored. Esc echoes nothing; the caller prints what follows on a new line.
 - At a `(y/n)` question the accepted key is echoed, followed by a new line.
+- A prompt or a `(y/n)` question is followed by one space, and the input appears after it (as in the example of §10.2).
+- Clearing the screen writes `ESC[2J` and `ESC[H` while the theme colors are active. A line in the Success or Error color switches back to the Text color after the line.
 
 ## 10. Practice
 
@@ -334,6 +336,7 @@ Every shown exercise counts as practiced, including exercises answered with empt
 - Esc at any moment of input discards the typed text and prints `End this session? (y/n)`.
 - `n` — print the same exercise again and continue. SuccessAmount values and the collection stay unchanged.
 - `y` — stop the timer and update statistics: add the practice time; add 1 file completion when every exercise of the file was shown at least once. Clear the screen and show the menu.
+- The question is printed on a new line after the discarded input.
 - Keys other than `y` and `n` (case-insensitive) are ignored.
 
 ### 10.4 Finish
@@ -405,7 +408,7 @@ At `Enter the translation:`, when the input is empty, typing lower-case `p` and 
 
 ## 13. Signals and hard exit
 
-- SIGINT (Ctrl+C), SIGTERM, SIGHUP (closing the terminal window, Cmd+Q): during a practice, save statistics as for Esc → y first; then reset terminal colors and clear the screen, ignoring output errors; then exit.
+- SIGINT (Ctrl+C), SIGTERM, SIGHUP (closing the terminal window, Cmd+Q): during a practice, save statistics as for Esc → y first (a practice is saved at most once); then reset terminal colors and clear the screen, ignoring output errors; then exit.
 - A killed process (SIGKILL) loses the current practice. Atomic writes keep `statistics.json` intact.
 
 ## 14. Performance

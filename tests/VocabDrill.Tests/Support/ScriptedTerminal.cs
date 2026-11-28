@@ -2,27 +2,58 @@ using System.Text;
 
 namespace VocabDrill.Tests.Support;
 
-internal sealed class ScriptedTerminal(params ConsoleKeyInfo[] keys) : ITerminal
+internal sealed class ScriptedTerminal : ITerminal
 {
-    private readonly Queue<ConsoleKeyInfo> _keys = new(keys);
+    private readonly Queue<Step> _steps = new();
     private readonly StringBuilder _output = new();
+
+    public ScriptedTerminal(params ConsoleKeyInfo[] keys)
+    {
+        Press(keys);
+    }
 
     public string Output => _output.ToString();
 
-    public int RemainingKeys => _keys.Count;
+    public int RemainingKeys => _steps.Count(step => step.Action is null);
+
+    public ScriptedTerminal Press(params ConsoleKeyInfo[] keys)
+    {
+        foreach (var key in keys)
+        {
+            _steps.Enqueue(new Step(key, null));
+        }
+
+        return this;
+    }
+
+    public ScriptedTerminal Type(string text) => Press(Keys.Text(text));
+
+    public ScriptedTerminal Do(Action action)
+    {
+        _steps.Enqueue(new Step(default, action));
+        return this;
+    }
 
     public ConsoleKeyInfo ReadKey()
     {
-        if (_keys.Count == 0)
+        while (_steps.Count > 0)
         {
-            throw new InvalidOperationException($"The key script ran out after output \"{Output}\".");
+            var step = _steps.Dequeue();
+            if (step.Action is null)
+            {
+                return step.Key;
+            }
+
+            step.Action();
         }
 
-        return _keys.Dequeue();
+        throw new InvalidOperationException($"The key script ran out after output \"{Output}\".");
     }
 
     public void Write(string text)
     {
         _output.Append(text);
     }
+
+    private sealed record Step(ConsoleKeyInfo Key, Action? Action);
 }

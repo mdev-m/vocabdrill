@@ -114,9 +114,13 @@ public sealed class ConfigurationModuleTests : IDisposable
     [InlineData("WordRepetitionsAmount", "5.0")]
     [InlineData("WordRepetitionsAmount", "\"5\"")]
     [InlineData("WordRepetitionsAmount", "null")]
+    [InlineData("WordRepetitionsAmount", "5e0")]
+    [InlineData("WordRepetitionsAmount", "1E1")]
     [InlineData("FileCompletionsForSuccess", "3.0")]
     [InlineData("FileCompletionsForSuccess", "\"3\"")]
     [InlineData("FileCompletionsForSuccess", "null")]
+    [InlineData("FileCompletionsForSuccess", "5e0")]
+    [InlineData("FileCompletionsForSuccess", "1E1")]
     [InlineData("Theme", "1")]
     [InlineData("Theme", "null")]
     [InlineData("TargetLanguage", "1")]
@@ -209,6 +213,31 @@ public sealed class ConfigurationModuleTests : IDisposable
         var result = ConfigurationModule.Load(_folder.Path);
 
         Assert.Equal(new Config(5, 3, "Custom", "en_US", ""), result);
+    }
+
+    [Fact]
+    public void Load_CustomThemeFileIsFolder_ReturnsNull()
+    {
+        _folder.CreateFolder(ThemesFolderName + "/Custom.json");
+        WriteConfig(ConfigJsonWith("Theme", "\"Custom\""));
+
+        var result = ConfigurationModule.Load(_folder.Path);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Load_CustomThemeInUnreadableThemesFolder_ReturnsNull()
+    {
+        var themesFolder = _folder.CreateFolder(ThemesFolderName);
+        _folder.CreateFile("not json", ThemesFolderName + "/Custom.json");
+        WriteConfig(ConfigJsonWith("Theme", "\"Custom\""));
+        _folder.MakeFolderUnreadable(themesFolder);
+
+        var result = ConfigurationModule.Load(_folder.Path);
+
+        Assert.Null(result);
     }
 
     [Fact]

@@ -7,7 +7,7 @@ internal sealed class TemporaryFolder : IDisposable
 {
     private static readonly UTF8Encoding Utf8WithoutBom = new(encoderShouldEmitUTF8Identifier: false);
 
-    private readonly List<string> _readOnlyFolders = [];
+    private readonly List<string> _restrictedFolders = [];
 
     public TemporaryFolder()
     {
@@ -56,14 +56,21 @@ internal sealed class TemporaryFolder : IDisposable
     public void MakeFolderReadOnly(string folder)
     {
         File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserExecute);
-        _readOnlyFolders.Add(folder);
+        _restrictedFolders.Add(folder);
+    }
+
+    [UnsupportedOSPlatform("windows")]
+    public void MakeFolderUnreadable(string folder)
+    {
+        File.SetUnixFileMode(folder, UnixFileMode.None);
+        _restrictedFolders.Add(folder);
     }
 
     public void Dispose()
     {
         if (!OperatingSystem.IsWindows())
         {
-            foreach (var folder in _readOnlyFolders)
+            foreach (var folder in _restrictedFolders)
             {
                 File.SetUnixFileMode(folder, UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.UserExecute);
             }

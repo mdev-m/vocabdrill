@@ -79,7 +79,9 @@ The reader returns one of:
 | Empty | Zero exercises (empty file, or only blank and comment lines) | `The file is empty.` |
 | Invalid structure | At least one invalid line. The first invalid line is reported. | `Invalid file structure on line {line}. Each line must be: original<Tab>translation.` |
 | Invalid encoding | The file is not valid UTF-8 | `The file must be UTF-8 encoded.` |
-| Not found | The file was deleted or moved after the menu was shown | `File not found.` |
+| Not found | The file or its folder was deleted or moved after the menu was shown | `File not found.` |
+| Access denied | The file exists, but the user has no permission to read it | `Cannot read the file: permission denied.` |
+| Read failed | Any other I/O error while reading the file | `Could not read the file: {reason}.` |
 
 Encoding is checked before structure: a file that is not valid UTF-8 returns Invalid encoding, whatever its lines contain.
 
@@ -426,6 +428,8 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | FileEmpty | `The file is empty.` |
 | FileInvalidStructure | `Invalid file structure on line {line}. Each line must be: original<Tab>translation.` |
 | FileInvalidEncoding | `The file must be UTF-8 encoded.` |
+| FileAccessDenied | `Cannot read the file: permission denied.` |
+| FileReadFailed | `Could not read the file: {reason}.` |
 | TranslationPrompt | `Enter the translation:` |
 | Correct | `Great!` |
 | Wrong | `Wrong. The correct answer is: {translation}` |

@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using VocabDrill.Tests.Support;
 
 namespace VocabDrill.Tests;
@@ -233,6 +234,34 @@ public sealed class MenuBuilderTests : IDisposable
         var files = MenuBuilder.Scan(_folder.Path);
 
         AssertEntries([(null, "summer")], files);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Scan_UnreadableCategoryFolder_SkipsItAndListsOtherFiles()
+    {
+        CreateContentFile("animals.txt");
+        CreateContentFile("French/verbs.txt");
+        CreateContentFile("Spanish/verbs.txt");
+        _folder.MakeFolderUnreadable(Path.Combine(_folder.Path, "content", "Spanish"));
+
+        var files = MenuBuilder.Scan(_folder.Path);
+
+        AssertEntries([(null, "animals"), ("French", "verbs")], files);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Scan_UnreadableNestedFolder_SkipsItAndListsOtherFilesInCategory()
+    {
+        CreateContentFile("French/verbs.txt");
+        CreateContentFile("French/a/basics.txt");
+        CreateContentFile("French/b/food.txt");
+        _folder.MakeFolderUnreadable(Path.Combine(_folder.Path, "content", "French", "a"));
+
+        var files = MenuBuilder.Scan(_folder.Path);
+
+        AssertEntries([("French", "verbs"), ("French", "food")], files);
     }
 
     [CaseSensitiveFileSystemFact]

@@ -12,19 +12,9 @@ internal static class FileIdentity
 
     private static readonly byte[] Utf8Bom = [0xEF, 0xBB, 0xBF];
 
-    internal static IdResult ReadId(string path) => ReadId(path, out _);
+    internal static IdResult ReadId(string path) => ReadId(path, out _, out _);
 
-    internal static IdResult EnsureId(string path, Func<string> newId)
-    {
-        var result = ReadId(path, out var bytes);
-        if (result is not IdResult.Missing)
-        {
-            return result;
-        }
-
-        var id = newId();
-        return TryReplace(path, WithIdLine(bytes, id)) ? new IdResult.Found(id) : result;
-    }
+    internal static IdResult EnsureId(string path, Func<string> newId) => EnsureUniqueIds([path], newId)[0];
 
     internal static IReadOnlyList<IdResult> EnsureUniqueIds(IReadOnlyList<string> paths, Func<string> newId) =>
         EnsureUniqueIds(paths, newId, File.GetCreationTimeUtc);
@@ -34,31 +24,40 @@ internal static class FileIdentity
         Func<string> newId,
         Func<string, DateTime> creationTimeUtc)
     {
-        var scanned = paths.Select(path => (Result: ReadId(path, out var bytes, out var idOffset), Bytes: bytes, IdOffset: idOffset)).ToList();
-        var results = scanned.Select(file => file.Result).ToArray();
-        var taken = results.OfType<IdResult.Found>().Select(found => found.Id).ToHashSet();
-        var losers = Enumerable.Range(0, paths.Count)
-            .Where(index => results[index] is IdResult.Found)
-            .GroupBy(index => ((IdResult.Found)results[index]).Id)
-            .SelectMany(group => group.OrderBy(index => creationTimeUtc(paths[index])).ThenBy(index => index).Skip(1))
-            .ToHashSet();
+        var files = paths.Select(Scan).ToList();
+        var taken = files.Select(file => file.Result).OfType<IdResult.Found>().Select(found => found.Id).ToHashSet();
+        var losers = DuplicateLosers(files, creationTimeUtc);
+        return files.Select(file => file.Result is IdResult.Missing || losers.Contains(file)
+            ? AssignNewId(file, () => UniqueId(newId, taken))
+            : file.Result).ToList();
+    }
 
-        for (var index = 0; index < paths.Count; index++)
+    internal static string NewId(Random random) =>
+        string.Concat(Enumerable.Range(0, IdLength).Select(_ => HexDigits[random.Next(HexDigits.Length)]));
+
+    private sealed record ScannedFile(string Path, IdResult Result, byte[] Bytes, int IdOffset);
+
+    private static ScannedFile Scan(string path) =>
+        new(path, ReadId(path, out var bytes, out var idOffset), bytes, idOffset);
+
+    private static HashSet<ScannedFile> DuplicateLosers(IEnumerable<ScannedFile> files, Func<string, DateTime> creationTimeUtc) =>
+        files.Where(file => file.Result is IdResult.Found)
+            .GroupBy(file => file.Result)
+            .SelectMany(group => group.OrderBy(file => creationTimeUtc(file.Path)).Skip(1))
+            .ToHashSet<ScannedFile>(ReferenceEqualityComparer.Instance);
+
+    private static IdResult AssignNewId(ScannedFile file, Func<string> nextId)
+    {
+        if (IsWriteProtected(file.Path))
         {
-            if (results[index] is IdResult.Missing || losers.Contains(index))
-            {
-                var id = UniqueId(newId, taken);
-                var bytes = results[index] is IdResult.Missing
-                    ? WithIdLine(scanned[index].Bytes, id)
-                    : WithReplacedId(scanned[index].Bytes, scanned[index].IdOffset, id);
-                if (TryReplace(paths[index], bytes))
-                {
-                    results[index] = new IdResult.Found(id);
-                }
-            }
+            return file.Result;
         }
 
-        return results;
+        var id = nextId();
+        var bytes = file.Result is IdResult.Missing
+            ? WithIdLine(file.Bytes, id)
+            : WithReplacedId(file.Bytes, file.IdOffset, id);
+        return TryReplace(file.Path, bytes) ? new IdResult.Found(id) : file.Result;
     }
 
     private static string UniqueId(Func<string> newId, HashSet<string> taken)
@@ -78,8 +77,6 @@ internal static class FileIdentity
         Encoding.ASCII.GetBytes(id).CopyTo(replaced, idOffset);
         return replaced;
     }
-
-    private static IdResult ReadId(string path, out byte[] bytes) => ReadId(path, out bytes, out _);
 
     private static IdResult ReadId(string path, out byte[] bytes, out int idOffset)
     {
@@ -129,11 +126,6 @@ internal static class FileIdentity
 
     private static bool TryReplace(string path, byte[] bytes)
     {
-        if (IsWriteProtected(path))
-        {
-            return false;
-        }
-
         var temporaryPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, $".{Path.GetFileName(path)}.vocabdrill-tmp");
         var temporaryCreated = false;
         try
@@ -169,9 +161,6 @@ internal static class FileIdentity
     private static bool IsWriteProtected(string path) =>
         new FileInfo(path).LinkTarget is not null
         || (!OperatingSystem.IsWindows() && !File.GetUnixFileMode(path).HasFlag(UnixFileMode.UserWrite));
-
-    internal static string NewId(Random random) =>
-        string.Concat(Enumerable.Range(0, IdLength).Select(_ => HexDigits[random.Next(HexDigits.Length)]));
 
     private static bool IsIdLine(string line) =>
         line.Length == IdPrefix.Length + IdLength

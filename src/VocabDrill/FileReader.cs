@@ -27,7 +27,7 @@ internal static class FileReader
     {
         FileNotFoundException or DirectoryNotFoundException => new ReadResult.NotFound(),
         UnauthorizedAccessException => new ReadResult.AccessDenied(),
-        _ => new ReadResult.ReadFailed(failure.Message),
+        _ => new ReadResult.ReadFailed(),
     };
 
     private static ReadResult Parse(string text)

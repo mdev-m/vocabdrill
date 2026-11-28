@@ -212,6 +212,9 @@ All four fields are required, each a JSON string in `#RRGGBB` format (hex digits
   1. Files without a category.
   2. Categories. Inside a category: its own files, then each subfolder in order, depth-first, with the same rule.
 - A category without files is hidden.
+- `Archive` is matched case-insensitively. Hidden files and folders (names starting with `.`) are skipped. Symbolic links to folders are not followed; symbolic links to files are listed.
+- Equal names under the case-insensitive comparison are ordered by ordinal comparison.
+- A missing `content/` folder is created; when it cannot be created, the menu shows no files.
 - Numbers start at 1 and continue across categories.
 - The menu rescans `content/` and reloads statistics every time it is shown.
 
@@ -238,7 +241,7 @@ Columns, left-aligned, separated by two spaces (total width `W`):
 |---|---|---|
 | No. | 5 | File number |
 | File name | 53 | File name without `.txt`. Longer names are cut to 52 characters plus `…` |
-| Words | 5 | Number of exercise lines (blank and comment lines excluded) |
+| Words | 5 | Number of exercise lines (blank and comment lines excluded); 0 when the file cannot be read or is not valid UTF-8 |
 | Completions | 11 | FileCompletions from statistics, 0 when absent |
 
 - The underline is `W` underscore characters.

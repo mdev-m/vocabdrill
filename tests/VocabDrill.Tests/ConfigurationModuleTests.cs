@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Runtime.Versioning;
+using System.Text;
 using VocabDrill.Tests.Support;
 
 namespace VocabDrill.Tests;
@@ -294,6 +295,44 @@ public sealed class ConfigurationModuleTests : IDisposable
         var result = ConfigurationModule.Load(_folder.Path);
 
         Assert.Equal(new Config(5, 3, "Dark", "en_US", voice), result);
+    }
+
+    [Fact]
+    public void Load_TargetLanguageWithTrailingNewline_ReturnsNull()
+    {
+        WriteConfig(ConfigJsonWith("TargetLanguage", "\"fr_FR\\n\""));
+
+        var result = ConfigurationModule.Load(_folder.Path);
+
+        Assert.Null(result);
+    }
+
+    [Theory]
+    [InlineData("Theme")]
+    [InlineData("TargetLanguage")]
+    [InlineData("Voice")]
+    public void Load_StringFieldWithLoneSurrogateEscape_ReturnsNull(string field)
+    {
+        WriteConfig(ConfigJsonWith(field, "\"\\ud800\""));
+
+        var result = ConfigurationModule.Load(_folder.Path);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public void Load_VoiceWithInvalidUtf8Bytes_ReturnsNull()
+    {
+        var content = Encoding.UTF8.GetBytes(ConfigJsonWith("Voice", "\"Am__lie\""));
+        var index = content.AsSpan().IndexOf("__"u8);
+        content[index] = 0xC3;
+        content[index + 1] = 0x28;
+        _folder.CreateFolder(ConfigFolderName);
+        _folder.CreateFile(content, ConfigFileName);
+
+        var result = ConfigurationModule.Load(_folder.Path);
+
+        Assert.Null(result);
     }
 
     [Fact]

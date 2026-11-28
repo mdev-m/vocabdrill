@@ -174,6 +174,16 @@ public sealed class StatisticsModuleTests : IDisposable
     }
 
     [Fact]
+    public void Load_DataFolderIsRegularFile_ReturnsNoRecords()
+    {
+        _folder.CreateFile("summer\tété", DataFolderName);
+
+        var result = StatisticsModule.Load(_folder.Path, Clock);
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
     public void Load_MissingFile_ReturnsNoRecords()
     {
         _folder.CreateFolder(DataFolderName);
@@ -768,6 +778,26 @@ public sealed class StatisticsModuleTests : IDisposable
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
 
         Assert.Empty(Directory.GetFileSystemEntries(_folder.Path));
+    }
+
+    [Fact]
+    public void RecordPractice_DataFolderIsRegularFile_DoesNotThrow()
+    {
+        _folder.CreateFile("summer\tété", DataFolderName);
+
+        var exception = Record.Exception(() => StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true));
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public void RecordPractice_DataFolderIsRegularFile_LeavesFileBytesUnchanged()
+    {
+        var path = _folder.CreateFile("summer\tété", DataFolderName);
+
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
+
+        Assert.Equal("summer\tété"u8.ToArray(), File.ReadAllBytes(path));
     }
 
     public static TheoryData<string> InvalidContents() => new()

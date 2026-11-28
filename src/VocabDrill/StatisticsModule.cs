@@ -25,13 +25,16 @@ internal static class StatisticsModule
     {
         var dataFolder = Path.Combine(appFolder, DataFolderName);
         var path = Path.Combine(dataFolder, StatisticsFileName);
-        var stored = Read(path);
-        if (stored is StoredStatistics.Invalid)
+        switch (Read(path))
         {
-            MoveToBackup(dataFolder, path, timeProvider);
+            case StoredStatistics.Found found:
+                return found.Records;
+            case StoredStatistics.Invalid:
+                MoveToBackup(dataFolder, path, timeProvider);
+                return [];
+            default:
+                return [];
         }
-
-        return stored is StoredStatistics.Found found ? found.Records : [];
     }
 
     internal static void RecordPractice(string appFolder, string fileId, long seconds, bool completed)
@@ -71,7 +74,7 @@ internal static class StatisticsModule
     {
         if (!ContentFile.TryReadBytes(path, File.ReadAllBytes, out var bytes, out var failure))
         {
-            return failure is FileNotFoundException or DirectoryNotFoundException
+            return failure is FileNotFoundException
                 ? new StoredStatistics.Missing()
                 : new StoredStatistics.Unreadable();
         }

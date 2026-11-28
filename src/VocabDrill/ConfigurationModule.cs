@@ -1,4 +1,3 @@
-using System.Diagnostics.CodeAnalysis;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -49,11 +48,11 @@ internal static partial class ConfigurationModule
             using var document = JsonDocument.Parse(bytes);
             var root = document.RootElement;
             if (root.ValueKind != JsonValueKind.Object
-                || !TryGetCount(root, "WordRepetitionsAmount", out var wordRepetitionsAmount)
-                || !TryGetCount(root, "FileCompletionsForSuccess", out var fileCompletionsForSuccess)
-                || !TryGetString(root, "Theme", out var theme)
-                || !TryGetString(root, "TargetLanguage", out var targetLanguage)
-                || !TryGetString(root, "Voice", out var voice)
+                || !JsonFields.TryGetInt32InRange(root, "WordRepetitionsAmount", MinimumCount, MaximumCount, out var wordRepetitionsAmount)
+                || !JsonFields.TryGetInt32InRange(root, "FileCompletionsForSuccess", MinimumCount, MaximumCount, out var fileCompletionsForSuccess)
+                || !JsonFields.TryGetString(root, "Theme", out var theme)
+                || !JsonFields.TryGetString(root, "TargetLanguage", out var targetLanguage)
+                || !JsonFields.TryGetString(root, "Voice", out var voice)
                 || !TargetLanguagePattern().IsMatch(targetLanguage))
             {
                 return null;
@@ -67,38 +66,9 @@ internal static partial class ConfigurationModule
         }
     }
 
-    private static bool TryGetCount(JsonElement root, string name, out int value)
-    {
-        value = 0;
-        return root.TryGetProperty(name, out var property)
-            && property.ValueKind == JsonValueKind.Number
-            && property.TryGetInt32(out value)
-            && value is >= MinimumCount and <= MaximumCount;
-    }
-
-    private static bool TryGetString(JsonElement root, string name, [NotNullWhen(true)] out string? value)
-    {
-        value = null;
-        if (!root.TryGetProperty(name, out var property) || property.ValueKind != JsonValueKind.String)
-        {
-            return false;
-        }
-
-        try
-        {
-            value = property.GetString()!;
-        }
-        catch (InvalidOperationException)
-        {
-            return false;
-        }
-
-        return true;
-    }
-
     private static bool IsKnownTheme(string theme, string themesFolder)
     {
-        if (theme.Length == 0 || theme.Contains('/', StringComparison.Ordinal))
+        if (theme.Length == 0)
         {
             return false;
         }

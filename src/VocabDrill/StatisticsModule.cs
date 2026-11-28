@@ -205,8 +205,8 @@ internal static class StatisticsModule
         record = null;
         if (element.ValueKind != JsonValueKind.Object
             || !TryGetFileId(element, out var fileId)
-            || !TryGetNonNegativeInt32(element, "FileCompletions", out var fileCompletions)
-            || !TryGetNonNegativeInt64(element, "TotalPracticeSeconds", out var totalPracticeSeconds))
+            || !JsonFields.TryGetInt32InRange(element, "FileCompletions", 0, int.MaxValue, out var fileCompletions)
+            || !JsonFields.TryGetInt64InRange(element, "TotalPracticeSeconds", 0, long.MaxValue, out var totalPracticeSeconds))
         {
             return false;
         }
@@ -217,47 +217,13 @@ internal static class StatisticsModule
 
     private static bool TryGetFileId(JsonElement element, [NotNullWhen(true)] out string? fileId)
     {
+        if (JsonFields.TryGetString(element, "FileId", out fileId) && FileIdentity.IsId(fileId))
+        {
+            return true;
+        }
+
         fileId = null;
-        if (!element.TryGetProperty("FileId", out var property) || property.ValueKind != JsonValueKind.String)
-        {
-            return false;
-        }
-
-        string text;
-        try
-        {
-            text = property.GetString()!;
-        }
-        catch (InvalidOperationException)
-        {
-            return false;
-        }
-
-        if (!FileIdentity.IsId(text))
-        {
-            return false;
-        }
-
-        fileId = text;
-        return true;
-    }
-
-    private static bool TryGetNonNegativeInt32(JsonElement element, string name, out int value)
-    {
-        value = 0;
-        return element.TryGetProperty(name, out var property)
-            && property.ValueKind == JsonValueKind.Number
-            && property.TryGetInt32(out value)
-            && value >= 0;
-    }
-
-    private static bool TryGetNonNegativeInt64(JsonElement element, string name, out long value)
-    {
-        value = 0;
-        return element.TryGetProperty(name, out var property)
-            && property.ValueKind == JsonValueKind.Number
-            && property.TryGetInt64(out value)
-            && value >= 0;
+        return false;
     }
 
     private static string Quantity(long count, string unit) =>

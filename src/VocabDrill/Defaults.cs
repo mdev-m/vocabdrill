@@ -2,9 +2,9 @@ namespace VocabDrill;
 
 internal static class Defaults
 {
-    public static Config DefaultConfig { get; } = new(5, 3, "Dark", "en_US", "");
+    internal static Config DefaultConfig { get; } = new(5, 3, "Dark", "en_US", "");
 
-    public static string ConfigText =>
+    internal const string ConfigText =
         "{\n" +
         "  \"WordRepetitionsAmount\": 5,\n" +
         "  \"FileCompletionsForSuccess\": 3,\n" +
@@ -13,7 +13,7 @@ internal static class Defaults
         "  \"Voice\": \"\"\n" +
         "}\n";
 
-    public static IReadOnlyList<KeyValuePair<string, Theme>> BuiltInThemes { get; } =
+    internal static IReadOnlyList<KeyValuePair<string, Theme>> BuiltInThemes { get; } =
     [
         new("Dark", new Theme("#1E1E1E", "#FFFFFF", "#4EC94E", "#F14C4C")),
         new("Light", new Theme("#FFFFFF", "#1E1E1E", "#107C10", "#C50F1F")),

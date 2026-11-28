@@ -398,6 +398,26 @@ public sealed class StatisticsModuleTests : IDisposable
     }
 
     [Fact]
+    public void Load_SymbolicLinkLoop_ReturnsNoRecords()
+    {
+        CreateSymbolicLinkLoop();
+
+        var result = StatisticsModule.Load(_folder.Path, Clock);
+
+        AssertLoaded(result);
+    }
+
+    [Fact]
+    public void Load_SymbolicLinkLoop_LeavesLinkInPlaceWithoutBackup()
+    {
+        var path = CreateSymbolicLinkLoop();
+
+        StatisticsModule.Load(_folder.Path, Clock);
+
+        Assert.Equal([path], Directory.GetFileSystemEntries(_folder.Path));
+    }
+
+    [Fact]
     [UnsupportedOSPlatform("windows")]
     public void Load_InvalidFileInReadOnlyFolder_ReturnsNoRecords()
     {
@@ -752,6 +772,27 @@ public sealed class StatisticsModuleTests : IDisposable
     }
 
     [Fact]
+    public void RecordPractice_SymbolicLinkLoop_ReturnsGeneralError()
+    {
+        CreateSymbolicLinkLoop();
+
+        var result = StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
+
+        Assert.Equal(new SaveResult.Failed(FailureReason.GeneralError), result);
+    }
+
+    [Fact]
+    public void RecordPractice_SymbolicLinkLoop_LeavesLinkInPlaceWithoutTemporaryFile()
+    {
+        var path = CreateSymbolicLinkLoop();
+
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
+
+        Assert.Equal([path], Directory.GetFileSystemEntries(_folder.Path));
+        Assert.Equal(path, new FileInfo(path).LinkTarget);
+    }
+
+    [Fact]
     [UnsupportedOSPlatform("windows")]
     public void RecordPractice_ValidFileInReadOnlyFolder_ReturnsPermissionDenied()
     {
@@ -888,6 +929,9 @@ public sealed class StatisticsModuleTests : IDisposable
                 .ToArray())
             .ToList();
     }
+
+    private string CreateSymbolicLinkLoop() =>
+        _folder.CreateSymbolicLink(StatisticsFileName, Path.Combine(_folder.Path, StatisticsFileName));
 
     private static void AssertLoaded(StatisticsLoad result, params StatisticsRecord[] expected)
     {

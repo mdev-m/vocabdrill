@@ -327,7 +327,7 @@ Enter the translation:
 The correct answer is: chat
 ```
 
-Every shown exercise counts as practiced, including exercises answered with empty input.
+Every shown exercise counts as practiced, including exercises answered with empty input. Input that is empty after the trimming of §5.6 counts as empty.
 
 ### 10.3 Exit with Esc
 

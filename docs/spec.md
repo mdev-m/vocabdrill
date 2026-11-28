@@ -270,13 +270,13 @@ On Enter the trimmed input is resolved in this order:
 1. Input of ASCII digits only, without a leading zero, with a value from 1 to the number of files, selects the file with that number.
 2. Otherwise the input is compared to file names (without `.txt`) using the rules of §5.6.
    - One match: that file.
-   - Several matches: print `Several files are named "{name}": {numbers}. Enter the file number.` and prompt again. `{numbers}` is a comma-separated list of file numbers.
+   - Several matches: print `Several files are named "{name}": {numbers}. Enter the file number.` and prompt again. `{name}` is the trimmed input; `{numbers}` is a comma-separated list of file numbers in ascending order.
    - No match: print `File not found.` and prompt again.
 
 The selected file is read (§5.3). On success:
 
 `Enter repetitions per word ({default}):`
-- Enter on empty input uses WordRepetitionsAmount.
+- The input is trimmed. Enter on empty input uses WordRepetitionsAmount.
 - Input of ASCII digits only, without a leading zero, with a value from 1 to 99, is accepted.
 - Any other input prints `Invalid input. Enter a number from 1 to 99.` and prompts again.
 - Esc returns to `Enter a file name or number:`.

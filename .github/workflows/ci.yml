@@ -34,6 +34,23 @@ jobs:
       - name: Test
         run: dotnet test --no-build --configuration Release --logger "console;verbosity=normal"
 
+  tdd-guard:
+    name: TDD guard
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: GREEN commits do not modify tests
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: .github/scripts/check-tdd-commits.sh "$BASE_SHA" "$HEAD_SHA"
+
   publish-macos:
     name: Publish osx-arm64
     runs-on: macos-latest

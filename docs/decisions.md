@@ -54,3 +54,5 @@ Each entry: decision — reason. Details live in [spec.md](spec.md).
 30. **TDD for every module.** Test-writer, implementer, and reviewer agents follow red → green → refactor.
 31. **Unit tests with injected abstractions (file system, clock, random, console, process); integration tests on temporary folders for FileReader, MenuBuilder, and statistics.** The clock and random make the practice loop deterministic.
 32. **`spec.md` is the single source of truth for agents.** The original Russian notes stay private and read-only.
+33. **TDD agents adapted from widely used open-source definitions** (obra/superpowers, wshobson/agents, Anthropic's pr-review-toolkit), not written from scratch. Proven prompts; sources and licenses in `.claude/THIRD_PARTY_NOTICES.md`.
+34. **The implementer cannot change `tests/`: a hook blocks it locally, and CI rejects `feat:`/`fix:` commits that touch `tests/`.** An agent that can edit the tests it must pass can make them pass by weakening them.

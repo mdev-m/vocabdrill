@@ -18,7 +18,8 @@ internal static class FileReader
             return failure;
         }
 
-        if (!TryDecode(bytes, out var text))
+        var text = Decode(bytes);
+        if (text is null)
         {
             return new ReadResult.InvalidEncoding();
         }
@@ -86,24 +87,19 @@ internal static class FileReader
         return new ReadResult.Exercises(exercises);
     }
 
-    private static bool TryDecode(byte[] bytes, out string text)
+    private static string? Decode(byte[] bytes)
     {
+        string text;
         try
         {
             text = StrictUtf8.GetString(bytes);
         }
         catch (DecoderFallbackException)
         {
-            text = string.Empty;
-            return false;
+            return null;
         }
 
-        if (text.StartsWith(ByteOrderMark))
-        {
-            text = text[1..];
-        }
-
-        return true;
+        return text.StartsWith(ByteOrderMark) ? text[1..] : text;
     }
 
     private static bool TryParseExercise(string line, [NotNullWhen(true)] out Exercise? exercise)

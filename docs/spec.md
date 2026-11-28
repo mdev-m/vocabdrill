@@ -1,0 +1,561 @@
+# vocabdrill — Specification
+
+vocabdrill is a single-user macOS console application for memorizing foreign words and phrases by typing their translations repeatedly. It runs locally, has no accounts, and is licensed under MIT.
+
+## 1. Terms
+
+| Term | Meaning |
+|---|---|
+| App folder | The folder that contains the `vocabdrill` executable. All paths are relative to it. |
+| Content file | A `.txt` file inside `content/` with exercises. |
+| Exercise | One line of a content file: an original and its translation. An original may be a word, a phrase, or a sentence. |
+| Category | A first-level subfolder of `content/`. |
+| File ID | A unique identifier stored inside a content file. |
+| Practice | One session of drilling the exercises of one content file. |
+| Word repetitions | `R`: the number of correct answers an exercise needs before it leaves the practice. |
+| File completion | A practice that ends with every exercise of the file shown at least once, by finishing (§10.4) or by Esc → y (§10.3). A practice adds at most one completion. |
+
+## 2. Platform
+
+- macOS, Terminal.app and iTerm2.
+- Distributed as a self-contained single-file executable named `vocabdrill` for `osx-arm64` (Apple Silicon). The .NET runtime is not required on the user's machine.
+- All text I/O uses UTF-8. Console input and output encodings are set to UTF-8 at startup.
+
+## 3. App folder layout
+
+```
+vocabdrill                   executable
+statistics.json              statistics, created on first save
+configuration/
+  config.json
+  themes/
+    Dark.json
+    Light.json
+    ...
+content/
+  <files>.txt                files without a category
+  <Category>/                category
+    <files>.txt
+    <subfolders>/...         files belong to <Category>
+  Archive/                   archived files, hidden from the menu
+```
+
+The executable resolves every path from its own location. The executable requires the app folder to run.
+
+## 4. Startup sequence
+
+1. Set console encodings to UTF-8.
+2. Load and validate `configuration/config.json` (§6).
+3. Load and validate the configured theme (§7). Apply the theme: fill the screen with the background color.
+4. Ensure the terminal is at least 80 columns wide (§8).
+5. Resolve the voice (§12).
+6. Show the menu (§9).
+
+## 5. Content files
+
+### 5.1 Format
+
+- Encoding: UTF-8. A UTF-8 BOM is accepted. Line endings: LF or CRLF.
+- Each line is one of:
+  - **Blank line** — empty or whitespace only. Ignored.
+  - **Comment** — first non-whitespace character is `#`. Ignored. A `#` in the middle of an exercise line is part of the text.
+  - **Exercise** — `original<TAB>translation`.
+- There is no header line.
+
+### 5.2 Exercise line parsing
+
+1. Split the line by tab characters.
+2. Trim each part. Drop parts that are empty after trimming.
+3. Exactly two parts must remain: `original` and `translation`. Any other count makes the line invalid.
+4. In each part, replace every run of whitespace with a single space.
+
+### 5.3 Reading result
+
+The reader returns one of:
+
+| Result | Condition | Message |
+|---|---|---|
+| Exercises | At least one valid exercise, no invalid lines | — |
+| Empty | Zero exercises (empty file, or only blank and comment lines) | `The file is empty.` |
+| Invalid structure | At least one invalid line. The first invalid line is reported. | `Invalid file structure on line {line}. Each line must be: original<Tab>translation.` |
+| Invalid encoding | The file is not valid UTF-8 | `The file must be UTF-8 encoded.` |
+| Not found | The file was deleted or moved after the menu was shown | `File not found.` |
+
+After any message the menu prompt `Enter a file name or number:` appears again.
+
+### 5.4 Exercise model
+
+```
+Exercise
+  string Original
+  string Translation
+  int    SuccessAmount   // 0 on load
+```
+
+### 5.5 File ID
+
+- Format: a comment line `# vocabdrill-id: <id>`, where `<id>` is 8 lowercase hex characters. The line may appear anywhere in the file. When a file contains several ID lines, the first one is used.
+- Every menu scan (§9.1) ensures each listed file has a unique ID:
+  - A file without an ID gets a new ID line inserted as its first line, after the BOM if present.
+  - When several files share an ID, the file with the earliest creation time keeps it; on equal times, the first in menu order keeps it. Each other file gets its ID line replaced with a new ID.
+- Writing an ID preserves the rest of the file byte for byte and uses the file's existing line ending style.
+- The ID keeps statistics attached to a file through renames, moves inside `content/`, and content edits. Deleting the ID line makes the file new for statistics.
+
+### 5.6 Answer comparison
+
+An answer matches a translation when both strings are equal after:
+1. Trimming and replacing whitespace runs with a single space.
+2. Unicode normalization to NFC.
+3. Comparison with `StringComparison.OrdinalIgnoreCase`.
+
+Accents and diacritics are significant: `e`, `é`, `è`, `ê` are different letters, as are `c` and `ç`.
+
+## 6. Configuration
+
+### 6.1 config.json
+
+```json
+{
+  "WordRepetitionsAmount": 5,
+  "FileCompletionsForSuccess": 3,
+  "Theme": "Dark",
+  "TargetLanguage": "en_US",
+  "Voice": ""
+}
+```
+
+| Field | Rule | Purpose |
+|---|---|---|
+| WordRepetitionsAmount | integer, 1–99 | Default `R` offered before a practice |
+| FileCompletionsForSuccess | integer, 1–99 | A menu row is shown in the success color when the file's completions ≥ this value |
+| Theme | non-empty string; a built-in theme name or the name of an existing file in `configuration/themes/` | Active theme |
+| TargetLanguage | string matching `^[a-z]{2}_[A-Z]{2}$` | Locale of translations, used to pick a voice |
+| Voice | string, may be empty | Name of a macOS voice; empty means the system default voice for TargetLanguage |
+
+- The file is valid when it is a JSON object containing all fields with valid values. Unknown fields are ignored.
+- The application reads the file and writes it only during restore.
+- The default content above is hard-coded in the application.
+
+### 6.2 Invalid or missing config
+
+1. Print `The config file is invalid. Would you like to restore the default? (y/n)`.
+2. `y` — write the default config and continue startup.
+3. `n` — print `Fix configuration/config.json or restore the default to start vocabdrill. Press Enter to exit.` Exit on Enter. The terminal stays open.
+
+Keys other than `y` and `n` (case-insensitive) are ignored.
+
+## 7. Themes
+
+### 7.1 Theme file
+
+`configuration/themes/<Name>.json`:
+
+```json
+{
+  "Background": "#1E1E1E",
+  "Text": "#FFFFFF",
+  "Success": "#4EC94E",
+  "Error": "#F14C4C"
+}
+```
+
+All four fields are required, each in `#RRGGBB` format.
+
+| Color | Used for |
+|---|---|
+| Background | Whole screen background |
+| Text | All regular text |
+| Success | `Great!`, `CONGRATULATIONS!!!`, menu rows of mastered files |
+| Error | `Wrong. The correct answer is: …` |
+
+### 7.2 Built-in themes
+
+| Name | Background | Text | Success | Error |
+|---|---|---|---|---|
+| Dark | #1E1E1E | #FFFFFF | #4EC94E | #F14C4C |
+| Light | #FFFFFF | #1E1E1E | #107C10 | #C50F1F |
+| Blue | #012456 | #FFFFFF | #3BD16F | #FF6B6B |
+| SolarizedDark | #002B36 | #93A1A1 | #859900 | #DC322F |
+| Nord | #2E3440 | #ECEFF4 | #A3BE8C | #BF616A |
+| Gruvbox | #282828 | #EBDBB2 | #B8BB26 | #FB4934 |
+| Dracula | #282A36 | #F8F8F2 | #50FA7B | #FF5555 |
+| Monokai | #272822 | #F8F8F2 | #A6E22E | #F92672 |
+
+### 7.3 Loading and recovery
+
+- Built-in theme file missing or invalid (including a missing `themes/` folder): recreate it from the hard-coded definition without asking.
+- Custom theme file invalid: use Dark for this session and show `Theme file {name}.json is invalid. Using Dark.` above the menu.
+- Rendering: 24-bit color when the `COLORTERM` environment variable is `truecolor` or `24bit`; otherwise the nearest color of the 256-color palette.
+- On every exit (normal, Esc, signal) the application resets terminal colors and clears the screen.
+
+## 8. Terminal size
+
+- Layout width `W` is 80 columns. Output never uses more than `W` columns, regardless of the window width.
+- At startup, when the window is narrower than 80 columns, the application requests a resize to 80 columns with the escape sequence `ESC[8;{rows};80t`.
+- When the window is still narrower than 80 columns, the menu shows `Please widen the window to at least 80 columns.` above the header.
+
+## 9. Menu
+
+### 9.1 Scan
+
+- Scan `content/` recursively for files with the `.txt` extension (case-insensitive). Skip `content/Archive/` and everything in it.
+- Files directly in `content/` have no category and come first.
+- Each first-level subfolder is a category. Files from deeper subfolders belong to their first-level category.
+- Order (all names sorted alphabetically, case-insensitive, culture-invariant):
+  1. Files without a category.
+  2. Categories. Inside a category: its own files, then each subfolder in order, depth-first, with the same rule.
+- A category without files is hidden.
+- Numbers start at 1 and continue across categories.
+- The menu rescans `content/` and reloads statistics every time it is shown.
+
+### 9.2 Layout
+
+```
+WELCOME TO VOCABDRILL!
+
+No.    File name                                              Words  Completions
+________________________________________________________________________________
+1      greetings                                              24     3
+2      numbers                                                40     0
+==================================== FRENCH ====================================
+3      irregular verbs                                        112    1
+4      food                                                   35     5
+
+Total practice time: 25 hours, 20 minutes
+Enter a file name or number:
+```
+
+Columns, left-aligned, separated by two spaces (total width `W`):
+
+| Column | Width | Content |
+|---|---|---|
+| No. | 5 | File number |
+| File name | 53 | File name without `.txt`. Longer names are cut to 52 characters plus `…` |
+| Words | 5 | Number of exercise lines (blank and comment lines excluded) |
+| Completions | 11 | FileCompletions from statistics, 0 when absent |
+
+- The underline is `W` underscore characters.
+- Category separator: the category folder name in upper case, padded with one space on each side, centered in a line of `=` characters of length `W`. When the padding is odd, the extra `=` goes to the right. Names longer than `W − 6` are cut with `…`.
+- A row is drawn in the Success color when Completions ≥ FileCompletionsForSuccess.
+- Empty `content/`: the list area shows `No files found. Add .txt files to the content folder.`
+- The total practice time line follows the list (format in §11.3).
+
+### 9.3 Pages
+
+- A page holds up to 100 files. Pages are split by file number.
+- When a category continues on the next page, its separator is repeated at the top of that page.
+- When there are more than 100 files, a page line follows the list:
+  - First page: `1–100 of 250. Press → for the next page.`
+  - Middle page: `101–200 of 250. Press ← for the previous page, → for the next page.`
+  - Last page: `201–250 of 250. Press ← for the previous page.`
+- Arrow keys switch pages only while the input is empty.
+
+### 9.4 Input
+
+The prompt `Enter a file name or number:` accepts text, Backspace, Enter, Esc, and ← / →.
+
+On Enter the trimmed input is resolved in this order:
+1. Input of ASCII digits only, without a leading zero, with a value from 1 to the number of files, selects the file with that number.
+2. Otherwise the input is compared to file names (without `.txt`) using the rules of §5.6.
+   - One match: that file.
+   - Several matches: print `Several files are named "{name}": {numbers}. Enter the file number.` and prompt again. `{numbers}` is a comma-separated list of file numbers.
+   - No match: print `File not found.` and prompt again.
+
+The selected file is read (§5.3). On success:
+
+`Enter repetitions per word ({default}):`
+- Enter on empty input uses WordRepetitionsAmount.
+- Input of ASCII digits only, without a leading zero, with a value from 1 to 99, is accepted.
+- Any other input prints `Invalid input. Enter a number from 1 to 99.` and prompts again.
+- Esc returns to `Enter a file name or number:`.
+
+Esc at `Enter a file name or number:` exits the application.
+
+## 10. Practice
+
+### 10.1 Input
+
+- The exercises returned by the reader.
+- `R` — the word repetitions chosen in the menu.
+
+### 10.2 Loop
+
+The screen is cleared. The timer starts when the first exercise appears.
+
+1. Pick a random exercise from the remaining collection with uniform probability. When the collection has more than one exercise, repeat the pick until it differs from the last shown exercise.
+2. Print the exercise's `Original`.
+3. On a new line print `Enter the translation:` and read input.
+4. On Enter:
+
+| Input | Output | Effect |
+|---|---|---|
+| Matches the translation (§5.6) | `Great!` (Success color) | SuccessAmount + 1. When SuccessAmount = R, remove the exercise from the collection. |
+| Non-empty, different | `Wrong. The correct answer is: {translation}` (Error color) | — |
+| Empty | `The correct answer is: {translation}` | — |
+
+5. When the collection is empty, finish (§10.4). Otherwise go to step 1.
+
+The user's input appears on the prompt line; the result goes on the next line:
+
+```
+Hello
+Enter the translation: bonjour
+Great!
+Dog
+Enter the translation: shien
+Wrong. The correct answer is: chien
+Cat
+Enter the translation:
+The correct answer is: chat
+```
+
+Every shown exercise counts as practiced, including exercises answered with empty input.
+
+### 10.3 Exit with Esc
+
+- Esc at any moment of input discards the typed text and prints `End this session? (y/n)`.
+- `n` — print the same exercise again and continue. SuccessAmount values and the collection stay unchanged.
+- `y` — stop the timer and update statistics: add the practice time; add 1 file completion when every exercise of the file was shown at least once. Clear the screen and show the menu.
+- Keys other than `y` and `n` (case-insensitive) are ignored.
+
+### 10.4 Finish
+
+1. Stop the timer.
+2. Print `CONGRATULATIONS!!!` in the Success color.
+3. Print `Practice time: {time}` (format in §11.3).
+4. Update statistics: add the practice time, add 1 file completion.
+5. Print `Press any key to return to the menu.` On any key, clear the screen and show the menu.
+
+### 10.5 Idle time
+
+When 180 seconds pass without a key press, the timer pauses and those 180 seconds are subtracted. The timer resumes on the next key press. Any idle period of 180 seconds or longer adds nothing to the practice time.
+
+## 11. Statistics
+
+### 11.1 Storage
+
+`statistics.json` in the app folder — a JSON array:
+
+```json
+[
+  { "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }
+]
+```
+
+| Field | Meaning |
+|---|---|
+| FileId | File ID (§5.5) |
+| FileCompletions | Number of file completions (§1) |
+| TotalPracticeSeconds | Sum of practice times, in whole seconds |
+
+- Read every time the menu is shown. Written when a practice ends (finish or Esc → y).
+- Writes are atomic: write to a temporary file in the same folder, then rename it over `statistics.json`.
+- Records of deleted files are kept.
+- Missing file: statistics are empty. The file is created on the first save.
+
+### 11.2 Failures
+
+- Invalid JSON or schema: rename the file to `statistics.corrupted-{yyyy-MM-dd-HHmmss}.json`, start with empty statistics, and show `The statistics file was corrupted and has been reset. Backup: {file}.` above the menu.
+- Save failure (permissions, disk full): show `Could not save statistics: {reason}.` above the menu. The application keeps running.
+
+### 11.3 Time formats
+
+| Where | Format | Examples |
+|---|---|---|
+| Practice time | `{m} minute(s), {s} second(s)` — minutes are unbounded, hours are never shown | `0 minutes, 5 seconds`; `1 minute, 1 second`; `95 minutes, 30 seconds` |
+| Total practice time | `{h} hour(s), {m} minute(s)`; the hours part is omitted when 0 | `0 minutes`; `45 minutes`; `1 hour, 1 minute`; `25 hours, 20 minutes` |
+
+Total practice time = sum of TotalPracticeSeconds of all records, including records of deleted and archived files. Seconds are truncated.
+
+## 12. Voice
+
+### 12.1 Resolution at startup
+
+1. Voices come from `/usr/bin/say -v '?'` (name and locale per line).
+2. Voice is set and present in the list → use it.
+3. Voice is empty → use the system default voice for TargetLanguage when it is in the list; otherwise the first listed voice with that locale.
+4. Otherwise voice is disabled, and the menu shows `Voice is unavailable: no voice found for {voice}.` above the header. `{voice}` is the Voice field, or TargetLanguage when Voice is empty.
+
+### 12.2 Playback
+
+At `Enter the translation:`, when the input is empty, typing `p` and then `p` erases both characters and speaks the current exercise's translation: `/usr/bin/say` runs directly, without a shell, with the arguments `-v`, `{voice}`, `{translation}`. Speech runs in the background; input stays available. While voice is disabled, `pp` is ordinary input.
+
+## 13. Signals and hard exit
+
+- SIGINT (Ctrl+C), SIGTERM, SIGHUP (closing the terminal window, Cmd+Q): during a practice, save statistics as for Esc → y first; then reset terminal colors and clear the screen, ignoring output errors; then exit.
+- A killed process (SIGKILL) loses the current practice. Atomic writes keep `statistics.json` intact.
+
+## 14. Performance
+
+The menu renders in under 1 second with 3,000 content files of up to 150 lines each.
+
+## 15. Modules
+
+| Module | Responsibility |
+|---|---|
+| Program | Entry point and orchestration. Holds no logic. |
+| ConfigurationModule | Reads, validates, and restores `config.json`. |
+| ThemeModule | Reads, validates, and restores themes; renders colors. |
+| Defaults | Hard-coded default config and built-in themes. |
+| InputReader | Key-by-key line input: text, Backspace, Enter, Esc, arrows, `pp`. |
+| MenuBuilder | Scans `content/`, builds categories, pages and rows, resolves file selection. |
+| FileIdentity | Reads, assigns, and deduplicates File IDs. |
+| FileReader | Reads and parses a content file into exercises or an error. |
+| PracticeModule | Practice loop, selection algorithm, timer with idle handling. |
+| VoiceModule | Voice resolution and playback. |
+| StatisticsModule | Reads and writes `statistics.json`, recovers from corruption. |
+| Models | `Exercise`, `StatisticsRecord`, `Config`, `Theme`. |
+
+## 16. Messages
+
+| Key | Text |
+|---|---|
+| Welcome | `WELCOME TO VOCABDRILL!` |
+| MenuPrompt | `Enter a file name or number:` |
+| FileNotFound | `File not found.` |
+| DuplicateNames | `Several files are named "{name}": {numbers}. Enter the file number.` |
+| NoFiles | `No files found. Add .txt files to the content folder.` |
+| PageFirst | `{from}–{to} of {total}. Press → for the next page.` |
+| PageMiddle | `{from}–{to} of {total}. Press ← for the previous page, → for the next page.` |
+| PageLast | `{from}–{to} of {total}. Press ← for the previous page.` |
+| TotalTime | `Total practice time: {time}` |
+| RepetitionsPrompt | `Enter repetitions per word ({default}):` |
+| InvalidRepetitions | `Invalid input. Enter a number from 1 to 99.` |
+| FileEmpty | `The file is empty.` |
+| FileInvalidStructure | `Invalid file structure on line {line}. Each line must be: original<Tab>translation.` |
+| FileInvalidEncoding | `The file must be UTF-8 encoded.` |
+| TranslationPrompt | `Enter the translation:` |
+| Correct | `Great!` |
+| Wrong | `Wrong. The correct answer is: {translation}` |
+| Skipped | `The correct answer is: {translation}` |
+| ExitSession | `End this session? (y/n)` |
+| Congratulations | `CONGRATULATIONS!!!` |
+| PracticeTime | `Practice time: {time}` |
+| ReturnToMenu | `Press any key to return to the menu.` |
+| ConfigInvalid | `The config file is invalid. Would you like to restore the default? (y/n)` |
+| ConfigExit | `Fix configuration/config.json or restore the default to start vocabdrill. Press Enter to exit.` |
+| ThemeInvalid | `Theme file {name}.json is invalid. Using Dark.` |
+| StatisticsReset | `The statistics file was corrupted and has been reset. Backup: {file}.` |
+| StatisticsSaveFailed | `Could not save statistics: {reason}.` |
+| VoiceUnavailable | `Voice is unavailable: no voice found for {voice}.` |
+| NarrowWindow | `Please widen the window to at least 80 columns.` |
+
+## 17. Examples
+
+`→` separates the given input from the expected result. `⇥` is a tab.
+
+### 17.1 FileReader
+
+| File content | Result |
+|---|---|
+| `hello⇥bonjour` | 1 exercise: `hello` / `bonjour` |
+| `  I have  a dog ⇥⇥ J'ai un  chien  ` | 1 exercise: `I have a dog` / `J'ai un chien` |
+| `cat⇥chat`, blank, blank, `dog⇥chien` | 2 exercises |
+| `# animals`, `cat⇥chat` | 1 exercise |
+| `C# language⇥langage C#` | 1 exercise: `C# language` / `langage C#` |
+| (0 bytes) | Empty |
+| `# only a comment` | Empty |
+| `cat⇥chat`, `dog chien` | Invalid structure, line 2 |
+| `a⇥b⇥c` | Invalid structure, line 1 |
+| `cat⇥` | Invalid structure, line 1 |
+| BOM + `cat⇥chat` | 1 exercise: `cat` / `chat` |
+| `cat⇥chat\r\ndog⇥chien\r\n` | 2 exercises |
+| `# vocabdrill-id: 7f3a9c2e`, `cat⇥chat` | 1 exercise, File ID `7f3a9c2e` |
+
+### 17.2 Answer comparison
+
+| Translation | Answer | Result |
+|---|---|---|
+| `bonjour` | `Bonjour` | match |
+| `J'ai un chien` | `  j'ai  un chien ` | match |
+| `café` | `cafe` | wrong |
+| `garçon` | `garcon` | wrong |
+| `café` (NFD: `e` + U+0301) | `café` (NFC: U+00E9) | match |
+| `bonjour` | (empty) | skipped |
+
+### 17.3 Menu selection (files: 1 `12`, 2 `food`, 3 `irregular` in FRENCH, 4 `irregular` in SPANISH)
+
+| Input | Result |
+|---|---|
+| `2` | file 2 `food` |
+| `12` | file 1 `12` (only 4 files, so `12` is matched as a name) |
+| `1` | file 1 `12` |
+| `FOOD` | file 2 |
+| `irregular` | `Several files are named "irregular": 3, 4. Enter the file number.` |
+| `drinks` | `File not found.` |
+| `0`, `02`, `+2` | `File not found.` |
+
+### 17.4 Repetitions prompt (WordRepetitionsAmount = 5)
+
+| Input | Result |
+|---|---|
+| (empty) | 5 |
+| `3` | 3 |
+| `99` | 99 |
+| `0`, `-3`, `abc`, `100`, `2.5`, `+3`, `03` | `Invalid input. Enter a number from 1 to 99.` |
+
+### 17.5 Practice
+
+- Collection `[A, B]`, R = 2, last shown A, random returns A, A, B → B is shown.
+- Collection `[A]`, last shown A → A is shown.
+- A has SuccessAmount 1, R = 2, correct answer → `Great!`, A removed.
+- A has SuccessAmount 1, R = 2, wrong answer → `Wrong. The correct answer is: …`, SuccessAmount stays 1.
+- File of 3 exercises, A and B shown, Esc → y → time added, file completions unchanged.
+- File of 3 exercises, A, B, C shown (C with empty input), Esc → y → time added, file completions + 1.
+- Esc → n with `bonj` typed → the same exercise is printed again, input is empty.
+
+### 17.6 Timer
+
+| Key presses (seconds from start) | Finish | Practice time |
+|---|---|---|
+| 0 … 10 continuously | 10 | 10 s |
+| 0 … 10, next at 189 | 200 | 200 s (idle 179 s counts) |
+| 0 … 10, next at 400 | 410 | 20 s (idle 390 s excluded) |
+
+### 17.7 Time formatting
+
+| Seconds | Practice time | Total practice time |
+|---|---|---|
+| 5 | `0 minutes, 5 seconds` | `0 minutes` |
+| 61 | `1 minute, 1 second` | `1 minute` |
+| 845 | `14 minutes, 5 seconds` | `14 minutes` |
+| 5730 | `95 minutes, 30 seconds` | `1 hour, 35 minutes` |
+| 91200 | `1520 minutes, 0 seconds` | `25 hours, 20 minutes` |
+
+### 17.8 Category separator (W = 80)
+
+`French` → 36 `=`, ` FRENCH `, 36 `=` (80 characters total).
+`Verbs 1` → 35 `=`, ` VERBS 1 `, 36 `=`.
+
+### 17.9 Menu order
+
+```
+content/zoo.txt
+content/animals.txt
+content/French/verbs.txt
+content/French/a/basics.txt
+content/French/b/food.txt
+content/French/Advanced/subjunctive.txt
+content/Archive/old.txt
+content/Empty/
+```
+→ `1 animals`, `2 zoo`, `FRENCH`: `3 verbs`, `4 basics`, `5 subjunctive`, `6 food`. `Archive` and `Empty` are hidden.
+
+### 17.10 File ID
+
+- Files `a.txt` (no ID) → `# vocabdrill-id: <new>` inserted as line 1.
+- `verbs.txt` (created Jan 1) and its copy `a-verbs.txt` (created Feb 1) both contain `# vocabdrill-id: 7f3a9c2e` → `verbs.txt` keeps it; `a-verbs.txt` gets a new ID.
+- `French/verbs.txt` with ID `7f3a9c2e` moved to `Spanish/verbos.txt` → the menu shows the same Completions.
+
+### 17.11 Config validation
+
+| config.json | Result |
+|---|---|
+| Default content | valid |
+| `WordRepetitionsAmount: 0` or `100` | invalid |
+| `Theme: "Nord"` with `themes/Nord.json` deleted | valid; Nord.json recreated |
+| `Theme: "Custom"`, `themes/Custom.json` absent | invalid |
+| `TargetLanguage: "french"` | invalid |
+| Missing `Voice` field | invalid |
+| Extra field `"Foo": 1` | valid |
+| File absent or not JSON | invalid |

@@ -1,0 +1,56 @@
+# Decisions
+
+Each entry: decision — reason. Details live in [spec.md](spec.md).
+
+## Platform and build
+
+1. **C# / .NET, self-contained single-file executable for `osx-arm64`.** Runs without an installed .NET runtime; Apple Silicon covers current Macs.
+2. **Paths resolve from the executable's folder.** The app folder is portable; the working directory does not matter.
+3. **UTF-8 everywhere; NFC normalization and `OrdinalIgnoreCase` for comparison.** Accented letters typed on the keyboard and stored in files may use different Unicode forms; ordinal comparison is predictable.
+4. **Hosted publicly on GitHub, MIT license.**
+5. **`WordRepetitionsAmount` for correct answers per exercise; `FileCompletions` for finished passes over a file; `TotalPracticeSeconds` for time.** One word, "repetitions", previously named both concepts.
+
+## Content and identity
+
+6. **File ID stored inside the content file as `# vocabdrill-id: <id>`.** Survives renames, moves, content edits, and git. Path, content hash, inode, and xattr each break in at least one of these cases.
+7. **Duplicate IDs: the file with the earliest creation time keeps the ID, others get new ones.** Copying a file duplicates its ID; a copy sorted before the original would otherwise take its statistics.
+8. **Lenient line parsing: blank lines skipped, extra tabs and whitespace collapsed.** Hand-edited files often have stray whitespace.
+9. **Archive is a folder the user manages manually.** No `IsArchived` flag; the folder location is the state.
+10. **Number takes priority over name in menu input; duplicate names list their numbers.** Removes ambiguity for files named with digits and for equal names in different categories.
+
+## Statistics
+
+11. **One JSON file, `statistics.json`, keyed by File ID.** Thousands of records load in milliseconds; SQLite adds a dependency without benefit.
+12. **Atomic writes (temp file + rename).** The file stays intact on crash or SIGKILL.
+13. **Records of deleted files are kept.** Total practice time never decreases when a file is deleted.
+14. **Corrupted statistics are backed up and reset.** The user's history is never overwritten silently.
+15. **A killed process loses the current practice.** Accepted trade-off; signals SIGINT, SIGTERM, SIGHUP save it on a best-effort basis.
+
+## Practice
+
+16. **Remember the last shown exercise, not its index.** Indexes shift after removals.
+17. **Empty answer shows the correct answer without "Wrong"; it counts as practiced.** An empty answer means "I don't know", a different case from a mistake.
+18. **No synonyms.** Exact match after normalization keeps behavior predictable.
+19. **Esc exits with time saved; a file completion counts only when every exercise was shown.**
+20. **Idle 180 seconds or more adds nothing to practice time.** Keeps statistics honest when a session is left open.
+
+## Console and UI
+
+21. **Key-by-key input built on `Console.ReadKey`, without cursor movement inside the line.** Esc, arrows on empty input, and `pp` need single-key handling; in-line editing adds complexity with little value.
+22. **Esc in the menu exits the application.** No reserved exit word that could clash with a file name.
+23. **Fixed layout width of 80 columns; resize requested at startup.** Terminal.app and iTerm2 honor the resize sequence; other terminals get a warning.
+24. **No font size setting.** A console application cannot set the terminal font.
+25. **Themes are JSON files with four hex colors, eight built-in themes restored silently.** Error color added for wrong answers. 24-bit color with a 256-color fallback.
+26. **Terminal colors reset on every exit path.** Prevents leaving the user's terminal recolored.
+27. **Invalid config: ask to restore; on refusal, exit after Enter.** The application cannot run with an invalid config.
+
+## Voice
+
+28. **macOS `say` run without a shell; voice from `Voice`, or the system default voice for `TargetLanguage`.** Built into macOS, no dependencies; an argument list keeps quotes and `$` in translations safe. Unavailable voice disables playback without failing.
+29. **`pp` on empty input plays the translation.** Translations starting with `pp` are rare enough to accept the clash.
+
+## Testing and process
+
+30. **TDD for every module.** Test-writer, implementer, and reviewer agents follow red → green → refactor.
+31. **Unit tests with injected abstractions (file system, clock, random, console, process); integration tests on temporary folders for FileReader, MenuBuilder, and statistics.** The clock and random make the practice loop deterministic.
+32. **`spec.md` is the single source of truth for agents.** The original Russian notes stay private and read-only.

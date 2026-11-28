@@ -9,9 +9,29 @@ internal static class FileReader
 
     private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
-    internal static ReadResult Read(string path)
+    internal static ReadResult Read(string path) => Read(path, File.ReadAllBytes);
+
+    internal static ReadResult Read(string path, Func<string, byte[]> readAllBytes)
     {
-        if (!TryDecode(File.ReadAllBytes(path), out var text))
+        byte[] bytes;
+        try
+        {
+            bytes = readAllBytes(path);
+        }
+        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
+        {
+            return new ReadResult.NotFound();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            return new ReadResult.AccessDenied();
+        }
+        catch (IOException exception)
+        {
+            return new ReadResult.ReadFailed(exception.Message);
+        }
+
+        if (!TryDecode(bytes, out var text))
         {
             return new ReadResult.InvalidEncoding();
         }
@@ -34,11 +54,13 @@ internal static class FileReader
             exercises.Add(exercise);
         }
 
+        if (exercises.Count == 0)
+        {
+            return new ReadResult.Empty();
+        }
+
         return new ReadResult.Exercises(exercises);
     }
-
-    internal static ReadResult Read(string path, Func<string, byte[]> readAllBytes) =>
-        throw new NotImplementedException();
 
     private static bool TryDecode(byte[] bytes, out string text)
     {

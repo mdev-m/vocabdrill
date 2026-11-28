@@ -46,6 +46,14 @@ internal static class MenuBuilder
             ids[index] is IdResult.Found found ? completions.GetValueOrDefault(found.Id) : 0))];
     }
 
+    internal static string HeaderLine() => throw new NotImplementedException();
+
+    internal static string Underline() => throw new NotImplementedException();
+
+    internal static string RowLine(MenuRow row) => throw new NotImplementedException();
+
+    internal static string SeparatorLine(string category) => throw new NotImplementedException();
+
     private static int CountWords(string path)
     {
         if (!ContentFile.TryReadBytes(path, File.ReadAllBytes, out var bytes, out _))

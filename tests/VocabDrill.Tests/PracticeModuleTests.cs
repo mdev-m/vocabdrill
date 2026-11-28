@@ -381,6 +381,66 @@ public sealed class PracticeModuleTests
         Assert.Equal([(9L, true)], _records);
     }
 
+    [Fact]
+    public void Run_EscThenYes_WritesExactOutputAndNothingAfterAnswer()
+    {
+        var terminal = new ScriptedTerminal().Type("bonj").Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Hello(), Dog()], 2, new ScriptedRandom(2, 0));
+
+        module.Run();
+
+        Assert.Equal(Clear + "Hello\nEnter the translation: bonj\nEnd this session? (y/n) y\n", terminal.Output);
+    }
+
+    [Fact]
+    public void Run_PlayKeysOnSecondExercise_SpeaksSecondTranslation()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("chat").Press(Keys.Enter)
+            .Type("pp")
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 0, 1), _spoken.Add);
+
+        module.Run();
+
+        Assert.Equal(["chien"], _spoken);
+    }
+
+    [Fact]
+    public void Interrupt_DuringFinishScreen_RecordsFinishValuesOnce()
+    {
+        PracticeModule? module = null;
+        var terminal = new ScriptedTerminal()
+            .Do(Advance(9)).Type("chat").Press(Keys.Enter)
+            .Do(Advance(40)).Do(() => module!.Interrupt())
+            .Press(Keys.Char('x'));
+        module = Create(terminal, [Cat()], 1, new ScriptedRandom(1, 0));
+
+        module.Run();
+
+        Assert.Equal([(9L, true)], _records);
+    }
+
+    [Fact]
+    public void Interrupt_AfterFinishStopsTimer_RecordsShownPracticeTime()
+    {
+        PracticeModule? module = null;
+        var terminal = new ScriptedTerminal()
+            .Do(Advance(30)).Type("chat")
+            .Do(Advance(35)).Press(Keys.Enter)
+            .Press(Keys.Char('x'))
+            .AfterWriting("Practice time: 1 minute, 5 seconds", () =>
+            {
+                _clock.Advance(TimeSpan.FromSeconds(100));
+                module!.Interrupt();
+            });
+        module = Create(terminal, [Cat()], 1, new ScriptedRandom(1, 0));
+
+        module.Run();
+
+        Assert.Equal([(65L, true)], _records);
+    }
+
     private static Exercise Hello() => new("Hello", "bonjour");
 
     private static Exercise Dog() => new("Dog", "chien");

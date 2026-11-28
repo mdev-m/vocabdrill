@@ -26,7 +26,13 @@ internal static class FileIdentity
         return TryReplace(path, WithIdLine(bytes, id)) ? new IdResult.Found(id) : result;
     }
 
-    internal static IReadOnlyList<IdResult> EnsureUniqueIds(IReadOnlyList<string> paths, Func<string> newId)
+    internal static IReadOnlyList<IdResult> EnsureUniqueIds(IReadOnlyList<string> paths, Func<string> newId) =>
+        EnsureUniqueIds(paths, newId, File.GetCreationTimeUtc);
+
+    internal static IReadOnlyList<IdResult> EnsureUniqueIds(
+        IReadOnlyList<string> paths,
+        Func<string> newId,
+        Func<string, DateTime> creationTimeUtc)
     {
         var scanned = paths.Select(path => (Result: ReadId(path, out var bytes, out var idOffset), Bytes: bytes, IdOffset: idOffset)).ToList();
         var results = scanned.Select(file => file.Result).ToArray();
@@ -34,7 +40,7 @@ internal static class FileIdentity
         var losers = Enumerable.Range(0, paths.Count)
             .Where(index => results[index] is IdResult.Found)
             .GroupBy(index => ((IdResult.Found)results[index]).Id)
-            .SelectMany(group => group.OrderBy(index => File.GetCreationTimeUtc(paths[index])).ThenBy(index => index).Skip(1))
+            .SelectMany(group => group.OrderBy(index => creationTimeUtc(paths[index])).ThenBy(index => index).Skip(1))
             .ToHashSet();
 
         for (var index = 0; index < paths.Count; index++)
@@ -54,12 +60,6 @@ internal static class FileIdentity
 
         return results;
     }
-
-    internal static IReadOnlyList<IdResult> EnsureUniqueIds(
-        IReadOnlyList<string> paths,
-        Func<string> newId,
-        Func<string, DateTime> creationTimeUtc) =>
-        throw new NotImplementedException();
 
     private static string UniqueId(Func<string> newId, HashSet<string> taken)
     {
@@ -129,6 +129,11 @@ internal static class FileIdentity
 
     private static bool TryReplace(string path, byte[] bytes)
     {
+        if (IsWriteProtected(path))
+        {
+            return false;
+        }
+
         var temporaryPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, $".{Path.GetFileName(path)}.vocabdrill-tmp");
         var temporaryCreated = false;
         try
@@ -140,9 +145,14 @@ internal static class FileIdentity
                 stream.Write(bytes);
             }
 
+            if (!OperatingSystem.IsWindows())
+            {
+                File.SetUnixFileMode(temporaryPath, File.GetUnixFileMode(path));
+            }
+
+            File.SetCreationTimeUtc(temporaryPath, creationTime);
             File.Move(temporaryPath, path, overwrite: true);
             temporaryCreated = false;
-            File.SetCreationTimeUtc(path, creationTime);
             return true;
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
@@ -155,6 +165,10 @@ internal static class FileIdentity
             return false;
         }
     }
+
+    private static bool IsWriteProtected(string path) =>
+        new FileInfo(path).LinkTarget is not null
+        || (!OperatingSystem.IsWindows() && !File.GetUnixFileMode(path).HasFlag(UnixFileMode.UserWrite));
 
     internal static string NewId(Random random) =>
         string.Concat(Enumerable.Range(0, IdLength).Select(_ => HexDigits[random.Next(HexDigits.Length)]));

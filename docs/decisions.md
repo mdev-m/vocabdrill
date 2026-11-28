@@ -56,3 +56,8 @@ Each entry: decision — reason. Details live in [spec.md](spec.md).
 32. **`spec.md` is the single source of truth for agents.** The original Russian notes stay private and read-only.
 33. **TDD agents adapted from widely used open-source definitions** (obra/superpowers, wshobson/agents, Anthropic's pr-review-toolkit), not written from scratch. Proven prompts; sources and licenses in `.claude/THIRD_PARTY_NOTICES.md`.
 34. **The implementer cannot change `tests/`: a hook blocks it locally, and CI rejects `feat:`/`fix:` commits that touch `tests/`.** An agent that can edit the tests it must pass can make them pass by weakening them.
+35. **Content text is kept as in the file; NFC is applied only when comparing answers.** The file stays the source of truth; normalization belongs to comparison (§5.6).
+36. **"Whitespace" in exercise parsing means `char.IsWhiteSpace`, including the non-breaking space.** Text copied from web pages often contains U+00A0.
+37. **Encoding is checked before structure.** Lines cannot be parsed reliably before the file is decoded.
+38. **A file that exists but cannot be read gets its own messages: permission denied, or the I/O error reason.** "File not found" would mislead when the file is visible in Finder.
+39. **Read errors map from .NET exceptions: `FileNotFoundException` and `DirectoryNotFoundException` → Not found, `UnauthorizedAccessException` → Access denied, other `IOException` → Read failed with the exception message unchanged; the UI formats it.** *(decided by agent, pending review)* The reader reports facts; trimming a trailing period for the `{reason}.` template is presentation.

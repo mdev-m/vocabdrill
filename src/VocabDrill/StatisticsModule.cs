@@ -14,6 +14,9 @@ internal static class StatisticsModule
         return hours == 0 ? minutes : $"{Quantity(hours, "hour")}, {minutes}";
     }
 
+    internal static StatisticsLoad Load(string appFolder, TimeProvider timeProvider) =>
+        throw new NotImplementedException();
+
     internal static long TotalPracticeSeconds(IEnumerable<StatisticsRecord> records) =>
         records.Sum(record => record.TotalPracticeSeconds);
 

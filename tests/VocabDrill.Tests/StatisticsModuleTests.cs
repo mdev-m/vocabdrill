@@ -1,7 +1,23 @@
+using System.Runtime.Versioning;
+using System.Text;
+using VocabDrill.Tests.Support;
+
 namespace VocabDrill.Tests;
 
-public sealed class StatisticsModuleTests
+public sealed class StatisticsModuleTests : IDisposable
 {
+    private const string StatisticsFileName = "statistics.json";
+
+    private const string BackupFileName = "statistics.corrupted-2026-11-28-143005.json";
+
+    private static readonly FixedTimeProvider Clock = new(
+        new DateTimeOffset(2026, 11, 28, 13, 30, 5, TimeSpan.Zero),
+        LocalZone(TimeSpan.FromHours(1)));
+
+    private readonly TemporaryFolder _folder = new();
+
+    public void Dispose() => _folder.Dispose();
+
     [Theory]
     [InlineData(5, "0 minutes, 5 seconds")]
     [InlineData(61, "1 minute, 1 second")]
@@ -120,5 +136,237 @@ public sealed class StatisticsModuleTests
         var result = StatisticsModule.TotalPracticeSeconds(records);
 
         Assert.Equal(4_294_967_294, result);
+    }
+
+    [Fact]
+    public void Load_MissingFile_ReturnsNoRecords()
+    {
+        var result = StatisticsModule.Load(_folder.Path, Clock);
+
+        AssertLoaded(result);
+    }
+
+    [Fact]
+    public void Load_MissingFile_CreatesNoFile()
+    {
+        StatisticsModule.Load(_folder.Path, Clock);
+
+        Assert.Empty(Directory.GetFileSystemEntries(_folder.Path));
+    }
+
+    [Fact]
+    public void Load_ValidFile_ReturnsRecordsInFileOrder()
+    {
+        _folder.CreateFile(
+            """
+            [
+              { "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 },
+              { "FileId": "0b4d1e85", "FileCompletions": 0, "TotalPracticeSeconds": 0 },
+              { "FileId": "c1d2e3f4", "FileCompletions": 12, "TotalPracticeSeconds": 845 }
+            ]
+            """,
+            StatisticsFileName);
+
+        var result = StatisticsModule.Load(_folder.Path, Clock);
+
+        AssertLoaded(
+            result,
+            new StatisticsRecord("7f3a9c2e", 3, 1840),
+            new StatisticsRecord("0b4d1e85", 0, 0),
+            new StatisticsRecord("c1d2e3f4", 12, 845));
+    }
+
+    [Fact]
+    public void Load_ValidFile_LeavesFileUnchanged()
+    {
+        const string content = """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""";
+        var path = _folder.CreateFile(content, StatisticsFileName);
+
+        StatisticsModule.Load(_folder.Path, Clock);
+
+        Assert.Equal([path], Directory.GetFileSystemEntries(_folder.Path));
+        Assert.Equal(Encoding.UTF8.GetBytes(content), File.ReadAllBytes(path));
+    }
+
+    [Fact]
+    public void Load_EmptyArray_ReturnsNoRecords()
+    {
+        _folder.CreateFile("[]", StatisticsFileName);
+
+        var result = StatisticsModule.Load(_folder.Path, Clock);
+
+        AssertLoaded(result);
+    }
+
+    [Fact]
+    public void Load_RecordWithUnknownFields_ReturnsRecordIgnoringThem()
+    {
+        _folder.CreateFile(
+            """
+            [
+              {
+                "Name": "animaux",
+                "FileId": "7f3a9c2e",
+                "LastPractice": { "Day": "lundi" },
+                "FileCompletions": 3,
+                "TotalPracticeSeconds": 1840,
+                "Tags": [ "été", "chat" ]
+              }
+            ]
+            """,
+            StatisticsFileName);
+
+        var result = StatisticsModule.Load(_folder.Path, Clock);
+
+        AssertLoaded(result, new StatisticsRecord("7f3a9c2e", 3, 1840));
+    }
+
+    [Fact]
+    public void Load_TotalPracticeSecondsAboveIntMaxValue_ReturnsExactValue()
+    {
+        _folder.CreateFile(
+            """[{ "FileId": "7f3a9c2e", "FileCompletions": 2147483647, "TotalPracticeSeconds": 7730941260 }]""",
+            StatisticsFileName);
+
+        var result = StatisticsModule.Load(_folder.Path, Clock);
+
+        AssertLoaded(result, new StatisticsRecord("7f3a9c2e", 2_147_483_647, 7_730_941_260));
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidContents))]
+    public void Load_InvalidFile_ReturnsResetWithLocalTimeBackupName(string content)
+    {
+        _folder.CreateFile(content, StatisticsFileName);
+
+        var result = StatisticsModule.Load(_folder.Path, Clock);
+
+        var reset = Assert.IsType<StatisticsLoad.Reset>(result);
+        Assert.Equal(BackupFileName, reset.BackupFileName);
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidContents))]
+    public void Load_InvalidFile_RenamesFileToBackupWithIdenticalBytes(string content)
+    {
+        var original = _folder.CreateFile(content, StatisticsFileName);
+        var originalBytes = File.ReadAllBytes(original);
+
+        StatisticsModule.Load(_folder.Path, Clock);
+
+        var backup = Path.Combine(_folder.Path, BackupFileName);
+        Assert.Equal([backup], Directory.GetFileSystemEntries(_folder.Path));
+        Assert.Equal(originalBytes, File.ReadAllBytes(backup));
+    }
+
+    [Fact]
+    public void Load_InvalidFileNearMidnight_ReturnsBackupNameInLocalDateAndTime()
+    {
+        _folder.CreateFile("not json", StatisticsFileName);
+        var clock = new FixedTimeProvider(
+            new DateTimeOffset(2026, 3, 4, 22, 5, 7, TimeSpan.Zero),
+            LocalZone(TimeSpan.FromHours(11)));
+
+        var result = StatisticsModule.Load(_folder.Path, clock);
+
+        var reset = Assert.IsType<StatisticsLoad.Reset>(result);
+        Assert.Equal("statistics.corrupted-2026-03-05-090507.json", reset.BackupFileName);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Load_UnreadableFile_ReturnsNoRecords()
+    {
+        _folder.CreateUnreadableFile("[]", StatisticsFileName);
+
+        var result = StatisticsModule.Load(_folder.Path, Clock);
+
+        AssertLoaded(result);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Load_UnreadableFile_LeavesFileInPlaceWithoutBackup()
+    {
+        var path = _folder.CreateUnreadableFile("[]", StatisticsFileName);
+
+        StatisticsModule.Load(_folder.Path, Clock);
+
+        Assert.Equal([path], Directory.GetFileSystemEntries(_folder.Path));
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Load_InvalidFileInReadOnlyFolder_ReturnsNoRecords()
+    {
+        var appFolder = _folder.CreateFolder("app");
+        _folder.CreateFile("not json", Path.Combine("app", StatisticsFileName));
+        _folder.MakeFolderReadOnly(appFolder);
+
+        var result = StatisticsModule.Load(appFolder, Clock);
+
+        AssertLoaded(result);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Load_InvalidFileInReadOnlyFolder_LeavesFileUnchangedWithoutBackup()
+    {
+        var appFolder = _folder.CreateFolder("app");
+        var path = _folder.CreateFile("not json", Path.Combine("app", StatisticsFileName));
+        _folder.MakeFolderReadOnly(appFolder);
+
+        StatisticsModule.Load(appFolder, Clock);
+
+        Assert.Equal([path], Directory.GetFileSystemEntries(appFolder));
+        Assert.Equal("not json"u8.ToArray(), File.ReadAllBytes(path));
+    }
+
+    public static TheoryData<string> InvalidContents() => new()
+    {
+        "not json",
+        "",
+        "[",
+        """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }""",
+        """{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }""",
+        "[1]",
+        """["7f3a9c2e"]""",
+        "[null]",
+        "[[]]",
+        """[{ "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""",
+        """[{ "FileId": "7f3a9c2e", "TotalPracticeSeconds": 1840 }]""",
+        """[{ "FileId": "7f3a9c2e", "FileCompletions": 3 }]""",
+        """[{ "FileId": 12345678, "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""",
+        """[{ "FileId": "7F3A9C2E", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""",
+        """[{ "FileId": "7f3a9c2", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""",
+        """[{ "FileId": "7f3a9c2e0", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""",
+        """[{ "FileId": "7f3a9c2g", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""",
+        """[{ "FileId": "", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""",
+        """[{ "FileId": "7f3a9c2e", "FileCompletions": -1, "TotalPracticeSeconds": 1840 }]""",
+        """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": -1 }]""",
+        """[{ "FileId": "7f3a9c2e", "FileCompletions": 1.5, "TotalPracticeSeconds": 1840 }]""",
+        """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1.5 }]""",
+        """[{ "FileId": "7f3a9c2e", "FileCompletions": "3", "TotalPracticeSeconds": 1840 }]""",
+        """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": "1840" }]""",
+        """[{ "FileId": null, "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""",
+        """[{ "FileId": "7f3a9c2e", "FileCompletions": null, "TotalPracticeSeconds": 1840 }]""",
+        """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": null }]""",
+        """[{ "FileId": "7f3a9c2e", "FileCompletions": 2147483648, "TotalPracticeSeconds": 1840 }]""",
+        """
+        [
+          { "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 },
+          { "FileId": "0b4d1e85", "FileCompletions": 1, "TotalPracticeSeconds": 845 },
+          { "FileId": "7f3a9c2e", "FileCompletions": 0, "TotalPracticeSeconds": 0 }
+        ]
+        """,
+    };
+
+    private static TimeZoneInfo LocalZone(TimeSpan offset) =>
+        TimeZoneInfo.CreateCustomTimeZone("vocabdrill-test", offset, "vocabdrill-test", "vocabdrill-test");
+
+    private static void AssertLoaded(StatisticsLoad result, params StatisticsRecord[] expected)
+    {
+        var loaded = Assert.IsType<StatisticsLoad.Loaded>(result);
+        Assert.Equal(expected, loaded.Records);
     }
 }

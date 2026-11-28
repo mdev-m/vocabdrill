@@ -5,7 +5,7 @@ tools: Read, Grep, Glob, Bash
 disallowedTools: Edit, Write, MultiEdit, NotebookEdit
 skills:
   - test-driven-development
-model: inherit
+model: opus
 color: cyan
 ---
 

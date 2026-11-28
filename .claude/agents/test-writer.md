@@ -4,7 +4,7 @@ description: TDD RED phase for vocabdrill. Writes failing xUnit tests for one sl
 tools: Read, Grep, Glob, Edit, Write, Bash
 skills:
   - test-driven-development
-model: inherit
+model: opus
 color: red
 ---
 

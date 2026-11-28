@@ -399,7 +399,7 @@ Total practice time = sum of TotalPracticeSeconds of all records, including reco
 
 ### 12.2 Playback
 
-At `Enter the translation:`, when the input is empty, typing lower-case `p` and then `p` erases both characters and speaks the current exercise's translation: `/usr/bin/say` runs directly, without a shell, with the arguments `-v`, `{voice}`, `{translation}`. Speech runs in the background; input stays available. While voice is disabled, `pp` is ordinary input.
+At `Enter the translation:`, when the input is empty, typing lower-case `p` and then `p` as two consecutive key presses (any other key in between breaks the pair) erases both characters and speaks the current exercise's translation: `/usr/bin/say` runs directly, without a shell, with the arguments `-v`, `{voice}`, `{translation}`. Speech runs in the background; input stays available. While voice is disabled, `pp` is ordinary input.
 
 ## 13. Signals and hard exit
 

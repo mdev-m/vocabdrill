@@ -71,7 +71,7 @@ internal static class FileIdentity
         try
         {
             var creationTime = File.GetCreationTimeUtc(path);
-            using (var stream = new FileStream(temporaryPath, FileMode.CreateNew, FileAccess.Write))
+            using (var stream = new FileStream(temporaryPath, FileMode.Create, FileAccess.Write))
             {
                 temporaryCreated = true;
                 stream.Write(bytes);

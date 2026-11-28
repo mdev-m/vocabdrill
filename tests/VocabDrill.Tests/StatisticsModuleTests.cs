@@ -262,6 +262,31 @@ public sealed class StatisticsModuleTests : IDisposable
         Assert.Equal(originalBytes, File.ReadAllBytes(backup));
     }
 
+    [Theory]
+    [MemberData(nameof(InvalidByteContents))]
+    public void Load_InvalidUtf8InFileId_ReturnsResetWithLocalTimeBackupName(byte[] content)
+    {
+        _folder.CreateFile(content, StatisticsFileName);
+
+        var result = StatisticsModule.Load(_folder.Path, Clock);
+
+        var reset = Assert.IsType<StatisticsLoad.Reset>(result);
+        Assert.Equal(BackupFileName, reset.BackupFileName);
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidByteContents))]
+    public void Load_InvalidUtf8InFileId_RenamesFileToBackupWithIdenticalBytes(byte[] content)
+    {
+        _folder.CreateFile(content, StatisticsFileName);
+
+        StatisticsModule.Load(_folder.Path, Clock);
+
+        var backup = Path.Combine(_folder.Path, BackupFileName);
+        Assert.Equal([backup], Directory.GetFileSystemEntries(_folder.Path));
+        Assert.Equal(content, File.ReadAllBytes(backup));
+    }
+
     [Fact]
     public void Load_InvalidFileNearMidnight_ReturnsBackupNameInLocalDateAndTime()
     {
@@ -497,6 +522,29 @@ public sealed class StatisticsModuleTests : IDisposable
         Assert.Equal(originalBytes, File.ReadAllBytes(path));
     }
 
+    [Theory]
+    [MemberData(nameof(InvalidByteContents))]
+    public void RecordPractice_InvalidUtf8InFileId_ReturnsGeneralError(byte[] content)
+    {
+        _folder.CreateFile(content, StatisticsFileName);
+
+        var result = StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
+
+        Assert.Equal(new SaveResult.Failed(FailureReason.GeneralError), result);
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidByteContents))]
+    public void RecordPractice_InvalidUtf8InFileId_LeavesFileUnchangedWithoutBackupOrTemporaryFile(byte[] content)
+    {
+        var path = _folder.CreateFile(content, StatisticsFileName);
+
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
+
+        Assert.Equal([path], Directory.GetFileSystemEntries(_folder.Path));
+        Assert.Equal(content, File.ReadAllBytes(path));
+    }
+
     [Fact]
     [UnsupportedOSPlatform("windows")]
     public void RecordPractice_UnreadableFile_ReturnsPermissionDenied()
@@ -604,6 +652,7 @@ public sealed class StatisticsModuleTests : IDisposable
         """[{ "FileId": "7f3a9c2e", "FileCompletions": null, "TotalPracticeSeconds": 1840 }]""",
         """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": null }]""",
         """[{ "FileId": "7f3a9c2e", "FileCompletions": 2147483648, "TotalPracticeSeconds": 1840 }]""",
+        """[{ "FileId": "\ud800f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""",
         """
         [
           { "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 },
@@ -612,6 +661,14 @@ public sealed class StatisticsModuleTests : IDisposable
         ]
         """,
     };
+
+    public static TheoryData<byte[]> InvalidByteContents() => new()
+    {
+        Bytes("[{\"FileId\":\"7f3a"u8, [0xC3, 0x28], "9c2e\",\"FileCompletions\":3,\"TotalPracticeSeconds\":1840}]"u8),
+    };
+
+    private static byte[] Bytes(ReadOnlySpan<byte> before, ReadOnlySpan<byte> middle, ReadOnlySpan<byte> after) =>
+        [.. before, .. middle, .. after];
 
     private static TimeZoneInfo LocalZone(TimeSpan offset) =>
         TimeZoneInfo.CreateCustomTimeZone("vocabdrill-test", offset, "vocabdrill-test", "vocabdrill-test");

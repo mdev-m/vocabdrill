@@ -7,4 +7,5 @@ internal static class AppPaths
     internal const string ThemesFolder = "themes";
     internal const string JsonExtension = ".json";
     internal const string DataFolder = ".vocabdrill";
+    internal const string ContentFolder = "content";
 }

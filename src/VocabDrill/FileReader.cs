@@ -74,7 +74,7 @@ internal static class FileReader
         return true;
     }
 
-    private static bool IsIgnored(string line)
+    internal static bool IsIgnored(string line)
     {
         var trimmed = line.TrimStart();
         return trimmed.Length == 0 || trimmed[0] == '#';

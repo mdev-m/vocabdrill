@@ -46,6 +46,12 @@ internal static class MenuBuilder
             ids[index] is IdResult.Found found ? completions.GetValueOrDefault(found.Id) : 0))];
     }
 
+    internal static MenuSelection Resolve(IReadOnlyList<MenuRow> rows, string input) =>
+        throw new NotImplementedException();
+
+    internal static int? ParseRepetitions(string input, int defaultRepetitions) =>
+        throw new NotImplementedException();
+
     private static int CountWords(string path)
     {
         if (!ContentFile.TryReadBytes(path, File.ReadAllBytes, out var bytes, out _))

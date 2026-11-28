@@ -561,6 +561,43 @@ public sealed class FileIdentityTests : IDisposable
         Assert.Equal([path], Directory.GetFileSystemEntries(folder));
     }
 
+    [Fact]
+    public void EnsureId_LeftoverTemporaryFile_ReturnsFoundNewId()
+    {
+        _folder.CreateFolder("animaux");
+        var path = _folder.CreateFile("cat\tchat\n", Path.Combine("animaux", "file.txt"));
+        _folder.CreateFile([0x00, 0xFF, 0xC3, 0x0A, 0x7A], Path.Combine("animaux", ".file.txt.vocabdrill-tmp"));
+
+        var result = FileIdentity.EnsureId(path, () => "0b4d1e85");
+
+        var found = Assert.IsType<IdResult.Found>(result);
+        Assert.Equal("0b4d1e85", found.Id);
+    }
+
+    [Fact]
+    public void EnsureId_LeftoverTemporaryFile_InsertsIdLineBeforeOriginalBytes()
+    {
+        _folder.CreateFolder("animaux");
+        var path = _folder.CreateFile("summer\tété\nboy\tgarçon\n", Path.Combine("animaux", "file.txt"));
+        _folder.CreateFile([0x00, 0xFF, 0xC3, 0x0A, 0x7A], Path.Combine("animaux", ".file.txt.vocabdrill-tmp"));
+
+        FileIdentity.EnsureId(path, () => "0b4d1e85");
+
+        Assert.Equal(Encoding.UTF8.GetBytes("# vocabdrill-id: 0b4d1e85\nsummer\tété\nboy\tgarçon\n"), File.ReadAllBytes(path));
+    }
+
+    [Fact]
+    public void EnsureId_LeftoverTemporaryFile_LeavesOnlyContentFileInFolder()
+    {
+        var folder = _folder.CreateFolder("animaux");
+        var path = _folder.CreateFile("cat\tchat\n", Path.Combine("animaux", "file.txt"));
+        _folder.CreateFile([0x00, 0xFF, 0xC3, 0x0A, 0x7A], Path.Combine("animaux", ".file.txt.vocabdrill-tmp"));
+
+        FileIdentity.EnsureId(path, () => "0b4d1e85");
+
+        Assert.Equal([path], Directory.GetFileSystemEntries(folder));
+    }
+
     [Theory]
     [InlineData(new[] { 0, 1, 2, 3, 4, 5, 6, 7 }, "01234567")]
     [InlineData(new[] { 8, 9, 10, 11, 12, 13, 14, 15 }, "89abcdef")]

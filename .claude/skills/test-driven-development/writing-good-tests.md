@@ -33,12 +33,16 @@ expected values are the preferred shape. The rows of `docs/spec.md` §17
 are ready-made fixtures. An expectation computed by the code under test —
 or its helpers — passes no matter what that code does:
 
+❌ Mirror assertion — the same code computes both sides, always true:
+
 ```csharp
-// ❌ Mirror assertion: the same code computes both sides — always true
 var expected = Separator.Build("French");
 Assert.Equal(expected, Separator.Build("French"));
+```
 
-// ✅ Hand-derived literal (spec §17.8)
+✅ Hand-derived literal from spec §17.8:
+
+```csharp
 Assert.Equal(new string('=', 36) + " FRENCH " + new string('=', 36), Separator.Build("French"));
 ```
 
@@ -91,12 +95,16 @@ the double is present and fails when it is absent — it says nothing about
 the component. Assert the real component's behavior; if the double is what
 you are checking, remove it or delete the assertion.
 
+✅ Real behavior — the practice time the timer reports:
+
 ```csharp
-// ✅ Real behavior: the practice time the timer reports
 time.Advance(TimeSpan.FromSeconds(10));
 Assert.Equal(TimeSpan.FromSeconds(10), timer.Elapsed);
+```
 
-// ❌ Double existence: proves only that the fake was called
+❌ Double existence — proves only that the fake was called:
+
+```csharp
 Assert.True(fakeTime.GetUtcNowWasCalled);
 ```
 

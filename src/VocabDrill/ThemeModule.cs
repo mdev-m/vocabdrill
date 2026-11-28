@@ -8,6 +8,7 @@ namespace VocabDrill;
 internal static partial class ThemeModule
 {
     internal const string Reset = "\u001b[0m";
+    internal const string ClearScreen = "\u001b[2J\u001b[H";
 
     private const int ForegroundCode = 38;
     private const int BackgroundCode = 48;

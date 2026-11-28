@@ -7,6 +7,18 @@ public sealed class MenuBuilderTests : IDisposable
 {
     private const string Exercises = "cat\tchat\nsummer\tété\n";
 
+    private const string VerbsWithId = "# vocabdrill-id: 7f3a9c2e\ncat\tchat\n";
+
+    private const string AnimalsWithId = "# vocabdrill-id: c1d2e3f4\ndog\tchien\n";
+
+    private const string FoodWithId = "# vocabdrill-id: 9e8d7c6b\nsummer\tété\n";
+
+    private static readonly byte[] NotUtf8 = [0x73, 0x75, 0x6D, 0x6D, 0x65, 0x72, 0x09, 0xE9, 0x74, 0xE9, 0x0A];
+
+    private static readonly DateTime January1 = new(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc);
+
+    private static readonly DateTime February1 = new(2024, 2, 1, 0, 0, 0, DateTimeKind.Utc);
+
     private readonly TemporaryFolder _folder = new();
 
     public void Dispose() => _folder.Dispose();
@@ -314,6 +326,297 @@ public sealed class MenuBuilderTests : IDisposable
         var files = MenuBuilder.Scan(_folder.Path);
 
         Assert.Empty(files);
+    }
+
+    [Fact]
+    public void BuildRows_ThreeFiles_NumbersRowsFromOneInMenuOrder()
+    {
+        CreateContentFile("zoo.txt", VerbsWithId);
+        CreateContentFile("animals.txt", AnimalsWithId);
+        CreateContentFile("French/verbs.txt", FoodWithId);
+        var files = MenuBuilder.Scan(_folder.Path);
+
+        var rows = MenuBuilder.BuildRows(files, [], new ScriptedIds().Next);
+
+        Assert.Equal([1, 2, 3], rows.Select(row => row.Number));
+    }
+
+    [Fact]
+    public void BuildRows_ThreeFiles_KeepsFilesInGivenOrder()
+    {
+        CreateContentFile("zoo.txt", VerbsWithId);
+        CreateContentFile("animals.txt", AnimalsWithId);
+        CreateContentFile("French/verbs.txt", FoodWithId);
+        var files = MenuBuilder.Scan(_folder.Path);
+
+        var rows = MenuBuilder.BuildRows(files, [], new ScriptedIds().Next);
+
+        Assert.Equal(files, rows.Select(row => row.File));
+    }
+
+    [Fact]
+    public void BuildRows_NoFiles_ReturnsNoRows()
+    {
+        var rows = MenuBuilder.BuildRows([], [new StatisticsRecord("7f3a9c2e", 3, 600)], new ScriptedIds().Next);
+
+        Assert.Empty(rows);
+    }
+
+    [Theory]
+    [InlineData("cat\tchat\n\n# animals\ndog\tchien\n", 2)]
+    [InlineData("cat\tchat\r\n\r\n# animals\r\ndog\tchien\r\n", 2)]
+    [InlineData("cat\tchat\n   \ndog\tchien\n", 2)]
+    [InlineData("cat\tchat\n\t\t\ndog\tchien\n", 2)]
+    [InlineData("cat\tchat\n \t \r\ndog\tchien\n", 2)]
+    [InlineData("  # x\ncat\tchat\n", 1)]
+    [InlineData("C# language\tlangage C#\n", 1)]
+    [InlineData("cat\tchat\ndog chien\n", 2)]
+    [InlineData("cat\tchat\nsummer\tété", 2)]
+    [InlineData("# vocabdrill-id: 7f3a9c2e\ncat\tchat\nsummer\tété\n", 2)]
+    [InlineData("# animals\n\n", 0)]
+    [InlineData("", 0)]
+    public void BuildRows_FileContent_ReturnsNumberOfExerciseLinesAsWords(string content, int words)
+    {
+        var rows = BuildRowsForSingleFile(content);
+
+        Assert.Equal(words, Assert.Single(rows).Words);
+    }
+
+    [Fact]
+    public void BuildRows_FileWithBom_ReturnsNumberOfExerciseLinesAsWords()
+    {
+        _folder.CreateFolder("content");
+        _folder.CreateFileWithBom("cat\tchat\nsummer\tété\n", Path.Combine("content", "words.txt"));
+        var files = MenuBuilder.Scan(_folder.Path);
+
+        var rows = MenuBuilder.BuildRows(files, [], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal(2, Assert.Single(rows).Words);
+    }
+
+    [Fact]
+    public void BuildRows_FileNotUtf8_ReturnsZeroWords()
+    {
+        CreateContentFile("words.txt", NotUtf8);
+        var files = MenuBuilder.Scan(_folder.Path);
+
+        var rows = MenuBuilder.BuildRows(files, [], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal(0, Assert.Single(rows).Words);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void BuildRows_UnreadableFile_ReturnsZeroWords()
+    {
+        var path = CreateContentFile("words.txt", VerbsWithId);
+        File.SetUnixFileMode(path, UnixFileMode.None);
+        var files = MenuBuilder.Scan(_folder.Path);
+
+        var rows = MenuBuilder.BuildRows(files, [], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal(0, Assert.Single(rows).Words);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void BuildRows_FileWithoutIdInReadOnlyFolder_ReturnsNumberOfExerciseLinesAsWords()
+    {
+        CreateContentFile("French/words.txt", "cat\tchat\nsummer\tété\n");
+        _folder.MakeFolderReadOnly(Path.Combine(_folder.Path, "content", "French"));
+        var files = MenuBuilder.Scan(_folder.Path);
+
+        var rows = MenuBuilder.BuildRows(files, [], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal(2, Assert.Single(rows).Words);
+    }
+
+    [Fact]
+    public void BuildRows_StatisticsRecordWithFileId_ReturnsItsFileCompletions()
+    {
+        CreateContentFile("verbs.txt", VerbsWithId);
+        var files = MenuBuilder.Scan(_folder.Path);
+        StatisticsRecord[] statistics = [new("c1d2e3f4", 5, 900), new("7f3a9c2e", 3, 600)];
+
+        var rows = MenuBuilder.BuildRows(files, statistics, new ScriptedIds().Next);
+
+        Assert.Equal(3, Assert.Single(rows).Completions);
+    }
+
+    [Fact]
+    public void BuildRows_SeveralFilesWithStatistics_ReturnsEachFileItsOwnCompletions()
+    {
+        CreateContentFile("animals.txt", AnimalsWithId);
+        CreateContentFile("verbs.txt", VerbsWithId);
+        var files = MenuBuilder.Scan(_folder.Path);
+        StatisticsRecord[] statistics = [new("7f3a9c2e", 3, 600), new("c1d2e3f4", 5, 900)];
+
+        var rows = MenuBuilder.BuildRows(files, statistics, new ScriptedIds().Next);
+
+        Assert.Equal([5, 3], rows.Select(row => row.Completions));
+    }
+
+    [Fact]
+    public void BuildRows_NoStatisticsRecordWithFileId_ReturnsZeroCompletions()
+    {
+        CreateContentFile("verbs.txt", VerbsWithId);
+        var files = MenuBuilder.Scan(_folder.Path);
+
+        var rows = MenuBuilder.BuildRows(files, [new StatisticsRecord("c1d2e3f4", 5, 900)], new ScriptedIds().Next);
+
+        Assert.Equal(0, Assert.Single(rows).Completions);
+    }
+
+    [Fact]
+    public void BuildRows_FileWithoutId_InsertsNewIdLineAsFirstLine()
+    {
+        var path = CreateContentFile("a.txt", "cat\tchat\n");
+        var files = MenuBuilder.Scan(_folder.Path);
+
+        MenuBuilder.BuildRows(files, [], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal("# vocabdrill-id: 0b4d1e85\ncat\tchat\n", File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void BuildRows_FileWithoutId_ReturnsZeroCompletions()
+    {
+        CreateContentFile("a.txt", "cat\tchat\n");
+        var files = MenuBuilder.Scan(_folder.Path);
+
+        var rows = MenuBuilder.BuildRows(files, [new StatisticsRecord("7f3a9c2e", 3, 600)], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal(0, Assert.Single(rows).Completions);
+    }
+
+    [Fact]
+    public void BuildRows_TwoFilesWithoutId_AssignsNewIdsInMenuOrder()
+    {
+        var animals = CreateContentFile("animals.txt", "cat\tchat\n");
+        var verbs = CreateContentFile("French/verbs.txt", "summer\tété\n");
+        var files = MenuBuilder.Scan(_folder.Path);
+
+        MenuBuilder.BuildRows(files, [], new ScriptedIds("0b4d1e85", "c1d2e3f4").Next);
+
+        Assert.Equal(
+            ["# vocabdrill-id: 0b4d1e85\ncat\tchat\n", "# vocabdrill-id: c1d2e3f4\nsummer\tété\n"],
+            [File.ReadAllText(animals), File.ReadAllText(verbs)]);
+    }
+
+    [MacOSFact]
+    public void BuildRows_CopyCreatedLater_ReturnsCompletionsForOriginalOnly()
+    {
+        CreateContentFileCreatedAt("verbs.txt", VerbsWithId, January1);
+        CreateContentFileCreatedAt("a-verbs.txt", VerbsWithId, February1);
+        var files = MenuBuilder.Scan(_folder.Path);
+
+        var rows = MenuBuilder.BuildRows(files, [new StatisticsRecord("7f3a9c2e", 3, 600)], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal([("a-verbs", 0), ("verbs", 3)], rows.Select(row => (row.File.Name, row.Completions)));
+    }
+
+    [MacOSFact]
+    public void BuildRows_CopyCreatedLater_ReplacesIdInCopy()
+    {
+        CreateContentFileCreatedAt("verbs.txt", VerbsWithId, January1);
+        var copy = CreateContentFileCreatedAt("a-verbs.txt", VerbsWithId, February1);
+        var files = MenuBuilder.Scan(_folder.Path);
+
+        MenuBuilder.BuildRows(files, [], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal("# vocabdrill-id: 0b4d1e85\ncat\tchat\n", File.ReadAllText(copy));
+    }
+
+    [MacOSFact]
+    public void BuildRows_DuplicateIdsWithEqualCreationTimes_ReturnsCompletionsForFirstInMenuOrderOnly()
+    {
+        CreateContentFileCreatedAt("zoo.txt", VerbsWithId, January1);
+        CreateContentFileCreatedAt("French/verbs.txt", VerbsWithId, January1);
+        var files = MenuBuilder.Scan(_folder.Path);
+
+        var rows = MenuBuilder.BuildRows(files, [new StatisticsRecord("7f3a9c2e", 3, 600)], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal([("zoo", 3), ("verbs", 0)], rows.Select(row => (row.File.Name, row.Completions)));
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void BuildRows_UnreadableFileWithId_ReturnsZeroCompletions()
+    {
+        var path = CreateContentFile("verbs.txt", VerbsWithId);
+        File.SetUnixFileMode(path, UnixFileMode.None);
+        var files = MenuBuilder.Scan(_folder.Path);
+
+        var rows = MenuBuilder.BuildRows(files, [new StatisticsRecord("7f3a9c2e", 3, 600)], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal(0, Assert.Single(rows).Completions);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void BuildRows_UnreadableFileWithoutId_LeavesFileUnchanged()
+    {
+        var path = CreateContentFile("a.txt", "cat\tchat\n");
+        File.SetUnixFileMode(path, UnixFileMode.None);
+        var files = MenuBuilder.Scan(_folder.Path);
+
+        MenuBuilder.BuildRows(files, [], new ScriptedIds("0b4d1e85").Next);
+
+        File.SetUnixFileMode(path, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        Assert.Equal("cat\tchat\n", File.ReadAllText(path));
+    }
+
+    [Fact]
+    public void BuildRows_FileNotUtf8_LeavesFileUnchanged()
+    {
+        var path = CreateContentFile("words.txt", NotUtf8);
+        var files = MenuBuilder.Scan(_folder.Path);
+
+        MenuBuilder.BuildRows(files, [], new ScriptedIds("0b4d1e85").Next);
+
+        Assert.Equal(NotUtf8, File.ReadAllBytes(path));
+    }
+
+    [Fact]
+    public void BuildRows_FileMovedToAnotherCategory_ReturnsSameCompletions()
+    {
+        var verbs = CreateContentFile("French/verbs.txt", VerbsWithId);
+        _folder.CreateFolder("content/Spanish");
+        File.Move(verbs, Path.Combine(_folder.Path, "content", "Spanish", "verbos.txt"));
+        var files = MenuBuilder.Scan(_folder.Path);
+
+        var rows = MenuBuilder.BuildRows(files, [new StatisticsRecord("7f3a9c2e", 3, 600)], new ScriptedIds().Next);
+
+        var row = Assert.Single(rows);
+        Assert.Equal(("Spanish", "verbos", 3), (row.File.Category, row.File.Name, row.Completions));
+    }
+
+    private IReadOnlyList<MenuRow> BuildRowsForSingleFile(string content)
+    {
+        CreateContentFile("words.txt", content);
+        var files = MenuBuilder.Scan(_folder.Path);
+        return MenuBuilder.BuildRows(files, [], new ScriptedIds("0b4d1e85").Next);
+    }
+
+    private string CreateContentFileCreatedAt(string relativePath, string content, DateTime creationTimeUtc)
+    {
+        var path = CreateContentFile(relativePath, content);
+        File.SetCreationTimeUtc(path, creationTimeUtc);
+        return path;
+    }
+
+    private string CreateContentFile(string relativePath, string content)
+    {
+        var path = Path.Combine("content", relativePath);
+        _folder.CreateFolder(Path.GetDirectoryName(path)!);
+        return _folder.CreateFile(content, path);
+    }
+
+    private string CreateContentFile(string relativePath, byte[] bytes)
+    {
+        var path = Path.Combine("content", relativePath);
+        _folder.CreateFolder(Path.GetDirectoryName(path)!);
+        return _folder.CreateFile(bytes, path);
     }
 
     private void CreateContentFile(string relativePath)

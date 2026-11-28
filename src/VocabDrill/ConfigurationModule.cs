@@ -5,34 +5,30 @@ namespace VocabDrill;
 
 internal static partial class ConfigurationModule
 {
-    private const string ConfigFolderName = "configuration";
-    private const string ConfigFileName = "config.json";
-    private const string ThemesFolderName = "themes";
-    private const string ThemeFileExtension = ".json";
     private const int MinimumCount = 1;
     private const int MaximumCount = 99;
 
     internal static Config? Load(string appFolder)
     {
-        var configFolder = Path.Combine(appFolder, ConfigFolderName);
-        if (!ContentFile.TryReadBytes(Path.Combine(configFolder, ConfigFileName), File.ReadAllBytes, out var bytes, out _))
+        var configFolder = Path.Combine(appFolder, AppPaths.ConfigFolder);
+        if (!ContentFile.TryReadBytes(Path.Combine(configFolder, AppPaths.ConfigFile), File.ReadAllBytes, out var bytes, out _))
         {
             return null;
         }
 
         var config = Parse(ContentFile.WithoutBom(bytes));
-        return config is not null && IsKnownTheme(config.Theme, Path.Combine(configFolder, ThemesFolderName))
+        return config is not null && IsKnownTheme(config.Theme, Path.Combine(configFolder, AppPaths.ThemesFolder))
             ? config
             : null;
     }
 
     internal static Config Restore(string appFolder)
     {
-        var configFolder = Path.Combine(appFolder, ConfigFolderName);
+        var configFolder = Path.Combine(appFolder, AppPaths.ConfigFolder);
         try
         {
             Directory.CreateDirectory(configFolder);
-            File.WriteAllText(Path.Combine(configFolder, ConfigFileName), Defaults.ConfigText);
+            File.WriteAllText(Path.Combine(configFolder, AppPaths.ConfigFile), Defaults.ConfigText);
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
@@ -41,29 +37,21 @@ internal static partial class ConfigurationModule
         return Defaults.DefaultConfig;
     }
 
-    private static Config? Parse(ReadOnlyMemory<byte> bytes)
-    {
-        try
-        {
-            using var document = JsonDocument.Parse(bytes);
-            var root = document.RootElement;
-            if (root.ValueKind != JsonValueKind.Object
-                || !JsonFields.TryGetInt32InRange(root, "WordRepetitionsAmount", MinimumCount, MaximumCount, out var wordRepetitionsAmount)
-                || !JsonFields.TryGetInt32InRange(root, "FileCompletionsForSuccess", MinimumCount, MaximumCount, out var fileCompletionsForSuccess)
-                || !JsonFields.TryGetString(root, "Theme", out var theme)
-                || !JsonFields.TryGetString(root, "TargetLanguage", out var targetLanguage)
-                || !JsonFields.TryGetString(root, "Voice", out var voice)
-                || !TargetLanguagePattern().IsMatch(targetLanguage))
-            {
-                return null;
-            }
+    private static Config? Parse(ReadOnlyMemory<byte> bytes) => JsonFields.ParseObject(bytes, ConfigFrom);
 
-            return new Config(wordRepetitionsAmount, fileCompletionsForSuccess, theme, targetLanguage, voice);
-        }
-        catch (JsonException)
+    private static Config? ConfigFrom(JsonElement root)
+    {
+        if (!JsonFields.TryGetInt32InRange(root, "WordRepetitionsAmount", MinimumCount, MaximumCount, out var wordRepetitionsAmount)
+            || !JsonFields.TryGetInt32InRange(root, "FileCompletionsForSuccess", MinimumCount, MaximumCount, out var fileCompletionsForSuccess)
+            || !JsonFields.TryGetString(root, "Theme", out var theme)
+            || !JsonFields.TryGetString(root, "TargetLanguage", out var targetLanguage)
+            || !JsonFields.TryGetString(root, "Voice", out var voice)
+            || !TargetLanguagePattern().IsMatch(targetLanguage))
         {
             return null;
         }
+
+        return new Config(wordRepetitionsAmount, fileCompletionsForSuccess, theme, targetLanguage, voice);
     }
 
     private static bool IsKnownTheme(string theme, string themesFolder)
@@ -78,7 +66,7 @@ internal static partial class ConfigurationModule
 
     private static bool ThemeFileExists(string theme, string themesFolder)
     {
-        var fileName = theme + ThemeFileExtension;
+        var fileName = theme + AppPaths.JsonExtension;
         try
         {
             return Directory.EnumerateFiles(themesFolder)

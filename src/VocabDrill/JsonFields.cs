@@ -5,6 +5,20 @@ namespace VocabDrill;
 
 internal static class JsonFields
 {
+    internal static T? ParseObject<T>(ReadOnlyMemory<byte> bytes, Func<JsonElement, T?> parse)
+        where T : class
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(bytes);
+            return document.RootElement.ValueKind == JsonValueKind.Object ? parse(document.RootElement) : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
     internal static bool TryGetString(JsonElement element, string name, [NotNullWhen(true)] out string? value)
     {
         value = null;

@@ -4,7 +4,7 @@ description: TDD GREEN and REFACTOR phases for vocabdrill. Writes the minimal pr
 tools: Read, Grep, Glob, Edit, Write, Bash
 skills:
   - test-driven-development
-model: inherit
+model: opus
 color: green
 hooks:
   PreToolUse:

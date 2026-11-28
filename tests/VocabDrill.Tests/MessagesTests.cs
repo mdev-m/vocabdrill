@@ -67,4 +67,60 @@ public sealed class MessagesTests
     {
         Assert.Equal(expected, Messages.VoiceUnavailable(voice));
     }
+
+    [Fact]
+    public void TranslationPrompt_Always_ReturnsSpecText()
+    {
+        Assert.Equal("Enter the translation:", Messages.TranslationPrompt);
+    }
+
+    [Fact]
+    public void Correct_Always_ReturnsSpecText()
+    {
+        Assert.Equal("Great!", Messages.Correct);
+    }
+
+    [Theory]
+    [InlineData("chien", "Wrong. The correct answer is: chien")]
+    [InlineData("été", "Wrong. The correct answer is: été")]
+    [InlineData("{0}", "Wrong. The correct answer is: {0}")]
+    public void Wrong_Translation_ReturnsSpecText(string translation, string expected)
+    {
+        Assert.Equal(expected, Messages.Wrong(translation));
+    }
+
+    [Theory]
+    [InlineData("chat", "The correct answer is: chat")]
+    [InlineData("garçon", "The correct answer is: garçon")]
+    [InlineData("{0}", "The correct answer is: {0}")]
+    public void Skipped_Translation_ReturnsSpecText(string translation, string expected)
+    {
+        Assert.Equal(expected, Messages.Skipped(translation));
+    }
+
+    [Fact]
+    public void ExitSession_Always_ReturnsSpecText()
+    {
+        Assert.Equal("End this session? (y/n)", Messages.ExitSession);
+    }
+
+    [Fact]
+    public void Congratulations_Always_ReturnsSpecText()
+    {
+        Assert.Equal("CONGRATULATIONS!!!", Messages.Congratulations);
+    }
+
+    [Theory]
+    [InlineData("1 minute, 5 seconds", "Practice time: 1 minute, 5 seconds")]
+    [InlineData("95 minutes, 30 seconds", "Practice time: 95 minutes, 30 seconds")]
+    public void PracticeTime_Time_ReturnsSpecText(string time, string expected)
+    {
+        Assert.Equal(expected, Messages.PracticeTime(time));
+    }
+
+    [Fact]
+    public void ReturnToMenu_Always_ReturnsSpecText()
+    {
+        Assert.Equal("Press any key to return to the menu.", Messages.ReturnToMenu);
+    }
 }

@@ -10,6 +10,16 @@ internal static class Messages
     internal const string FileNotFound = "File not found.";
     internal const string InvalidRepetitions = "Invalid input. Enter a number from 1 to 99.";
 
+    internal static string TranslationPrompt => throw new NotImplementedException();
+
+    internal static string Correct => throw new NotImplementedException();
+
+    internal static string ExitSession => throw new NotImplementedException();
+
+    internal static string Congratulations => throw new NotImplementedException();
+
+    internal static string ReturnToMenu => throw new NotImplementedException();
+
     internal static string PageFirst(int from, int to, int total) =>
         Format("{0}–{1} of {2}. Press → for the next page.", from, to, total);
 
@@ -29,6 +39,12 @@ internal static class Messages
 
     internal static string RepetitionsPrompt(int defaultRepetitions) =>
         Format("Enter repetitions per word ({0}):", defaultRepetitions);
+
+    internal static string Wrong(string translation) => throw new NotImplementedException();
+
+    internal static string Skipped(string translation) => throw new NotImplementedException();
+
+    internal static string PracticeTime(string time) => throw new NotImplementedException();
 
     internal static string VoiceUnavailable(string voice) =>
         Format("Voice is unavailable: no voice found for {0}.", voice);

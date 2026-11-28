@@ -166,10 +166,10 @@ Just enough to pass
 internal static string FormatPracticeTime(TimeSpan time, CultureInfo? culture = null,
     bool showHours = false, IPluralizer? pluralizer = null)
 {
-    // YAGNI
+    ...
 }
 ```
-Over-engineered
+Over-engineered (YAGNI)
 </Bad>
 
 Don't add features, refactor other code, or "improve" beyond the test.
@@ -267,7 +267,7 @@ When writing or changing any test, read [writing-good-tests.md](writing-good-tes
 [Fact]
 public void Read_LineWithTrailingTabOnly_ReturnsInvalidStructureOnLine1()
 {
-    var path = _files.Create("cat\t");
+    var path = _folder.CreateFile("cat\t");
 
     var result = FileReader.Read(path);
 

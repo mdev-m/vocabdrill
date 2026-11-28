@@ -17,6 +17,20 @@ public sealed class StatisticsModuleTests : IDisposable
         new DateTimeOffset(2026, 11, 28, 13, 30, 5, TimeSpan.Zero),
         LocalZone(TimeSpan.FromHours(1)));
 
+    private const string RecordsWithUnknownFields =
+        """
+        [
+          { "FileId": "0b4d1e85", "Name": "animaux", "FileCompletions": 1, "TotalPracticeSeconds": 61 },
+          {
+            "FileId": "7f3a9c2e",
+            "LastPractice": { "Day": "lundi" },
+            "FileCompletions": 3,
+            "TotalPracticeSeconds": 1840,
+            "Tags": [ "été", "chat" ]
+          }
+        ]
+        """;
+
     private readonly TemporaryFolder _folder = new();
 
     public void Dispose() => _folder.Dispose();
@@ -222,6 +236,54 @@ public sealed class StatisticsModuleTests : IDisposable
         var result = StatisticsModule.Load(_folder.Path, Clock);
 
         AssertLoaded(result, new StatisticsRecord("7f3a9c2e", 3, 1840));
+    }
+
+    [Fact]
+    public void Load_AfterRecordedPractices_ReturnsRecordedRecords()
+    {
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
+        StatisticsModule.RecordPractice(_folder.Path, "0b4d1e85", 61, completed: false);
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 5, completed: false);
+
+        var result = StatisticsModule.Load(_folder.Path, Clock);
+
+        AssertLoaded(
+            result,
+            new StatisticsRecord("7f3a9c2e", 1, 850),
+            new StatisticsRecord("0b4d1e85", 0, 61));
+    }
+
+    [Fact]
+    public void Load_InvalidFileWithBackupNameTaken_ReturnsNoRecords()
+    {
+        _folder.CreateFile("not json", StatisticsFileName);
+        _folder.CreateFile("[", BackupFileName);
+
+        var result = StatisticsModule.Load(_folder.Path, Clock);
+
+        AssertLoaded(result);
+    }
+
+    [Fact]
+    public void Load_InvalidFileWithBackupNameTaken_LeavesInvalidFileUnchanged()
+    {
+        var path = _folder.CreateFile("not json", StatisticsFileName);
+        _folder.CreateFile("[", BackupFileName);
+
+        StatisticsModule.Load(_folder.Path, Clock);
+
+        Assert.Equal("not json"u8.ToArray(), File.ReadAllBytes(path));
+    }
+
+    [Fact]
+    public void Load_InvalidFileWithBackupNameTaken_LeavesExistingBackupUnchanged()
+    {
+        _folder.CreateFile("not json", StatisticsFileName);
+        var backup = _folder.CreateFile("[", BackupFileName);
+
+        StatisticsModule.Load(_folder.Path, Clock);
+
+        Assert.Equal("["u8.ToArray(), File.ReadAllBytes(backup));
     }
 
     [Fact]
@@ -456,6 +518,42 @@ public sealed class StatisticsModuleTests : IDisposable
         StatisticsModule.RecordPractice(_folder.Path, "0b4d1e85", 61, completed: false);
 
         Assert.Equal([new StatisticsRecord("0b4d1e85", 0, 61)], ReadSavedRecords(_folder.Path));
+    }
+
+    [Fact]
+    public void RecordPractice_RecordsWithUnknownFields_ReturnsSaved()
+    {
+        _folder.CreateFile(RecordsWithUnknownFields, StatisticsFileName);
+
+        var result = StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
+
+        Assert.IsType<SaveResult.Saved>(result);
+    }
+
+    [Fact]
+    public void RecordPractice_RecordsWithUnknownFields_WritesOnlyKnownFields()
+    {
+        _folder.CreateFile(RecordsWithUnknownFields, StatisticsFileName);
+
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
+
+        string[] knownFields = ["FileCompletions", "FileId", "TotalPracticeSeconds"];
+        Assert.Equal([knownFields, knownFields], ReadSavedFieldNames(_folder.Path));
+    }
+
+    [Fact]
+    public void RecordPractice_RecordsWithUnknownFields_StoresKnownValues()
+    {
+        _folder.CreateFile(RecordsWithUnknownFields, StatisticsFileName);
+
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
+
+        Assert.Equal(
+            [
+                new StatisticsRecord("0b4d1e85", 1, 61),
+                new StatisticsRecord("7f3a9c2e", 4, 2685),
+            ],
+            ReadSavedRecords(_folder.Path));
     }
 
     [Fact]
@@ -700,6 +798,10 @@ public sealed class StatisticsModuleTests : IDisposable
         """[{ "FileId": null, "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""",
         """[{ "FileId": "7f3a9c2e", "FileCompletions": null, "TotalPracticeSeconds": 1840 }]""",
         """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": null }]""",
+        """[{ "FileId": "7f3a9c2e", "FileCompletions": 3.0, "TotalPracticeSeconds": 1840 }]""",
+        """[{ "FileId": "7f3a9c2e", "FileCompletions": 1e3, "TotalPracticeSeconds": 1840 }]""",
+        """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840.0 }]""",
+        """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1e3 }]""",
         """[{ "FileId": "7f3a9c2e", "FileCompletions": 2147483648, "TotalPracticeSeconds": 1840 }]""",
         """[{ "FileId": "\ud800f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""",
         """
@@ -737,6 +839,17 @@ public sealed class StatisticsModuleTests : IDisposable
                 element.GetProperty("FileId").GetString()!,
                 element.GetProperty("FileCompletions").GetInt32(),
                 element.GetProperty("TotalPracticeSeconds").GetInt64()))
+            .ToList();
+    }
+
+    private static List<string[]> ReadSavedFieldNames(string appFolder)
+    {
+        using var document = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(appFolder, StatisticsFileName)));
+        return document.RootElement.EnumerateArray()
+            .Select(element => element.EnumerateObject()
+                .Select(property => property.Name)
+                .Order(StringComparer.Ordinal)
+                .ToArray())
             .ToList();
     }
 

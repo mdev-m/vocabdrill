@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using System.Text;
 using VocabDrill.Tests.Support;
 
@@ -194,6 +195,42 @@ public sealed class AppStartupTests : IDisposable
     }
 
     [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Start_ConfigInvalidInReadOnlyFolderAndYes_ReturnsTrue()
+    {
+        WriteReadOnlyRawConfig("not json");
+        var app = CreateApp(new ScriptedTerminal(Keys.Char('y')));
+
+        var started = app.Start();
+
+        Assert.True(started);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Start_ConfigInvalidInReadOnlyFolderAndYes_ExposesDefaultConfig()
+    {
+        WriteReadOnlyRawConfig("not json");
+        var app = CreateApp(new ScriptedTerminal(Keys.Char('y')));
+
+        app.Start();
+
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", ""), app.Config);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Start_ConfigInvalidInReadOnlyFolderAndYes_LeavesFileUnchanged()
+    {
+        WriteReadOnlyRawConfig("not json");
+        var app = CreateApp(new ScriptedTerminal(Keys.Char('y')));
+
+        app.Start();
+
+        Assert.Equal(Encoding.UTF8.GetBytes("not json"), File.ReadAllBytes(PathOf(ConfigPath)));
+    }
+
+    [Fact]
     public void Start_ConfigInvalidOtherKeysThenUpperY_RestoresDefault()
     {
         WriteRawConfig("not json");
@@ -226,7 +263,7 @@ public sealed class AppStartupTests : IDisposable
 
         app.Start();
 
-        Assert.StartsWith(ConfigQuestion + "n\n" + ConfigExit, terminal.Output, StringComparison.Ordinal);
+        Assert.Equal(ConfigQuestion + "n\n" + ConfigExit, terminal.Output);
     }
 
     [Fact]
@@ -465,6 +502,14 @@ public sealed class AppStartupTests : IDisposable
 
         _folder.CreateFolder("configuration");
         _folder.CreateFile(content, ConfigPath);
+    }
+
+    [UnsupportedOSPlatform("windows")]
+    private void WriteReadOnlyRawConfig(string content)
+    {
+        WriteRawConfig(content);
+        _folder.MakeFileReadOnly(ConfigPath);
+        _folder.MakeFolderReadOnly(PathOf("configuration"));
     }
 
     private void WriteTheme(string name, string content)

@@ -1,3 +1,4 @@
+using System.Runtime.Versioning;
 using VocabDrill.Tests.Support;
 
 namespace VocabDrill.Tests;
@@ -260,6 +261,98 @@ public sealed class FileReaderTests : IDisposable
         var result = FileReader.Read(path);
 
         Assert.IsType<ReadResult.InvalidEncoding>(result);
+    }
+
+    [Fact]
+    public void Read_ZeroByteFile_ReturnsEmpty()
+    {
+        var path = _folder.CreateFile([]);
+
+        var result = FileReader.Read(path);
+
+        Assert.IsType<ReadResult.Empty>(result);
+    }
+
+    [Fact]
+    public void Read_BomOnly_ReturnsEmpty()
+    {
+        var path = _folder.CreateFile([0xEF, 0xBB, 0xBF]);
+
+        var result = FileReader.Read(path);
+
+        Assert.IsType<ReadResult.Empty>(result);
+    }
+
+    [Theory]
+    [InlineData("# only a comment")]
+    [InlineData("# animals\n   # food\n")]
+    [InlineData("\n\n")]
+    [InlineData("   \n \t \n")]
+    [InlineData("\r\n\r\n")]
+    [InlineData("# vocabdrill-id: 7f3a9c2e")]
+    [InlineData("# vocabdrill-id: 7f3a9c2e\r\n\r\n# animaux\r\n")]
+    public void Read_OnlyBlankAndCommentLines_ReturnsEmpty(string content)
+    {
+        var path = _folder.CreateFile(content);
+
+        var result = FileReader.Read(path);
+
+        Assert.IsType<ReadResult.Empty>(result);
+    }
+
+    [Fact]
+    public void Read_BomFollowedByBlankAndCommentLines_ReturnsEmpty()
+    {
+        var path = _folder.CreateFileWithBom("# vocabdrill-id: 7f3a9c2e\n\n");
+
+        var result = FileReader.Read(path);
+
+        Assert.IsType<ReadResult.Empty>(result);
+    }
+
+    [Fact]
+    public void Read_FileDeletedAfterCreation_ReturnsNotFound()
+    {
+        var path = _folder.CreateFile("cat\tchat");
+        File.Delete(path);
+
+        var result = FileReader.Read(path);
+
+        Assert.IsType<ReadResult.NotFound>(result);
+    }
+
+    [Fact]
+    public void Read_FolderDeletedAfterCreation_ReturnsNotFound()
+    {
+        var folder = _folder.CreateFolder("animaux");
+        var path = _folder.CreateFile("cat\tchat", Path.Combine("animaux", "file.txt"));
+        Directory.Delete(folder, recursive: true);
+
+        var result = FileReader.Read(path);
+
+        Assert.IsType<ReadResult.NotFound>(result);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Read_FileWithoutReadPermission_ReturnsAccessDenied()
+    {
+        var path = _folder.CreateUnreadableFile("cat\tchat");
+
+        var result = FileReader.Read(path);
+
+        Assert.IsType<ReadResult.AccessDenied>(result);
+    }
+
+    [Fact]
+    public void Read_OtherIoError_ReturnsReadFailedWithExceptionMessage()
+    {
+        var path = _folder.CreateFile("cat\tchat");
+
+        var result = FileReader.Read(path, _ => throw new IOException("Input/output error"));
+
+        var failed = Assert.IsType<ReadResult.ReadFailed>(result);
+        Assert.Equal("Input/output error", failed.Reason);
     }
 
     private static void AssertExercises(ReadResult result, params (string Original, string Translation)[] expected)

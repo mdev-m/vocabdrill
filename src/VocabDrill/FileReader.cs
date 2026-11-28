@@ -37,6 +37,9 @@ internal static class FileReader
         return new ReadResult.Exercises(exercises);
     }
 
+    internal static ReadResult Read(string path, Func<string, byte[]> readAllBytes) =>
+        throw new NotImplementedException();
+
     private static bool TryDecode(byte[] bytes, out string text)
     {
         try

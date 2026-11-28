@@ -148,6 +148,19 @@ public sealed class PracticeSessionTests
     }
 
     [Fact]
+    public void Current_AfterCorrectAnswerRemovesExercise_ReturnsRemovedExercise()
+    {
+        var cat = Cat(successAmount: 1);
+        var dog = Dog();
+        var session = new PracticeSession([cat, dog], 2);
+        session.Next(new ScriptedRandom(2, 0));
+
+        session.Answer("chat");
+
+        Assert.Same(cat, session.Current);
+    }
+
+    [Fact]
     public void Answer_CorrectBelowRepetitions_KeepsExercise()
     {
         var cat = Cat(successAmount: 1);
@@ -241,6 +254,9 @@ public sealed class PracticeSessionTests
     [InlineData("")]
     [InlineData("  ")]
     [InlineData("\t")]
+    [InlineData("\u00A0")]
+    [InlineData("\u3000")]
+    [InlineData("\u00A0 \t")]
     public void Answer_EmptyOrWhitespace_ReturnsSkipped(string input)
     {
         var cat = Cat(successAmount: 1);
@@ -256,6 +272,9 @@ public sealed class PracticeSessionTests
     [InlineData("")]
     [InlineData("  ")]
     [InlineData("\t")]
+    [InlineData("\u00A0")]
+    [InlineData("\u3000")]
+    [InlineData("\u00A0 \t")]
     public void Answer_EmptyOrWhitespace_KeepsSuccessAmount(string input)
     {
         var cat = Cat(successAmount: 1);

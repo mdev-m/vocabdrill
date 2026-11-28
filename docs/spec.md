@@ -199,7 +199,7 @@ All four fields are required, each a JSON string in `#RRGGBB` format (hex digits
 
 - Layout width `W` is 80 columns. Output never uses more than `W` columns, regardless of the window width.
 - At startup, when the window is narrower than 80 columns, the application requests a resize to 80 columns with the escape sequence `ESC[8;{rows};80t`.
-- When the window is still narrower than 80 columns, the menu shows `Please widen the window to at least 80 columns.` above the header.
+- When the window is still narrower than 80 columns, the menu shows `Please widen the window to at least 80 columns.` above the header. The width is checked each time the menu is shown; the application does not wait for the resize.
 
 ## 9. Menu
 
@@ -419,7 +419,7 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 
 | Module | Responsibility |
 |---|---|
-| Program | Entry point and orchestration. Holds no logic. |
+| Program | Entry point and orchestration. Holds no logic of its own. The entry point (`Program.cs`) creates the real console, process launcher, clock, and random and handles signals; the orchestration of §4, §9, and §10 lives in an `App` class that receives them injected, so it can be tested. |
 | ConfigurationModule | Reads, validates, and restores `config.json`. |
 | ThemeModule | Reads, validates, and restores themes; renders colors. |
 | Defaults | Hard-coded default config and built-in themes. |

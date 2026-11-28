@@ -152,4 +152,36 @@ public sealed class MessagesTests
     {
         Assert.Equal("Press any key to return to the menu.", Messages.ReturnToMenu);
     }
+
+    [Fact]
+    public void FileEmpty_Always_ReturnsSpecText()
+    {
+        Assert.Equal("The file is empty.", Messages.FileEmpty);
+    }
+
+    [Theory]
+    [InlineData(1, "Invalid file structure on line 1. Each line must be: original<Tab>translation.")]
+    [InlineData(1234, "Invalid file structure on line 1234. Each line must be: original<Tab>translation.")]
+    public void FileInvalidStructure_Line_ReturnsSpecText(int line, string expected)
+    {
+        Assert.Equal(expected, Messages.FileInvalidStructure(line));
+    }
+
+    [Fact]
+    public void FileInvalidEncoding_Always_ReturnsSpecText()
+    {
+        Assert.Equal("The file must be UTF-8 encoded.", Messages.FileInvalidEncoding);
+    }
+
+    [Fact]
+    public void FileAccessDenied_Always_ReturnsSpecText()
+    {
+        Assert.Equal("Cannot read the file: permission denied.", Messages.FileAccessDenied);
+    }
+
+    [Fact]
+    public void FileReadFailed_Always_ReturnsSpecText()
+    {
+        Assert.Equal("Could not read the file: general error.", Messages.FileReadFailed);
+    }
 }

@@ -19,6 +19,16 @@ internal static class Messages
         "Fix configuration/config.json or restore the default to start vocabdrill. Press Enter to exit.";
     internal const string NarrowWindow = "Please widen the window to at least 80 columns.";
 
+    internal static string FileEmpty => throw new NotImplementedException();
+
+    internal static string FileInvalidEncoding => throw new NotImplementedException();
+
+    internal static string FileAccessDenied => throw new NotImplementedException();
+
+    internal static string FileReadFailed => throw new NotImplementedException();
+
+    internal static string FileInvalidStructure(int line) => throw new NotImplementedException();
+
     internal static string PageFirst(int from, int to, int total) =>
         Format("{0}–{1} of {2}. Press → for the next page.", from, to, total);
 

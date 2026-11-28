@@ -35,11 +35,11 @@ internal static class Messages
     internal static string RepetitionsPrompt(int defaultRepetitions) =>
         Format("Enter repetitions per word ({0}):", defaultRepetitions);
 
-    internal static string Wrong(string translation) => $"Wrong. The correct answer is: {translation}";
+    internal static string Wrong(string translation) => Format("Wrong. The correct answer is: {0}", translation);
 
-    internal static string Skipped(string translation) => $"The correct answer is: {translation}";
+    internal static string Skipped(string translation) => Format("The correct answer is: {0}", translation);
 
-    internal static string PracticeTime(string time) => $"Practice time: {time}";
+    internal static string PracticeTime(string time) => Format("Practice time: {0}", time);
 
     internal static string VoiceUnavailable(string voice) =>
         Format("Voice is unavailable: no voice found for {0}.", voice);

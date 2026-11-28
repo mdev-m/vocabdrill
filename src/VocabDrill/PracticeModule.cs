@@ -12,6 +12,7 @@ internal sealed class PracticeModule
     private readonly Action<string>? _speak;
     private readonly Action<long, bool> _record;
     private readonly Lock _gate = new();
+    private long? _stoppedSeconds;
     private bool _recorded;
 
     public PracticeModule(
@@ -37,10 +38,10 @@ internal sealed class PracticeModule
     {
         _terminal.Write(ClearScreen);
         _timer.Start();
-        var exercise = _session.Next(_random);
+        _session.Next(_random);
         while (true)
         {
-            _terminal.Write($"{exercise.Original}\n{Messages.TranslationPrompt} ");
+            _terminal.Write($"{_session.Current.Original}\n{Messages.TranslationPrompt} ");
             var input = InputReader.ReadLine(_terminal, false, Play());
             if (input is InputLine.Entered entered)
             {
@@ -51,7 +52,7 @@ internal sealed class PracticeModule
                     return;
                 }
 
-                exercise = _session.Next(_random);
+                _session.Next(_random);
             }
             else
             {
@@ -87,12 +88,7 @@ internal sealed class PracticeModule
 
     private void Finish()
     {
-        long seconds;
-        lock (_gate)
-        {
-            seconds = _timer.Stop();
-        }
-
+        var seconds = StopTimer();
         _terminal.Write($"{_colors.Success}{Messages.Congratulations}{_colors.Text}\n");
         _terminal.Write($"{Messages.PracticeTime(StatisticsModule.FormatPracticeTime(seconds))}\n");
         Record(seconds);
@@ -100,11 +96,14 @@ internal sealed class PracticeModule
         InputReader.WaitForAnyKey(_terminal);
     }
 
-    private void StopAndRecord()
+    private void StopAndRecord() => Record(StopTimer());
+
+    private long StopTimer()
     {
         lock (_gate)
         {
-            Record(_timer.Stop());
+            _stoppedSeconds ??= _timer.Stop();
+            return _stoppedSeconds.Value;
         }
     }
 

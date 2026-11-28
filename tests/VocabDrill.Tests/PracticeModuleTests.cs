@@ -49,6 +49,23 @@ public sealed class PracticeModuleTests
     }
 
     [Fact]
+    public void Run_ArrowKeysOnEmptyInput_AreIgnored()
+    {
+        var terminal = new ScriptedTerminal()
+            .Press(Keys.LeftArrow, Keys.RightArrow)
+            .Type("chat").Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 0, 1));
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + "Cat\nEnter the translation: chat\n<S>Great!<T>\nDog\nEnter the translation: ",
+            screen());
+    }
+
+    [Fact]
     public void Run_SingleExerciseTwoRepetitions_ShowsSameExerciseUntilRemoved()
     {
         var terminal = new ScriptedTerminal()

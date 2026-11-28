@@ -260,7 +260,7 @@ Columns, left-aligned, separated by two spaces (total width `W`):
   - First page: `1–100 of 250. Press → for the next page.`
   - Middle page: `101–200 of 250. Press ← for the previous page, → for the next page.`
   - Last page: `201–250 of 250. Press ← for the previous page.`
-- Arrow keys switch pages only while the input is empty.
+- Arrow keys switch pages only while the input is empty. Switching pages clears the screen and shows the menu again.
 
 ### 9.4 Input
 

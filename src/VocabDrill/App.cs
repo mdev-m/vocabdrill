@@ -37,6 +37,8 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
         return true;
     }
 
+    internal void RunMenu() => throw new NotImplementedException();
+
     private Config? LoadOrRestoreConfig()
     {
         var config = ConfigurationModule.Load(_appFolder);

@@ -7,7 +7,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void HeaderLine_Always_ReturnsColumnTitles()
     {
-        var header = MenuBuilder.HeaderLine();
+        var header = MenuLayout.HeaderLine();
 
         Assert.Equal(
             "No.    File name                                              Words  Completions",
@@ -16,17 +16,9 @@ public sealed class MenuLayoutTests
     }
 
     [Fact]
-    public void HeaderLine_Always_IsEightyCharactersLong()
-    {
-        var header = MenuBuilder.HeaderLine();
-
-        Assert.Equal(80, header.Length);
-    }
-
-    [Fact]
     public void Underline_Always_ReturnsEightyUnderscores()
     {
-        var underline = MenuBuilder.Underline();
+        var underline = MenuLayout.Underline();
 
         Assert.Equal(
             "________________________________________________________________________________",
@@ -40,7 +32,7 @@ public sealed class MenuLayoutTests
     public void RowLine_LayoutExampleRow_ReturnsAlignedColumnsWithoutTrailingSpaces(
         int number, string name, int words, int completions, string expected)
     {
-        var line = MenuBuilder.RowLine(Row(number, name, words, completions));
+        var line = MenuLayout.RowLine(Row(number, name, words, completions));
 
         Assert.Equal(expected, line, StringComparer.Ordinal);
     }
@@ -48,7 +40,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void RowLine_FourDigitNumber_PadsNumberToFiveColumns()
     {
-        var line = MenuBuilder.RowLine(Row(3000, "cat", 2, 0));
+        var line = MenuLayout.RowLine(Row(3000, "cat", 2, 0));
 
         Assert.Equal(
             "3000   cat                                                    2      0",
@@ -59,7 +51,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void RowLine_FiveDigitWordsAndTenDigitCompletions_FillsTheirColumns()
     {
-        var line = MenuBuilder.RowLine(Row(12, "summer", 99999, 2147483647));
+        var line = MenuLayout.RowLine(Row(12, "summer", 99999, 2147483647));
 
         Assert.Equal(
             "12     summer                                                 99999  2147483647",
@@ -70,7 +62,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void RowLine_NameOfFiftyThreeCharacters_KeepsWholeName()
     {
-        var line = MenuBuilder.RowLine(Row(1, "summer holiday words from the french seaside villages", 24, 3));
+        var line = MenuLayout.RowLine(Row(1, "summer holiday words from the french seaside villages", 24, 3));
 
         Assert.Equal(
             "1      summer holiday words from the french seaside villages  24     3",
@@ -81,7 +73,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void RowLine_NameOfFiftyFourCharacters_CutsToFiftyTwoPlusEllipsis()
     {
-        var line = MenuBuilder.RowLine(Row(1, "summer holiday words from all the french seaside towns", 24, 3));
+        var line = MenuLayout.RowLine(Row(1, "summer holiday words from all the french seaside towns", 24, 3));
 
         Assert.Equal(
             "1      summer holiday words from all the french seaside tow…  24     3",
@@ -92,7 +84,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void RowLine_DecomposedShortName_PadsByUserPerceivedCharacters()
     {
-        var line = MenuBuilder.RowLine(Row(1, "été", 24, 3));
+        var line = MenuLayout.RowLine(Row(1, "été", 24, 3));
 
         Assert.Equal(
             "1      été                                                    24     3",
@@ -103,7 +95,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void RowLine_DecomposedNameOfFiftyThreeUserPerceivedCharacters_KeepsWholeName()
     {
-        var line = MenuBuilder.RowLine(Row(1, "summer holiday words from the french été seaside town", 24, 3));
+        var line = MenuLayout.RowLine(Row(1, "summer holiday words from the french été seaside town", 24, 3));
 
         Assert.Equal(
             "1      summer holiday words from the french été seaside town  24     3",
@@ -114,7 +106,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void RowLine_DecomposedNameOfFiftyFourUserPerceivedCharacters_CutsToFiftyTwoPlusEllipsis()
     {
-        var line = MenuBuilder.RowLine(Row(1, "summer holiday words from the french seaside, étés été", 24, 3));
+        var line = MenuLayout.RowLine(Row(1, "summer holiday words from the french seaside, étés été", 24, 3));
 
         Assert.Equal(
             "1      summer holiday words from the french seaside, étés é…  24     3",
@@ -127,7 +119,7 @@ public sealed class MenuLayoutTests
     [InlineData("Verbs 1", "=================================== VERBS 1 ====================================")]
     public void SeparatorLine_CategorySeparatorExample_ReturnsCenteredUpperCaseName(string category, string expected)
     {
-        var line = MenuBuilder.SeparatorLine(category);
+        var line = MenuLayout.SeparatorLine(category);
 
         Assert.Equal(expected, line, StringComparer.Ordinal);
     }
@@ -135,7 +127,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void SeparatorLine_LowerCaseAccentedName_UpperCasesAccents()
     {
-        var line = MenuBuilder.SeparatorLine("été");
+        var line = MenuLayout.SeparatorLine("été");
 
         Assert.Equal(
             "===================================== ÉTÉ ======================================",
@@ -146,7 +138,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void SeparatorLine_DecomposedName_CentersByUserPerceivedCharacters()
     {
-        var line = MenuBuilder.SeparatorLine("été");
+        var line = MenuLayout.SeparatorLine("été");
 
         Assert.Equal(
             "===================================== ÉTÉ ======================================",
@@ -162,7 +154,7 @@ public sealed class MenuLayoutTests
         string line;
         try
         {
-            line = MenuBuilder.SeparatorLine("Irregular verbs");
+            line = MenuLayout.SeparatorLine("Irregular verbs");
         }
         finally
         {
@@ -178,7 +170,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void SeparatorLine_NameOfSeventyFourCharacters_KeepsWholeName()
     {
-        var line = MenuBuilder.SeparatorLine("french verbs and nouns for the summer holiday at the seaside village of ni");
+        var line = MenuLayout.SeparatorLine("french verbs and nouns for the summer holiday at the seaside village of ni");
 
         Assert.Equal(
             "== FRENCH VERBS AND NOUNS FOR THE SUMMER HOLIDAY AT THE SEASIDE VILLAGE OF NI ==",
@@ -189,7 +181,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void SeparatorLine_NameOfSeventyFiveCharacters_CutsToSeventyThreePlusEllipsis()
     {
-        var line = MenuBuilder.SeparatorLine("french verbs and nouns for the summer holiday at the seaside village of nic");
+        var line = MenuLayout.SeparatorLine("french verbs and nouns for the summer holiday at the seaside village of nic");
 
         Assert.Equal(
             "== FRENCH VERBS AND NOUNS FOR THE SUMMER HOLIDAY AT THE SEASIDE VILLAGE OF N… ==",
@@ -200,7 +192,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void SeparatorLine_DecomposedNameOfSeventyFiveUserPerceivedCharacters_CutsToSeventyThreePlusEllipsis()
     {
-        var line = MenuBuilder.SeparatorLine("french verbs and nouns for the summer holiday at the seaside villages été a");
+        var line = MenuLayout.SeparatorLine("french verbs and nouns for the summer holiday at the seaside villages été a");
 
         Assert.Equal(
             "== FRENCH VERBS AND NOUNS FOR THE SUMMER HOLIDAY AT THE SEASIDE VILLAGES ÉTÉ… ==",
@@ -218,7 +210,7 @@ public sealed class MenuLayoutTests
     [InlineData("french verbs and nouns for the summer holiday at the seaside villages été a")]
     public void SeparatorLine_AnyName_IsEightyUserPerceivedCharactersLong(string category)
     {
-        var line = MenuBuilder.SeparatorLine(category);
+        var line = MenuLayout.SeparatorLine(category);
 
         Assert.Equal(80, new StringInfo(line).LengthInTextElements);
     }
@@ -226,7 +218,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void Render_LayoutExample_ReturnsExampleScreenLines()
     {
-        var lines = MenuBuilder.Render(LayoutExampleRows(), 0, 3, 91200, []);
+        var lines = MenuLayout.Render(LayoutExampleRows(), 0, 3, 91200, []);
 
         AssertTexts(
             [
@@ -248,7 +240,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void Render_LayoutExample_MarksOnlyRowsAtOrAboveThresholdAsSuccess()
     {
-        var lines = MenuBuilder.Render(LayoutExampleRows(), 0, 3, 91200, []);
+        var lines = MenuLayout.Render(LayoutExampleRows(), 0, 3, 91200, []);
 
         Assert.Equal(
             [false, false, false, false, true, false, false, false, true, false, false],
@@ -263,15 +255,18 @@ public sealed class MenuLayoutTests
     public void Render_CompletionsAroundThreshold_MarksRowSuccessOnlyAtOrAboveThreshold(
         int completions, int threshold, bool expected)
     {
-        var lines = MenuBuilder.Render([Row(1, "cat", 2, completions)], 0, threshold, 0, []);
+        var lines = MenuLayout.Render([Row(1, "cat", 2, completions)], 0, threshold, 0, []);
 
-        Assert.Equal(expected, lines[4].Success);
+        var row = Assert.Single(
+            lines,
+            line => line.Text == "1      cat                                                    2      " + completions.ToString(CultureInfo.InvariantCulture));
+        Assert.Equal(expected, row.Success);
     }
 
     [Fact]
     public void Render_TwoMessages_ShowsMessagesFirstInGivenOrder()
     {
-        var lines = MenuBuilder.Render(
+        var lines = MenuLayout.Render(
             [Row(1, "cat", 2, 3)],
             0,
             3,
@@ -296,7 +291,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void Render_TwoMessages_DoesNotMarkMessagesAsSuccess()
     {
-        var lines = MenuBuilder.Render(
+        var lines = MenuLayout.Render(
             [Row(1, "cat", 2, 3)],
             0,
             3,
@@ -309,7 +304,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void Render_NoFiles_ShowsNoFilesMessageInListAreaWithoutPageLine()
     {
-        var lines = MenuBuilder.Render([], 0, 3, 0, []);
+        var lines = MenuLayout.Render([], 0, 3, 0, []);
 
         AssertTexts(
             [
@@ -327,7 +322,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void Render_NoFiles_MarksNoLineAsSuccess()
     {
-        var lines = MenuBuilder.Render([], 0, 1, 0, []);
+        var lines = MenuLayout.Render([], 0, 1, 0, []);
 
         Assert.All(lines, line => Assert.False(line.Success));
     }
@@ -341,7 +336,7 @@ public sealed class MenuLayoutTests
     [InlineData(3000, 30)]
     public void PageCount_FileCount_ReturnsPagesOfHundredFilesAndAtLeastOne(int fileCount, int expected)
     {
-        var pages = MenuBuilder.PageCount(fileCount);
+        var pages = MenuLayout.PageCount(fileCount);
 
         Assert.Equal(expected, pages);
     }
@@ -349,7 +344,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void Render_FirstOfThreePages_ShowsFilesOneToHundredThenFirstPageLine()
     {
-        var lines = MenuBuilder.Render(Lessons(250), 0, 3, 0, []);
+        var lines = MenuLayout.Render(Lessons(250), 0, 3, 0, []);
 
         Assert.Equal(107, lines.Count);
         Assert.Equal("1      lesson 1                                               10     0", lines[4].Text, StringComparer.Ordinal);
@@ -362,7 +357,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void Render_MiddleOfThreePages_ShowsFilesHundredOneToTwoHundredThenMiddlePageLine()
     {
-        var lines = MenuBuilder.Render(Lessons(250), 1, 3, 0, []);
+        var lines = MenuLayout.Render(Lessons(250), 1, 3, 0, []);
 
         Assert.Equal(107, lines.Count);
         Assert.Equal("101    lesson 101                                             10     0", lines[4].Text, StringComparer.Ordinal);
@@ -378,7 +373,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void Render_LastOfThreePages_ShowsRemainingFilesThenLastPageLine()
     {
-        var lines = MenuBuilder.Render(Lessons(250), 2, 3, 0, []);
+        var lines = MenuLayout.Render(Lessons(250), 2, 3, 0, []);
 
         Assert.Equal(57, lines.Count);
         Assert.Equal("201    lesson 201                                             10     0", lines[4].Text, StringComparer.Ordinal);
@@ -391,7 +386,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void Render_ExactlyHundredFiles_ShowsNoPageLine()
     {
-        var lines = MenuBuilder.Render(Lessons(100), 0, 3, 0, []);
+        var lines = MenuLayout.Render(Lessons(100), 0, 3, 0, []);
 
         Assert.Equal(106, lines.Count);
         Assert.Equal("100    lesson 100                                             10     0", lines[103].Text, StringComparer.Ordinal);
@@ -404,7 +399,7 @@ public sealed class MenuLayoutTests
     {
         var rows = Lessons(102, number => number >= 99 ? "French" : null);
 
-        var lines = MenuBuilder.Render(rows, 1, 3, 0, []);
+        var lines = MenuLayout.Render(rows, 1, 3, 0, []);
 
         AssertTexts(
             [
@@ -427,7 +422,7 @@ public sealed class MenuLayoutTests
     {
         var rows = Lessons(102, number => number >= 101 ? "French" : null);
 
-        var lines = MenuBuilder.Render(rows, 1, 3, 0, []);
+        var lines = MenuLayout.Render(rows, 1, 3, 0, []);
 
         AssertTexts(
             [
@@ -448,7 +443,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void Render_FilesWithoutCategoryOnNextPage_ShowsNoSeparator()
     {
-        var lines = MenuBuilder.Render(Lessons(102), 1, 3, 0, []);
+        var lines = MenuLayout.Render(Lessons(102), 1, 3, 0, []);
 
         AssertTexts(
             [

@@ -52,6 +52,8 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
         }
     }
 
+    internal void Interrupt() => throw new NotImplementedException();
+
     private IReadOnlyList<MenuRow> ShowMenu()
     {
         var statistics = StatisticsModule.Load(_appFolder, _timeProvider);

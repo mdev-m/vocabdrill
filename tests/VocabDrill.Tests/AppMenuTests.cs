@@ -13,6 +13,20 @@ public sealed class AppMenuTests : IDisposable
 
     private const string TextColor = "\u001b[38;2;255;255;255m";
 
+    private const string ErrorColor = "\u001b[38;2;241;76;76m";
+
+    private const string LightTextColor = "\u001b[38;2;30;30;30m";
+
+    private const string LightSuccessColor = "\u001b[38;2;16;124;16m";
+
+    private const string ClearScreen = "\u001b[2J\u001b[H";
+
+    private const string ReturnToMenu = "Press any key to return to the menu.\n";
+
+    private const string FirstPageLine = "1–100 of 101. Press → for the next page.";
+
+    private const string LastPageLine = "101–101 of 101. Press ← for the previous page.";
+
     private const string Voices =
         "Albert              en_US    # Hello! My name is Albert.\n" +
         "Thomas              fr_FR    # Bonjour, je m’appelle Thomas.\n";
@@ -20,6 +34,8 @@ public sealed class AppMenuTests : IDisposable
     private readonly TemporaryFolder _folder = new();
     private readonly ScriptedTerminal _terminal = new();
     private readonly MenuRandom _random = new();
+    private readonly ManualTimeProvider _clock = new();
+    private readonly FakeProcessRunner _processes = FakeProcessRunner.Succeeding(Voices);
     private int _startLength;
 
     public void Dispose() => _folder.Dispose();
@@ -292,6 +308,387 @@ public sealed class AppMenuTests : IDisposable
         Assert.Equal(1, Occurrences(MenuOutput, Welcome));
     }
 
+    [Fact]
+    public void RunMenu_EmptyRepetitions_PracticeStartsWithClearedScreenAndFirstOriginal()
+    {
+        WriteConfig(repetitions: 1);
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal.Type("1").Press(Keys.Enter, Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+
+        app.RunMenu();
+
+        Assert.Contains(
+            "Enter repetitions per word (1): \n" + ClearScreen + "cat\nEnter the translation: chat\n",
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_PracticeWithLightTheme_PrintsGreatInLightSuccessColor()
+    {
+        WriteConfig(repetitions: 1, theme: "Light");
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal.Type("1").Press(Keys.Enter, Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+
+        app.RunMenu();
+
+        Assert.Contains(
+            "Enter the translation: chat\n" + LightSuccessColor + "Great!" + LightTextColor + "\n",
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("", 2)]
+    [InlineData("2", 5)]
+    public void RunMenu_AcceptedRepetitions_PracticeNeedsThatManyCorrectAnswers(string repetitions, int configRepetitions)
+    {
+        WriteConfig(repetitions: configRepetitions);
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _random.WithPicks(0, 0);
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter).Type(repetitions).Press(Keys.Enter)
+            .Type("chat").Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+
+        app.RunMenu();
+
+        Assert.Equal(2, Occurrences(MenuOutput, "Great!"));
+        Assert.Contains("Great!" + TextColor + "\n" + SuccessColor + "CONGRATULATIONS!!!", MenuOutput, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_PracticeFinished_ClearsScreenAndShowsMenuWithReloadedStatisticsThenPrompt()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(125)))
+            .Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+
+        app.RunMenu();
+
+        Assert.EndsWith(
+            ReturnToMenu
+            + ClearScreen
+            + Welcome + "\n"
+            + "\n"
+            + "No.    File name" + Spaces(46) + "Words  Completions\n"
+            + new string('_', 80) + "\n"
+            + "1      animals" + Spaces(48) + "1      1\n"
+            + "\n"
+            + "Total practice time: 2 minutes\n"
+            + Prompt,
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_PracticeEndedWithEscYes_ClearsScreenAndShowsMenuThenPrompt()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Escape, Keys.Char('y'), Keys.Escape);
+
+        app.RunMenu();
+
+        Assert.EndsWith(
+            "End this session? (y/n) y\n"
+            + ClearScreen
+            + Welcome + "\n"
+            + "\n"
+            + "No.    File name" + Spaces(46) + "Words  Completions\n"
+            + new string('_', 80) + "\n"
+            + "1      animals" + Spaces(48) + "2      0\n"
+            + "\n"
+            + "Total practice time: 0 minutes\n"
+            + Prompt,
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_PracticeFinished_RecordsCompletionAndPracticeSecondsUnderFileId()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(7)))
+            .Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+
+        app.RunMenu();
+
+        var record = Assert.Single(StoredStatistics());
+        Assert.Equal("7f3a9c2e", record.FileId);
+        Assert.Equal(1, record.FileCompletions);
+        Assert.Equal(7, record.TotalPracticeSeconds);
+    }
+
+    [Fact]
+    public void RunMenu_EscYesBeforeAllExercisesShown_RecordsPracticeSecondsWithoutCompletion()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(4)))
+            .Press(Keys.Escape, Keys.Char('y'), Keys.Escape);
+
+        app.RunMenu();
+
+        var record = Assert.Single(StoredStatistics());
+        Assert.Equal("7f3a9c2e", record.FileId);
+        Assert.Equal(0, record.FileCompletions);
+        Assert.Equal(4, record.TotalPracticeSeconds);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void RunMenu_FileWithoutIdInReadOnlyContentFolder_PracticeRunsWithoutStatistics()
+    {
+        WriteConfig();
+        AddRawFile("animals.txt", "cat\tchat\n");
+        _folder.MakeFolderReadOnly(ContentPath(string.Empty));
+        _random.WithId("a1b2c3d4").WithPicks(0).WithId("a1b2c3d4");
+        var app = StartApp();
+        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+
+        app.RunMenu();
+
+        Assert.Contains("cat\nEnter the translation: chat\n" + SuccessColor + "Great!", MenuOutput, StringComparison.Ordinal);
+        Assert.False(File.Exists(StatisticsPath));
+    }
+
+    [Fact]
+    public void RunMenu_VoiceAvailableAndDoublePDuringPractice_SpeaksTranslationWithVoice()
+    {
+        WriteConfig(voice: "Thomas");
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .Type("pp").Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+
+        app.RunMenu();
+
+        var call = Assert.Single(_processes.StartCalls);
+        Assert.Equal("/usr/bin/say", call.FileName);
+        Assert.Equal(["-v", "Thomas", "chat"], call.Arguments);
+    }
+
+    [Fact]
+    public void RunMenu_VoiceUnavailableAndDoublePDuringPractice_AnswersPpAsWrong()
+    {
+        WriteConfig(voice: "Amélie");
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _random.WithPicks(0, 0);
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .Type("pp").Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+
+        app.RunMenu();
+
+        Assert.Contains(
+            "Enter the translation: pp\n" + ErrorColor + "Wrong. The correct answer is: chat" + TextColor + "\n",
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_RightArrowOnFirstPage_ClearsScreenAndShowsSecondPageThenPrompt()
+    {
+        WriteConfig();
+        AddPagedFiles();
+        var app = StartApp();
+        _terminal.Press(Keys.RightArrow, Keys.Escape);
+
+        app.RunMenu();
+
+        Assert.EndsWith(
+            Prompt
+            + ClearScreen
+            + Welcome + "\n"
+            + "\n"
+            + "No.    File name" + Spaces(46) + "Words  Completions\n"
+            + new string('_', 80) + "\n"
+            + "101    file101" + Spaces(48) + "1      0\n"
+            + LastPageLine + "\n"
+            + "\n"
+            + "Total practice time: 0 minutes\n"
+            + Prompt,
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_LeftArrowOnSecondPage_ClearsScreenAndShowsFirstPageThenPrompt()
+    {
+        WriteConfig();
+        AddPagedFiles();
+        var app = StartApp();
+        _terminal.Press(Keys.RightArrow, Keys.LeftArrow, Keys.Escape);
+
+        app.RunMenu();
+
+        var lastScreen = LastScreen();
+        Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
+        Assert.Contains("\n1      file001" + Spaces(48) + "1      0\n", lastScreen, StringComparison.Ordinal);
+        Assert.EndsWith(FirstPageLine + "\n\nTotal practice time: 0 minutes\n" + Prompt, lastScreen, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_LeftArrowOnFirstPage_IsIgnoredAndInputContinues()
+    {
+        WriteConfig();
+        AddPagedFiles();
+        var app = StartApp();
+        _terminal.Press(Keys.LeftArrow).Type("drinks").Press(Keys.Enter, Keys.Escape);
+
+        app.RunMenu();
+
+        Assert.Equal(1, Occurrences(MenuOutput, Welcome));
+        Assert.EndsWith(
+            FirstPageLine + "\n\nTotal practice time: 0 minutes\n" + Prompt + "drinks\nFile not found.\n" + Prompt,
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_RightArrowOnLastPage_IsIgnoredAndInputContinues()
+    {
+        WriteConfig();
+        AddPagedFiles();
+        var app = StartApp();
+        _terminal.Press(Keys.RightArrow, Keys.RightArrow).Type("drinks").Press(Keys.Enter, Keys.Escape);
+
+        app.RunMenu();
+
+        Assert.Equal(2, Occurrences(MenuOutput, Welcome));
+        Assert.EndsWith(
+            LastPageLine + "\n\nTotal practice time: 0 minutes\n" + Prompt + "drinks\nFile not found.\n" + Prompt,
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_PracticeStartedFromSecondPage_ReturnsToFirstPage()
+    {
+        WriteConfig();
+        AddPagedFiles();
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal
+            .Press(Keys.RightArrow).Type("101").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+
+        app.RunMenu();
+
+        var lastScreen = LastScreen();
+        Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
+        Assert.EndsWith(FirstPageLine + "\n\nTotal practice time: 0 minutes\n" + Prompt, lastScreen, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_WindowWidenedTo80BeforePageSwitch_RedrawHasNoNarrowWindow()
+    {
+        WriteConfig();
+        AddPagedFiles();
+        _terminal.Width = 79;
+        var app = StartApp();
+        _terminal.Do(() => _terminal.Width = 80).Press(Keys.RightArrow, Keys.Escape);
+
+        app.RunMenu();
+
+        Assert.StartsWith("Please widen the window to at least 80 columns.\n" + Welcome + "\n", MenuOutput, StringComparison.Ordinal);
+        Assert.StartsWith(Welcome + "\n", LastScreen(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_WindowNarrowedTo79BeforePageSwitch_RedrawShowsNarrowWindow()
+    {
+        WriteConfig();
+        AddPagedFiles();
+        _terminal.Width = 80;
+        var app = StartApp();
+        _terminal.Do(() => _terminal.Width = 79).Press(Keys.RightArrow, Keys.Escape);
+
+        app.RunMenu();
+
+        Assert.StartsWith(Welcome + "\n", MenuOutput, StringComparison.Ordinal);
+        Assert.StartsWith("Please widen the window to at least 80 columns.\n" + Welcome + "\n", LastScreen(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Interrupt_DuringPractice_RecordsOnceEvenAfterEscYes()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _random.WithPicks(0, 0);
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("2").Press(Keys.Enter)
+            .Type("chat").Press(Keys.Enter)
+            .Do(() => app.Interrupt())
+            .Press(Keys.Escape, Keys.Char('y'), Keys.Escape);
+
+        app.RunMenu();
+
+        var record = Assert.Single(StoredStatistics());
+        Assert.Equal("7f3a9c2e", record.FileId);
+        Assert.Equal(1, record.FileCompletions);
+    }
+
+    [Fact]
+    public void Interrupt_DuringPractice_RecordsPracticeSecondsAtInterrupt()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(6)))
+            .Press(Keys.Char('c'))
+            .Do(() => app.Interrupt())
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(9)))
+            .Press(Keys.Escape, Keys.Char('y'), Keys.Escape);
+
+        app.RunMenu();
+
+        var record = Assert.Single(StoredStatistics());
+        Assert.Equal(0, record.FileCompletions);
+        Assert.Equal(6, record.TotalPracticeSeconds);
+    }
+
+    [Fact]
+    public void Interrupt_InMenu_RecordsNothing()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        _terminal.Do(() => app.Interrupt()).Press(Keys.Escape);
+
+        app.RunMenu();
+
+        Assert.False(File.Exists(StatisticsPath));
+    }
+
     public static TheoryData<byte[], string> UnusableFiles() =>
         new()
         {
@@ -308,8 +705,8 @@ public sealed class AppMenuTests : IDisposable
         var app = new App(
             _folder.Path,
             _terminal,
-            FakeProcessRunner.Succeeding(Voices),
-            new FixedTimeProvider(new DateTimeOffset(2026, 11, 28, 9, 0, 0, TimeSpan.Zero), TimeZoneInfo.Utc),
+            _processes,
+            _clock,
             _random,
             "truecolor");
         Assert.True(app.Start());
@@ -341,6 +738,33 @@ public sealed class AppMenuTests : IDisposable
     {
         _folder.CreateFolder(".vocabdrill");
         _folder.CreateFile(json, ".vocabdrill/statistics.json");
+    }
+
+    private string StatisticsPath => Path.Combine(_folder.Path, ".vocabdrill", "statistics.json");
+
+    private List<(string FileId, int FileCompletions, long TotalPracticeSeconds)> StoredStatistics()
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(StatisticsPath));
+        return [.. document.RootElement.EnumerateArray().Select(record => (
+            record.GetProperty("FileId").GetString()!,
+            record.GetProperty("FileCompletions").GetInt32(),
+            record.GetProperty("TotalPracticeSeconds").GetInt64()))];
+    }
+
+    private string LastScreen()
+    {
+        var output = MenuOutput;
+        var start = output.LastIndexOf(ClearScreen, StringComparison.Ordinal);
+        Assert.True(start >= 0, "The screen was never cleared after startup.");
+        return output[(start + ClearScreen.Length)..];
+    }
+
+    private void AddPagedFiles()
+    {
+        for (var number = 1; number <= 101; number++)
+        {
+            AddFile($"file{number:D3}.txt", $"{number:x8}", "cat\tchat");
+        }
     }
 
     private void AddSelectionExampleFiles()

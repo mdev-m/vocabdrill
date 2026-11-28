@@ -7,6 +7,7 @@ internal sealed class MenuRandom : Random
     private const int HexDigitCount = 16;
 
     private readonly Queue<int> _idDigits = new();
+    private readonly Queue<int> _picks = new();
 
     public MenuRandom WithId(string id)
     {
@@ -18,18 +19,34 @@ internal sealed class MenuRandom : Random
         return this;
     }
 
+    public MenuRandom WithPicks(params int[] picks)
+    {
+        foreach (var pick in picks)
+        {
+            _picks.Enqueue(pick);
+        }
+
+        return this;
+    }
+
     public override int Next(int maxValue)
     {
-        if (maxValue != HexDigitCount)
+        if (maxValue == HexDigitCount && _idDigits.Count > 0)
         {
-            throw new ArgumentOutOfRangeException(nameof(maxValue), maxValue, "Only File ID digits are scripted.");
+            return _idDigits.Dequeue();
         }
 
-        if (_idDigits.Count == 0)
+        if (_picks.Count == 0)
         {
-            throw new InvalidOperationException("No scripted File ID digits are left.");
+            throw new InvalidOperationException($"No scripted File ID digits or practice picks are left for Next({maxValue}).");
         }
 
-        return _idDigits.Dequeue();
+        var pick = _picks.Dequeue();
+        if (pick >= maxValue)
+        {
+            throw new ArgumentOutOfRangeException(nameof(maxValue), maxValue, $"The scripted pick {pick} is out of range.");
+        }
+
+        return pick;
     }
 }

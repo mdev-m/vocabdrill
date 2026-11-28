@@ -37,7 +37,140 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
         return true;
     }
 
-    internal void RunMenu() => throw new NotImplementedException();
+    internal void RunMenu()
+    {
+        var rows = ShowMenu();
+        while (true)
+        {
+            _terminal.Write(Messages.MenuPrompt + " ");
+            if (InputReader.ReadLine(_terminal, pagesEnabled: true, play: null) is not InputLine.Entered entered)
+            {
+                return;
+            }
+
+            SelectFile(rows, entered.Text);
+        }
+    }
+
+    private IReadOnlyList<MenuRow> ShowMenu()
+    {
+        var statistics = StatisticsModule.Load(_appFolder, _timeProvider);
+        var files = MenuBuilder.Scan(_appFolder);
+        var rows = MenuBuilder.BuildRows(files, statistics, () => FileIdentity.NewId(_random));
+        var lines = MenuLayout.Render(
+            rows,
+            0,
+            Config.FileCompletionsForSuccess,
+            StatisticsModule.TotalPracticeSeconds(statistics),
+            MenuMessages());
+        foreach (var line in lines)
+        {
+            WriteMenuLine(line);
+        }
+
+        return rows;
+    }
+
+    private List<string> MenuMessages()
+    {
+        var messages = new List<string>();
+        if (Theme.CustomInvalid)
+        {
+            messages.Add(Messages.ThemeInvalid(Config.Theme));
+        }
+
+        if (_terminal.Width < MinimumWidth)
+        {
+            messages.Add(Messages.NarrowWindow);
+        }
+
+        if (Voice is VoiceResolution.Unavailable unavailable)
+        {
+            messages.Add(Messages.VoiceUnavailable(unavailable.Requested));
+        }
+
+        return messages;
+    }
+
+    private void WriteMenuLine(MenuLine line)
+    {
+        var text = line.Success
+            ? Foreground(Theme.Theme.Success) + line.Text + Foreground(Theme.Theme.Text)
+            : line.Text;
+        _terminal.Write(text + "\n");
+    }
+
+    private string Foreground(string color) => ThemeModule.Foreground(color, ThemeModule.IsTrueColor(_colorTerm));
+
+    private void SelectFile(IReadOnlyList<MenuRow> rows, string input)
+    {
+        switch (MenuBuilder.Resolve(rows, input))
+        {
+            case MenuSelection.Selected selected:
+                OpenFile(selected.Row);
+                break;
+            case MenuSelection.SeveralNamed several:
+                WriteLine(Messages.DuplicateNames(several.Name, several.Numbers));
+                break;
+            default:
+                WriteLine(Messages.FileNotFound);
+                break;
+        }
+    }
+
+    private void OpenFile(MenuRow row)
+    {
+        var result = FileReader.Read(row.File.Path);
+        if (result is not ReadResult.Exercises exercises)
+        {
+            WriteLine(ReadingMessage(result));
+            return;
+        }
+
+        var repetitions = AskRepetitions();
+        if (repetitions is null)
+        {
+            _terminal.Write("\n");
+            return;
+        }
+
+        Practice(row, exercises.Items, repetitions.Value);
+    }
+
+    private static string ReadingMessage(ReadResult result) => result switch
+    {
+        ReadResult.Empty => Messages.FileEmpty,
+        ReadResult.InvalidStructure invalid => Messages.FileInvalidStructure(invalid.Line),
+        ReadResult.InvalidEncoding => Messages.FileInvalidEncoding,
+        ReadResult.NotFound => Messages.FileNotFound,
+        ReadResult.AccessDenied => Messages.FileAccessDenied,
+        _ => Messages.FileReadFailed,
+    };
+
+    private int? AskRepetitions()
+    {
+        while (true)
+        {
+            _terminal.Write(Messages.RepetitionsPrompt(Config.WordRepetitionsAmount) + " ");
+            if (InputReader.ReadLine(_terminal, pagesEnabled: false, play: null) is not InputLine.Entered entered)
+            {
+                return null;
+            }
+
+            var repetitions = MenuBuilder.ParseRepetitions(entered.Text, Config.WordRepetitionsAmount);
+            if (repetitions is not null)
+            {
+                return repetitions;
+            }
+
+            WriteLine(Messages.InvalidRepetitions);
+        }
+    }
+
+    private static void Practice(MenuRow row, IReadOnlyList<Exercise> exercises, int repetitions) =>
+        throw new NotImplementedException();
+
+    private void WriteLine(string text) => _terminal.Write(text + "\n");
 
     private Config? LoadOrRestoreConfig()
     {

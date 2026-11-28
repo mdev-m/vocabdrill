@@ -19,15 +19,13 @@ internal static class Messages
         "Fix configuration/config.json or restore the default to start vocabdrill. Press Enter to exit.";
     internal const string NarrowWindow = "Please widen the window to at least 80 columns.";
 
-    internal static string FileEmpty => throw new NotImplementedException();
+    internal const string FileEmpty = "The file is empty.";
+    internal const string FileInvalidEncoding = "The file must be UTF-8 encoded.";
+    internal const string FileAccessDenied = "Cannot read the file: permission denied.";
+    internal const string FileReadFailed = "Could not read the file: general error.";
 
-    internal static string FileInvalidEncoding => throw new NotImplementedException();
-
-    internal static string FileAccessDenied => throw new NotImplementedException();
-
-    internal static string FileReadFailed => throw new NotImplementedException();
-
-    internal static string FileInvalidStructure(int line) => throw new NotImplementedException();
+    internal static string FileInvalidStructure(int line) =>
+        Format("Invalid file structure on line {0}. Each line must be: original<Tab>translation.", line);
 
     internal static string PageFirst(int from, int to, int total) =>
         Format("{0}–{1} of {2}. Press → for the next page.", from, to, total);

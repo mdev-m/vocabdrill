@@ -1,7 +1,11 @@
+using System.Text;
+
 namespace VocabDrill.Tests.Support;
 
 internal sealed class TemporaryFolder : IDisposable
 {
+    private static readonly UTF8Encoding Utf8WithoutBom = new(encoderShouldEmitUTF8Identifier: false);
+
     public TemporaryFolder()
     {
         Path = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "vocabdrill-tests-" + Guid.NewGuid().ToString("N"));
@@ -18,7 +22,10 @@ internal sealed class TemporaryFolder : IDisposable
     }
 
     public string CreateFile(string content, string name = "file.txt") =>
-        CreateFile(new System.Text.UTF8Encoding(encoderShouldEmitUTF8Identifier: false).GetBytes(content), name);
+        CreateFile(Utf8WithoutBom.GetBytes(content), name);
+
+    public string CreateFileWithBom(string content, string name = "file.txt") =>
+        CreateFile([0xEF, 0xBB, 0xBF, .. Utf8WithoutBom.GetBytes(content)], name);
 
     public void Dispose() => Directory.Delete(Path, recursive: true);
 }

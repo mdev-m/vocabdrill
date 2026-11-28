@@ -18,5 +18,5 @@ internal abstract record ReadResult
 
     internal sealed record AccessDenied : ReadResult;
 
-    internal sealed record ReadFailed(string Reason) : ReadResult;
+    internal sealed record ReadFailed : ReadResult;
 }

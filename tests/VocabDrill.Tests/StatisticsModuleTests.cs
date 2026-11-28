@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using System.Text;
+using System.Text.Json;
 using VocabDrill.Tests.Support;
 
 namespace VocabDrill.Tests;
@@ -9,6 +10,8 @@ public sealed class StatisticsModuleTests : IDisposable
     private const string StatisticsFileName = "statistics.json";
 
     private const string BackupFileName = "statistics.corrupted-2026-11-28-143005.json";
+
+    private const string TemporaryFileName = ".statistics.json.vocabdrill-tmp";
 
     private static readonly FixedTimeProvider Clock = new(
         new DateTimeOffset(2026, 11, 28, 13, 30, 5, TimeSpan.Zero),
@@ -322,6 +325,255 @@ public sealed class StatisticsModuleTests : IDisposable
         Assert.Equal("not json"u8.ToArray(), File.ReadAllBytes(path));
     }
 
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RecordPractice_MissingFile_ReturnsSaved(bool completed)
+    {
+        var result = StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed);
+
+        Assert.IsType<SaveResult.Saved>(result);
+    }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void RecordPractice_MissingFile_CreatesFileWithOneRecord(bool completed, int expectedCompletions)
+    {
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed);
+
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", expectedCompletions, 845)], ReadSavedRecords(_folder.Path));
+    }
+
+    [Theory]
+    [InlineData(true, 4)]
+    [InlineData(false, 3)]
+    public void RecordPractice_ExistingRecord_AddsSecondsAndCountsCompletionOnlyWhenCompleted(
+        bool completed,
+        int expectedCompletions)
+    {
+        _folder.CreateFile(
+            """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""",
+            StatisticsFileName);
+
+        var result = StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed);
+
+        Assert.IsType<SaveResult.Saved>(result);
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", expectedCompletions, 2685)], ReadSavedRecords(_folder.Path));
+    }
+
+    [Fact]
+    public void RecordPractice_ExistingRecordAmongOthers_KeepsOtherRecordsUnchangedAndInOrder()
+    {
+        _folder.CreateFile(
+            """
+            [
+              { "FileId": "0b4d1e85", "FileCompletions": 1, "TotalPracticeSeconds": 61 },
+              { "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 },
+              { "FileId": "c1d2e3f4", "FileCompletions": 0, "TotalPracticeSeconds": 0 }
+            ]
+            """,
+            StatisticsFileName);
+
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 5, completed: true);
+
+        Assert.Equal(
+            [
+                new StatisticsRecord("0b4d1e85", 1, 61),
+                new StatisticsRecord("7f3a9c2e", 4, 1845),
+                new StatisticsRecord("c1d2e3f4", 0, 0),
+            ],
+            ReadSavedRecords(_folder.Path));
+    }
+
+    [Theory]
+    [InlineData(true, 1)]
+    [InlineData(false, 0)]
+    public void RecordPractice_FileIdAbsent_AppendsRecordAfterExistingOnes(bool completed, int expectedCompletions)
+    {
+        _folder.CreateFile(
+            """
+            [
+              { "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 },
+              { "FileId": "c1d2e3f4", "FileCompletions": 12, "TotalPracticeSeconds": 5730 }
+            ]
+            """,
+            StatisticsFileName);
+
+        var result = StatisticsModule.RecordPractice(_folder.Path, "0b4d1e85", 61, completed);
+
+        Assert.IsType<SaveResult.Saved>(result);
+        Assert.Equal(
+            [
+                new StatisticsRecord("7f3a9c2e", 3, 1840),
+                new StatisticsRecord("c1d2e3f4", 12, 5730),
+                new StatisticsRecord("0b4d1e85", expectedCompletions, 61),
+            ],
+            ReadSavedRecords(_folder.Path));
+    }
+
+    [Fact]
+    public void RecordPractice_EmptyArray_AppendsRecord()
+    {
+        _folder.CreateFile("[]", StatisticsFileName);
+
+        StatisticsModule.RecordPractice(_folder.Path, "0b4d1e85", 61, completed: false);
+
+        Assert.Equal([new StatisticsRecord("0b4d1e85", 0, 61)], ReadSavedRecords(_folder.Path));
+    }
+
+    [Fact]
+    public void RecordPractice_SumAboveIntMaxValue_StoresExactSeconds()
+    {
+        _folder.CreateFile(
+            """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 2147483647 }]""",
+            StatisticsFileName);
+
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 2_147_483_647, completed: false);
+
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 3, 4_294_967_294)], ReadSavedRecords(_folder.Path));
+    }
+
+    [Fact]
+    public void RecordPractice_MissingFile_LeavesNoTemporaryFile()
+    {
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
+
+        Assert.Equal(
+            [Path.Combine(_folder.Path, StatisticsFileName)],
+            Directory.GetFileSystemEntries(_folder.Path));
+    }
+
+    [Fact]
+    public void RecordPractice_ExistingFile_LeavesNoTemporaryFile()
+    {
+        var path = _folder.CreateFile(
+            """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""",
+            StatisticsFileName);
+
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
+
+        Assert.Equal([path], Directory.GetFileSystemEntries(_folder.Path));
+    }
+
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("")]
+    [InlineData("""[{ "FileId": "c1d2e3f4", "FileCompletions": 12, "TotalPracticeSeconds": 91200 }, { "FileId": "0b4d1e85", "FileCompletions": 7, "TotalPracticeSeconds": 5730 }, { "FileId": "deadbeef", "FileCompletions": 1, "TotalPracticeSeconds": 61 }]""")]
+    public void RecordPractice_LeftoverTemporaryFile_SavesRecordAndRemovesIt(string leftover)
+    {
+        _folder.CreateFile(leftover, TemporaryFileName);
+
+        var result = StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
+
+        Assert.IsType<SaveResult.Saved>(result);
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 1, 845)], ReadSavedRecords(_folder.Path));
+        Assert.Equal(
+            [Path.Combine(_folder.Path, StatisticsFileName)],
+            Directory.GetFileSystemEntries(_folder.Path));
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidContents))]
+    public void RecordPractice_InvalidFile_ReturnsGeneralError(string content)
+    {
+        _folder.CreateFile(content, StatisticsFileName);
+
+        var result = StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
+
+        Assert.Equal(new SaveResult.Failed(FailureReason.GeneralError), result);
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidContents))]
+    public void RecordPractice_InvalidFile_LeavesFileUnchangedWithoutBackupOrTemporaryFile(string content)
+    {
+        var path = _folder.CreateFile(content, StatisticsFileName);
+        var originalBytes = File.ReadAllBytes(path);
+
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
+
+        Assert.Equal([path], Directory.GetFileSystemEntries(_folder.Path));
+        Assert.Equal(originalBytes, File.ReadAllBytes(path));
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void RecordPractice_UnreadableFile_ReturnsPermissionDenied()
+    {
+        _folder.CreateUnreadableFile("[]", StatisticsFileName);
+
+        var result = StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
+
+        Assert.Equal(new SaveResult.Failed(FailureReason.PermissionDenied), result);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void RecordPractice_UnreadableFile_LeavesFileInPlaceWithoutTemporaryFile()
+    {
+        var path = _folder.CreateUnreadableFile("[]", StatisticsFileName);
+
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
+
+        Assert.Equal([path], Directory.GetFileSystemEntries(_folder.Path));
+        Assert.Equal(UnixFileMode.None, File.GetUnixFileMode(path));
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void RecordPractice_ValidFileInReadOnlyFolder_ReturnsPermissionDenied()
+    {
+        var appFolder = _folder.CreateFolder("app");
+        _folder.CreateFile(
+            """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""",
+            Path.Combine("app", StatisticsFileName));
+        _folder.MakeFolderReadOnly(appFolder);
+
+        var result = StatisticsModule.RecordPractice(appFolder, "7f3a9c2e", 845, completed: true);
+
+        Assert.Equal(new SaveResult.Failed(FailureReason.PermissionDenied), result);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void RecordPractice_ValidFileInReadOnlyFolder_LeavesFileUnchanged()
+    {
+        const string content = """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""";
+        var appFolder = _folder.CreateFolder("app");
+        var path = _folder.CreateFile(content, Path.Combine("app", StatisticsFileName));
+        _folder.MakeFolderReadOnly(appFolder);
+
+        StatisticsModule.RecordPractice(appFolder, "7f3a9c2e", 845, completed: true);
+
+        Assert.Equal([path], Directory.GetFileSystemEntries(appFolder));
+        Assert.Equal(Encoding.UTF8.GetBytes(content), File.ReadAllBytes(path));
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void RecordPractice_MissingFileInReadOnlyFolder_ReturnsPermissionDenied()
+    {
+        var appFolder = _folder.CreateFolder("app");
+        _folder.MakeFolderReadOnly(appFolder);
+
+        var result = StatisticsModule.RecordPractice(appFolder, "7f3a9c2e", 845, completed: true);
+
+        Assert.Equal(new SaveResult.Failed(FailureReason.PermissionDenied), result);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void RecordPractice_MissingFileInReadOnlyFolder_CreatesNothing()
+    {
+        var appFolder = _folder.CreateFolder("app");
+        _folder.MakeFolderReadOnly(appFolder);
+
+        StatisticsModule.RecordPractice(appFolder, "7f3a9c2e", 845, completed: true);
+
+        Assert.Empty(Directory.GetFileSystemEntries(appFolder));
+    }
+
     public static TheoryData<string> InvalidContents() => new()
     {
         "not json",
@@ -363,6 +615,17 @@ public sealed class StatisticsModuleTests : IDisposable
 
     private static TimeZoneInfo LocalZone(TimeSpan offset) =>
         TimeZoneInfo.CreateCustomTimeZone("vocabdrill-test", offset, "vocabdrill-test", "vocabdrill-test");
+
+    private static List<StatisticsRecord> ReadSavedRecords(string appFolder)
+    {
+        using var document = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(appFolder, StatisticsFileName)));
+        return document.RootElement.EnumerateArray()
+            .Select(element => new StatisticsRecord(
+                element.GetProperty("FileId").GetString()!,
+                element.GetProperty("FileCompletions").GetInt32(),
+                element.GetProperty("TotalPracticeSeconds").GetInt64()))
+            .ToList();
+    }
 
     private static void AssertLoaded(StatisticsLoad result, params StatisticsRecord[] expected)
     {

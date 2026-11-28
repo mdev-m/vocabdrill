@@ -45,6 +45,9 @@ internal static class StatisticsModule
         }
     }
 
+    internal static SaveResult RecordPractice(string appFolder, string fileId, long seconds, bool completed) =>
+        throw new NotImplementedException();
+
     internal static long TotalPracticeSeconds(IEnumerable<StatisticsRecord> records) =>
         records.Sum(record => record.TotalPracticeSeconds);
 

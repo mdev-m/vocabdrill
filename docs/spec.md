@@ -361,9 +361,10 @@ When 180 seconds pass without a key press, the timer pauses and those 180 second
 
 ### 11.2 Failures
 
-- Invalid JSON or schema: rename the file to `statistics.corrupted-{yyyy-MM-dd-HHmmss}.json` (local time) in the same folder, start with empty statistics, and show `The statistics file was corrupted and has been reset. Backup: {file}.` above the menu. `{file}` is the backup's path relative to the app folder, for example `.vocabdrill/statistics.corrupted-2026-11-28-143005.json`.
-- The file cannot be read, or an invalid file cannot be renamed: statistics are empty for this menu, and no message is shown.
-- Save failure: show `Could not save statistics: {reason}.` above the menu. The application keeps running. A save fails without changing the file when the file cannot be read (its reason) or is invalid (`general error`).
+- Invalid JSON or schema: rename the file to `statistics.corrupted-{yyyy-MM-dd-HHmmss}.json` (local time) in the same folder, and start with empty statistics.
+- The file cannot be read, or an invalid file cannot be renamed: statistics are empty for this menu.
+- Save failure: the practice is not saved, and the application keeps running. A save fails without changing the file when the file cannot be read or is invalid.
+- No message is shown for any of these: the user does not edit `.vocabdrill/`.
 
 ### 11.3 Time formats
 
@@ -415,8 +416,6 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 
 ## 16. Messages
 
-`{reason}` is `permission denied` (no permission) or `general error` (any other error).
-
 | Key | Text |
 |---|---|
 | Welcome | `WELCOME TO VOCABDRILL!` |
@@ -446,8 +445,6 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | ConfigInvalid | `The config file is invalid. Would you like to restore the default? (y/n)` |
 | ConfigExit | `Fix configuration/config.json or restore the default to start vocabdrill. Press Enter to exit.` |
 | ThemeInvalid | `Theme file {name}.json is invalid. Using Dark.` |
-| StatisticsReset | `The statistics file was corrupted and has been reset. Backup: {file}.` |
-| StatisticsSaveFailed | `Could not save statistics: {reason}.` |
 | VoiceUnavailable | `Voice is unavailable: no voice found for {voice}.` |
 | NarrowWindow | `Please widen the window to at least 80 columns.` |
 

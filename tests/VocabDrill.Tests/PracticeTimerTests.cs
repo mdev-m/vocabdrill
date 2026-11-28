@@ -109,6 +109,23 @@ public sealed class PracticeTimerTests
         Assert.Equal(10, seconds);
     }
 
+    [Theory]
+    [InlineData(-1)]
+    [InlineData(1)]
+    public void Stop_WallClockJumpsBetweenKeyPresses_CountsMonotonicGap(int jumpHours)
+    {
+        var timer = new PracticeTimer(_clock);
+        timer.Start();
+        timer.KeyPressed();
+        _clock.JumpWallClock(TimeSpan.FromHours(jumpHours));
+        _clock.Advance(TimeSpan.FromSeconds(10));
+        timer.KeyPressed();
+
+        var seconds = timer.Stop();
+
+        Assert.Equal(10, seconds);
+    }
+
     private long RunPractice(int[] keySeconds, int stopSecond)
     {
         var timer = new PracticeTimer(_clock);

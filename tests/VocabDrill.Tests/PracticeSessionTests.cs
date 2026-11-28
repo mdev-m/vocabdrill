@@ -7,9 +7,9 @@ public sealed class PracticeSessionTests
     [Fact]
     public void Next_FreshSession_ReturnsExerciseAtRandomIndex()
     {
-        var cat = new Exercise("cat", "chat");
-        var dog = new Exercise("dog", "chien");
-        var hello = new Exercise("hello", "bonjour");
+        var cat = Cat();
+        var dog = Dog();
+        var hello = Hello();
         var session = new PracticeSession([cat, dog, hello], 2);
 
         var shown = session.Next(new ScriptedRandom(3, 1));
@@ -20,8 +20,8 @@ public sealed class PracticeSessionTests
     [Fact]
     public void Next_FreshSession_AcceptsFirstExercise()
     {
-        var cat = new Exercise("cat", "chat");
-        var dog = new Exercise("dog", "chien");
+        var cat = Cat();
+        var dog = Dog();
         var session = new PracticeSession([cat, dog], 2);
 
         var shown = session.Next(new ScriptedRandom(2, 0));
@@ -32,8 +32,8 @@ public sealed class PracticeSessionTests
     [Fact]
     public void Current_AfterNext_ReturnsPickedExercise()
     {
-        var cat = new Exercise("cat", "chat");
-        var dog = new Exercise("dog", "chien");
+        var cat = Cat();
+        var dog = Dog();
         var session = new PracticeSession([cat, dog], 2);
 
         session.Next(new ScriptedRandom(2, 1));
@@ -44,8 +44,8 @@ public sealed class PracticeSessionTests
     [Fact]
     public void Next_RandomRepeatsLastShown_RepeatsPickUntilDifferentExercise()
     {
-        var cat = new Exercise("cat", "chat");
-        var dog = new Exercise("dog", "chien");
+        var cat = Cat();
+        var dog = Dog();
         var session = new PracticeSession([cat, dog], 2);
         session.Next(new ScriptedRandom(2, 0));
 
@@ -55,22 +55,9 @@ public sealed class PracticeSessionTests
     }
 
     [Fact]
-    public void Current_AfterRepeatedPick_ReturnsDifferentExercise()
-    {
-        var cat = new Exercise("cat", "chat");
-        var dog = new Exercise("dog", "chien");
-        var session = new PracticeSession([cat, dog], 2);
-        session.Next(new ScriptedRandom(2, 0));
-
-        session.Next(new ScriptedRandom(2, 0, 0, 1));
-
-        Assert.Same(dog, session.Current);
-    }
-
-    [Fact]
     public void Next_SingleExerciseShownLast_ReturnsSameExercise()
     {
-        var cat = new Exercise("cat", "chat");
+        var cat = Cat();
         var session = new PracticeSession([cat], 2);
         var random = new ScriptedRandom(1, 0, 0);
         session.Next(random);
@@ -84,9 +71,9 @@ public sealed class PracticeSessionTests
     [Fact]
     public void Next_LastShownRemoved_PicksAmongRemainingInOriginalOrder()
     {
-        var cat = new Exercise("cat", "chat");
-        var dog = new Exercise("dog", "chien");
-        var hello = new Exercise("hello", "bonjour");
+        var cat = Cat();
+        var dog = Dog();
+        var hello = Hello();
         var session = new PracticeSession([cat, dog, hello], 1);
         session.Next(new ScriptedRandom(3, 1));
         session.Answer("chien");
@@ -99,7 +86,7 @@ public sealed class PracticeSessionTests
     [Fact]
     public void Answer_CorrectBelowRepetitions_ReturnsCorrect()
     {
-        var cat = new Exercise("cat", "chat") { SuccessAmount = 1 };
+        var cat = Cat(successAmount: 1);
         var session = new PracticeSession([cat], 3);
         session.Next(new ScriptedRandom(1, 0));
 
@@ -111,7 +98,7 @@ public sealed class PracticeSessionTests
     [Fact]
     public void Answer_Correct_IncrementsSuccessAmount()
     {
-        var cat = new Exercise("cat", "chat") { SuccessAmount = 1 };
+        var cat = Cat(successAmount: 1);
         var session = new PracticeSession([cat], 3);
         session.Next(new ScriptedRandom(1, 0));
 
@@ -123,8 +110,8 @@ public sealed class PracticeSessionTests
     [Fact]
     public void Answer_CorrectReachingRepetitions_ReturnsCorrect()
     {
-        var cat = new Exercise("cat", "chat") { SuccessAmount = 1 };
-        var dog = new Exercise("dog", "chien");
+        var cat = Cat(successAmount: 1);
+        var dog = Dog();
         var session = new PracticeSession([cat, dog], 2);
         session.Next(new ScriptedRandom(2, 0));
 
@@ -136,8 +123,8 @@ public sealed class PracticeSessionTests
     [Fact]
     public void Answer_CorrectReachingRepetitions_SetsSuccessAmountToRepetitions()
     {
-        var cat = new Exercise("cat", "chat") { SuccessAmount = 1 };
-        var dog = new Exercise("dog", "chien");
+        var cat = Cat(successAmount: 1);
+        var dog = Dog();
         var session = new PracticeSession([cat, dog], 2);
         session.Next(new ScriptedRandom(2, 0));
 
@@ -149,8 +136,8 @@ public sealed class PracticeSessionTests
     [Fact]
     public void Answer_CorrectReachingRepetitions_RemovesExercise()
     {
-        var cat = new Exercise("cat", "chat") { SuccessAmount = 1 };
-        var dog = new Exercise("dog", "chien");
+        var cat = Cat(successAmount: 1);
+        var dog = Dog();
         var session = new PracticeSession([cat, dog], 2);
         session.Next(new ScriptedRandom(2, 0));
         session.Answer("chat");
@@ -163,8 +150,8 @@ public sealed class PracticeSessionTests
     [Fact]
     public void Answer_CorrectBelowRepetitions_KeepsExercise()
     {
-        var cat = new Exercise("cat", "chat") { SuccessAmount = 1 };
-        var dog = new Exercise("dog", "chien");
+        var cat = Cat(successAmount: 1);
+        var dog = Dog();
         var session = new PracticeSession([cat, dog], 3);
         session.Next(new ScriptedRandom(2, 0));
         session.Answer("chat");
@@ -179,7 +166,7 @@ public sealed class PracticeSessionTests
     [Fact]
     public void Answer_CorrectBelowRepetitionsForLastExercise_LeavesSessionUnfinished()
     {
-        var cat = new Exercise("cat", "chat") { SuccessAmount = 1 };
+        var cat = Cat(successAmount: 1);
         var session = new PracticeSession([cat], 3);
         session.Next(new ScriptedRandom(1, 0));
 
@@ -191,7 +178,7 @@ public sealed class PracticeSessionTests
     [Fact]
     public void Answer_CorrectReachingRepetitionsForLastExercise_FinishesSession()
     {
-        var cat = new Exercise("cat", "chat") { SuccessAmount = 1 };
+        var cat = Cat(successAmount: 1);
         var session = new PracticeSession([cat], 2);
         session.Next(new ScriptedRandom(1, 0));
 
@@ -203,7 +190,7 @@ public sealed class PracticeSessionTests
     [Fact]
     public void Answer_Wrong_ReturnsWrong()
     {
-        var cat = new Exercise("cat", "chat") { SuccessAmount = 1 };
+        var cat = Cat(successAmount: 1);
         var session = new PracticeSession([cat], 2);
         session.Next(new ScriptedRandom(1, 0));
 
@@ -215,7 +202,7 @@ public sealed class PracticeSessionTests
     [Fact]
     public void Answer_Wrong_KeepsSuccessAmount()
     {
-        var cat = new Exercise("cat", "chat") { SuccessAmount = 1 };
+        var cat = Cat(successAmount: 1);
         var session = new PracticeSession([cat], 2);
         session.Next(new ScriptedRandom(1, 0));
 
@@ -227,8 +214,8 @@ public sealed class PracticeSessionTests
     [Fact]
     public void Answer_WrongWithOneRepetition_KeepsExercise()
     {
-        var cat = new Exercise("cat", "chat");
-        var dog = new Exercise("dog", "chien");
+        var cat = Cat();
+        var dog = Dog();
         var session = new PracticeSession([cat, dog], 1);
         session.Next(new ScriptedRandom(2, 0));
         session.Answer("chien");
@@ -241,7 +228,7 @@ public sealed class PracticeSessionTests
     [Fact]
     public void Answer_WrongForLastExercise_LeavesSessionUnfinished()
     {
-        var cat = new Exercise("cat", "chat");
+        var cat = Cat();
         var session = new PracticeSession([cat], 1);
         session.Next(new ScriptedRandom(1, 0));
 
@@ -256,7 +243,7 @@ public sealed class PracticeSessionTests
     [InlineData("\t")]
     public void Answer_EmptyOrWhitespace_ReturnsSkipped(string input)
     {
-        var cat = new Exercise("cat", "chat") { SuccessAmount = 1 };
+        var cat = Cat(successAmount: 1);
         var session = new PracticeSession([cat], 2);
         session.Next(new ScriptedRandom(1, 0));
 
@@ -271,7 +258,7 @@ public sealed class PracticeSessionTests
     [InlineData("\t")]
     public void Answer_EmptyOrWhitespace_KeepsSuccessAmount(string input)
     {
-        var cat = new Exercise("cat", "chat") { SuccessAmount = 1 };
+        var cat = Cat(successAmount: 1);
         var session = new PracticeSession([cat], 2);
         session.Next(new ScriptedRandom(1, 0));
 
@@ -283,7 +270,7 @@ public sealed class PracticeSessionTests
     [Fact]
     public void Answer_EmptyForLastExercise_LeavesSessionUnfinished()
     {
-        var cat = new Exercise("cat", "chat");
+        var cat = Cat();
         var session = new PracticeSession([cat], 1);
         session.Next(new ScriptedRandom(1, 0));
 
@@ -327,8 +314,8 @@ public sealed class PracticeSessionTests
     [Fact]
     public void Answer_TranslationOfOtherExercise_ReturnsWrong()
     {
-        var cat = new Exercise("cat", "chat");
-        var dog = new Exercise("dog", "chien");
+        var cat = Cat();
+        var dog = Dog();
         var session = new PracticeSession([cat, dog], 2);
         session.Next(new ScriptedRandom(2, 1));
 
@@ -340,8 +327,8 @@ public sealed class PracticeSessionTests
     [Fact]
     public void Answer_CorrectForCurrent_LeavesOtherSuccessAmountsUnchanged()
     {
-        var cat = new Exercise("cat", "chat");
-        var dog = new Exercise("dog", "chien");
+        var cat = Cat();
+        var dog = Dog();
         var session = new PracticeSession([cat, dog], 2);
         session.Next(new ScriptedRandom(2, 1));
 
@@ -353,9 +340,9 @@ public sealed class PracticeSessionTests
     [Fact]
     public void Answer_OneRepetitionCorrect_RemovesExercise()
     {
-        var cat = new Exercise("cat", "chat");
-        var dog = new Exercise("dog", "chien");
-        var hello = new Exercise("hello", "bonjour");
+        var cat = Cat();
+        var dog = Dog();
+        var hello = Hello();
         var session = new PracticeSession([cat, dog, hello], 1);
         session.Next(new ScriptedRandom(3, 0));
         session.Answer("chat");
@@ -368,7 +355,7 @@ public sealed class PracticeSessionTests
     [Fact]
     public void IsFinished_FreshSession_ReturnsFalse()
     {
-        var session = new PracticeSession([new Exercise("cat", "chat")], 1);
+        var session = new PracticeSession([Cat()], 1);
 
         Assert.False(session.IsFinished);
     }
@@ -376,8 +363,8 @@ public sealed class PracticeSessionTests
     [Fact]
     public void IsFinished_SomeExercisesRemain_ReturnsFalse()
     {
-        var cat = new Exercise("cat", "chat");
-        var dog = new Exercise("dog", "chien");
+        var cat = Cat();
+        var dog = Dog();
         var session = new PracticeSession([cat, dog], 1);
         session.Next(new ScriptedRandom(2, 0));
         session.Answer("chat");
@@ -388,8 +375,8 @@ public sealed class PracticeSessionTests
     [Fact]
     public void IsFinished_AllExercisesAnsweredOnceWithOneRepetition_ReturnsTrue()
     {
-        var cat = new Exercise("cat", "chat");
-        var dog = new Exercise("dog", "chien");
+        var cat = Cat();
+        var dog = Dog();
         var session = new PracticeSession([cat, dog], 1);
         session.Next(new ScriptedRandom(2, 0));
         session.Answer("chat");
@@ -403,8 +390,8 @@ public sealed class PracticeSessionTests
     [Fact]
     public void IsFinished_AllExercisesReachRepetitions_ReturnsTrue()
     {
-        var cat = new Exercise("cat", "chat");
-        var dog = new Exercise("dog", "chien");
+        var cat = Cat();
+        var dog = Dog();
         var session = new PracticeSession([cat, dog], 2);
         session.Next(new ScriptedRandom(2, 0));
         session.Answer("chat");
@@ -422,7 +409,7 @@ public sealed class PracticeSessionTests
     [Fact]
     public void AllShown_FreshSession_ReturnsFalse()
     {
-        var session = new PracticeSession([new Exercise("cat", "chat")], 1);
+        var session = new PracticeSession([Cat()], 1);
 
         Assert.False(session.AllShown);
     }
@@ -430,9 +417,9 @@ public sealed class PracticeSessionTests
     [Fact]
     public void AllShown_TwoOfThreeShown_ReturnsFalse()
     {
-        var cat = new Exercise("cat", "chat");
-        var dog = new Exercise("dog", "chien");
-        var hello = new Exercise("hello", "bonjour");
+        var cat = Cat();
+        var dog = Dog();
+        var hello = Hello();
         var session = new PracticeSession([cat, dog, hello], 2);
         session.Next(new ScriptedRandom(3, 0));
         session.Answer("chat");
@@ -445,9 +432,9 @@ public sealed class PracticeSessionTests
     [Fact]
     public void AllShown_AllThreeShownLastWithEmptyAnswer_ReturnsTrue()
     {
-        var cat = new Exercise("cat", "chat");
-        var dog = new Exercise("dog", "chien");
-        var hello = new Exercise("hello", "bonjour");
+        var cat = Cat();
+        var dog = Dog();
+        var hello = Hello();
         var session = new PracticeSession([cat, dog, hello], 2);
         session.Next(new ScriptedRandom(3, 0));
         session.Answer("chat");
@@ -463,9 +450,9 @@ public sealed class PracticeSessionTests
     [Fact]
     public void AllShown_SameExerciseShownRepeatedly_ReturnsFalse()
     {
-        var cat = new Exercise("cat", "chat");
-        var dog = new Exercise("dog", "chien");
-        var hello = new Exercise("hello", "bonjour");
+        var cat = Cat();
+        var dog = Dog();
+        var hello = Hello();
         var session = new PracticeSession([cat, dog, hello], 3);
         session.Next(new ScriptedRandom(3, 0));
         session.Answer("chat");
@@ -480,9 +467,9 @@ public sealed class PracticeSessionTests
     [Fact]
     public void AllShown_AllShownWithSomeRemoved_ReturnsTrue()
     {
-        var cat = new Exercise("cat", "chat");
-        var dog = new Exercise("dog", "chien");
-        var hello = new Exercise("hello", "bonjour");
+        var cat = Cat();
+        var dog = Dog();
+        var hello = Hello();
         var session = new PracticeSession([cat, dog, hello], 1);
         session.Next(new ScriptedRandom(3, 0));
         session.Answer("chat");
@@ -494,4 +481,10 @@ public sealed class PracticeSessionTests
 
         Assert.True(session.AllShown);
     }
+
+    private static Exercise Cat(int successAmount = 0) => new("cat", "chat") { SuccessAmount = successAmount };
+
+    private static Exercise Dog() => new("dog", "chien");
+
+    private static Exercise Hello() => new("hello", "bonjour");
 }

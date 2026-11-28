@@ -137,9 +137,10 @@ Accents and diacritics are significant: `e`, `é`, `è`, `ê` are different lett
 | TargetLanguage | string matching `^[a-z]{2}_[A-Z]{2}$` | Locale of translations, used to pick a voice |
 | Voice | string, may be empty | Name of a macOS voice; empty means the system default voice for TargetLanguage |
 
-- The file is valid when it is a JSON object containing all fields with valid values. Unknown fields are ignored.
+- The file is valid when it is a JSON object containing all fields with valid values. Unknown fields are ignored. Integers must be JSON integers (`5.0` is invalid), strings must be JSON strings, and `null` is invalid. A UTF-8 BOM is accepted.
+- A Theme name is matched case-sensitively; a name containing `/` is invalid.
 - The application reads the file and writes it only during restore.
-- The default content above is hard-coded in the application.
+- The default content above is hard-coded in the application. Restore writes exactly that text (UTF-8 without BOM, LF line endings) and creates `configuration/` when it is missing. When the file cannot be written, startup continues with the default config; the question is asked again at the next start.
 
 ### 6.2 Invalid or missing config
 

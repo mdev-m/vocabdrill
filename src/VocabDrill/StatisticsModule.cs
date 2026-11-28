@@ -6,6 +6,7 @@ namespace VocabDrill;
 
 internal static class StatisticsModule
 {
+    private const string DataFolderName = ".vocabdrill";
     private const string StatisticsFileName = "statistics.json";
     private const string TemporaryFileName = ".statistics.json.vocabdrill-tmp";
     private static readonly byte[] Utf8Bom = [0xEF, 0xBB, 0xBF];
@@ -20,11 +21,48 @@ internal static class StatisticsModule
         return hours == 0 ? minutes : $"{Quantity(hours, "hour")}, {minutes}";
     }
 
-    internal static IReadOnlyList<StatisticsRecord> Load(string appFolder, TimeProvider timeProvider) =>
-        throw new NotImplementedException();
+    internal static IReadOnlyList<StatisticsRecord> Load(string appFolder, TimeProvider timeProvider)
+    {
+        var dataFolder = Path.Combine(appFolder, DataFolderName);
+        var path = Path.Combine(dataFolder, StatisticsFileName);
+        var stored = Read(path);
+        if (stored is StoredStatistics.Invalid)
+        {
+            MoveToBackup(dataFolder, path, timeProvider);
+        }
 
-    internal static void RecordPractice(string appFolder, string fileId, long seconds, bool completed) =>
-        throw new NotImplementedException();
+        return stored is StoredStatistics.Found found ? found.Records : [];
+    }
+
+    internal static void RecordPractice(string appFolder, string fileId, long seconds, bool completed)
+    {
+        var dataFolder = Path.Combine(appFolder, DataFolderName);
+        var path = Path.Combine(dataFolder, StatisticsFileName);
+        try
+        {
+            Directory.CreateDirectory(dataFolder);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            return;
+        }
+
+        List<StatisticsRecord> records;
+        switch (Read(path))
+        {
+            case StoredStatistics.Found found:
+                records = found.Records;
+                break;
+            case StoredStatistics.Missing:
+                records = [];
+                break;
+            default:
+                return;
+        }
+
+        AddPractice(records, fileId, seconds, completed ? 1 : 0);
+        Write(dataFolder, path, records);
+    }
 
     internal static long TotalPracticeSeconds(IEnumerable<StatisticsRecord> records) =>
         records.Sum(record => record.TotalPracticeSeconds);
@@ -33,9 +71,9 @@ internal static class StatisticsModule
     {
         if (!ContentFile.TryReadBytes(path, File.ReadAllBytes, out var bytes, out var failure))
         {
-            return failure is FileNotFoundException
+            return failure is FileNotFoundException or DirectoryNotFoundException
                 ? new StoredStatistics.Missing()
-                : new StoredStatistics.Unreadable(failure);
+                : new StoredStatistics.Unreadable();
         }
 
         return TryParse(WithoutBom(bytes), out var records)
@@ -45,6 +83,20 @@ internal static class StatisticsModule
 
     private static ReadOnlyMemory<byte> WithoutBom(byte[] bytes) =>
         bytes.AsSpan().StartsWith(Utf8Bom) ? bytes.AsMemory(Utf8Bom.Length) : bytes;
+
+    private static void MoveToBackup(string dataFolder, string path, TimeProvider timeProvider)
+    {
+        var backupName = string.Create(
+            CultureInfo.InvariantCulture,
+            $"statistics.corrupted-{timeProvider.GetLocalNow():yyyy-MM-dd-HHmmss}.json");
+        try
+        {
+            File.Move(path, Path.Combine(dataFolder, backupName), overwrite: false);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
 
     private static void AddPractice(List<StatisticsRecord> records, string fileId, long seconds, int completions)
     {
@@ -61,6 +113,29 @@ internal static class StatisticsModule
             FileCompletions = existing.FileCompletions + completions,
             TotalPracticeSeconds = existing.TotalPracticeSeconds + seconds,
         };
+    }
+
+    private static void Write(string dataFolder, string path, List<StatisticsRecord> records)
+    {
+        var temporaryPath = Path.Combine(dataFolder, TemporaryFileName);
+        var created = false;
+        try
+        {
+            using (var stream = new FileStream(temporaryPath, FileMode.Create, FileAccess.Write))
+            {
+                created = true;
+                WriteRecords(stream, records);
+            }
+
+            File.Move(temporaryPath, path, overwrite: true);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+            if (created)
+            {
+                TryDelete(temporaryPath);
+            }
+        }
     }
 
     private static void WriteRecords(Stream stream, List<StatisticsRecord> records)
@@ -195,7 +270,7 @@ internal static class StatisticsModule
 
         internal sealed record Found(List<StatisticsRecord> Records) : StoredStatistics;
 
-        internal sealed record Unreadable(Exception Failure) : StoredStatistics;
+        internal sealed record Unreadable : StoredStatistics;
 
         internal sealed record Invalid : StoredStatistics;
     }

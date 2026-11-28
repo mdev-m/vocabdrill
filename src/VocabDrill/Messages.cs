@@ -18,6 +18,17 @@ internal static class Messages
 
     internal static string TotalTime(string time) => $"Total practice time: {time}";
 
+    internal static string MenuPrompt => throw new NotImplementedException();
+
+    internal static string FileNotFound => throw new NotImplementedException();
+
+    internal static string InvalidRepetitions => throw new NotImplementedException();
+
+    internal static string DuplicateNames(string name, IReadOnlyList<int> numbers) =>
+        throw new NotImplementedException();
+
+    internal static string RepetitionsPrompt(int defaultRepetitions) => throw new NotImplementedException();
+
     private static string Format(string template, params object[] values) =>
         string.Format(CultureInfo.InvariantCulture, template, values);
 }

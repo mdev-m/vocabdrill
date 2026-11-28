@@ -26,6 +26,9 @@ internal static class FileIdentity
         return TryReplace(path, WithIdLine(bytes, id)) ? new IdResult.Found(id) : result;
     }
 
+    internal static IReadOnlyList<IdResult> EnsureUniqueIds(IReadOnlyList<string> paths, Func<string> newId) =>
+        throw new NotImplementedException();
+
     private static IdResult ReadId(string path, out byte[] bytes)
     {
         if (!ContentFile.TryReadBytes(path, File.ReadAllBytes, out bytes, out _))

@@ -27,7 +27,20 @@ internal static partial class ConfigurationModule
             : null;
     }
 
-    internal static Config Restore(string appFolder) => throw new NotImplementedException();
+    internal static Config Restore(string appFolder)
+    {
+        var configFolder = Path.Combine(appFolder, ConfigFolderName);
+        try
+        {
+            Directory.CreateDirectory(configFolder);
+            File.WriteAllText(Path.Combine(configFolder, ConfigFileName), Defaults.ConfigText);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+        }
+
+        return Defaults.DefaultConfig;
+    }
 
     private static Config? Parse(ReadOnlyMemory<byte> bytes)
     {

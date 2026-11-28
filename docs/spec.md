@@ -25,7 +25,7 @@ vocabdrill is a single-user macOS console application for memorizing foreign wor
 
 ```
 vocabdrill                   executable
-.vocabdrill/                 application data, hidden; created on first save
+.vocabdrill/                 hidden; files the application needs but the user does not edit
   statistics.json
 configuration/
   config.json

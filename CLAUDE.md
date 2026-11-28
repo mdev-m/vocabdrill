@@ -28,6 +28,8 @@ dotnet publish src/VocabDrill -c Release -r osx-arm64 -o publish
 
 ## Code conventions
 
+- No comments in code (`src/`, `tests/`), including spec references (`// spec §5.4`) and XML doc comments. Names carry the meaning; spec traceability lives in agent reports and PR descriptions.
+- Test data is English ↔ French, as in the spec: original in English, translation in French (`cat` / `chat`, `summer` / `été`). No other languages.
 - One module per spec §15 entry; `Program` only orchestrates.
 - File system, clock (`TimeProvider`), random, console, and process launch are injected abstractions (decision 31).
 - Comparisons follow spec §5.6 (trim + collapse whitespace, NFC, `OrdinalIgnoreCase`). Sorting is culture-invariant.

@@ -92,7 +92,6 @@ Write one minimal test showing what should happen.
 
 <Good>
 ```csharp
-// spec §11.3, §17.7
 [Theory]
 [InlineData(5, "0 minutes, 5 seconds")]
 [InlineData(61, "1 minute, 1 second")]
@@ -214,7 +213,9 @@ Next failing test for next feature.
 | **Minimal** | One thing. "And" in name? Split it. | `Read_ValidatesEncodingAndStructureAndBom` |
 | **Clear** | Name describes behavior | `Test1` |
 | **Shows intent** | Demonstrates desired API | Obscures what code should do |
-| **Traceable** | Spec section in a comment, §17 rows as `[InlineData]` | Expected values invented by the author |
+| **Traceable** | §17 rows as `[InlineData]`; test → spec section listed in the report | Expected values invented by the author |
+
+No comments in code — not in tests, not in production code, including spec references and XML doc comments. Names carry the meaning.
 
 When writing or changing any test, read [writing-good-tests.md](writing-good-tests.md) for the rules that keep tests honest:
 - Name the production change that would make the test fail — before writing it

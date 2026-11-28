@@ -5,20 +5,16 @@ namespace VocabDrill;
 
 internal static class FileReader
 {
-    private const char ByteOrderMark = '\uFEFF';
-
-    private static readonly UTF8Encoding StrictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
-
     internal static ReadResult Read(string path) => Read(path, File.ReadAllBytes);
 
     internal static ReadResult Read(string path, Func<string, byte[]> readAllBytes)
     {
-        if (!TryReadBytes(path, readAllBytes, out var bytes, out var failure))
+        if (!ContentFile.TryReadBytes(path, readAllBytes, out var bytes, out var failure))
         {
-            return failure;
+            return ToReadResult(failure);
         }
 
-        var text = Decode(bytes);
+        var text = ContentFile.Decode(bytes);
         if (text is null)
         {
             return new ReadResult.InvalidEncoding();
@@ -27,37 +23,12 @@ internal static class FileReader
         return Parse(text);
     }
 
-    private static bool TryReadBytes(
-        string path,
-        Func<string, byte[]> readAllBytes,
-        out byte[] bytes,
-        [NotNullWhen(false)] out ReadResult? failure)
+    private static ReadResult ToReadResult(Exception failure) => failure switch
     {
-        bytes = [];
-        try
-        {
-            bytes = readAllBytes(path);
-            failure = null;
-        }
-        catch (FileNotFoundException)
-        {
-            failure = new ReadResult.NotFound();
-        }
-        catch (DirectoryNotFoundException)
-        {
-            failure = new ReadResult.NotFound();
-        }
-        catch (UnauthorizedAccessException)
-        {
-            failure = new ReadResult.AccessDenied();
-        }
-        catch (IOException exception)
-        {
-            failure = new ReadResult.ReadFailed(exception.Message);
-        }
-
-        return failure is null;
-    }
+        FileNotFoundException or DirectoryNotFoundException => new ReadResult.NotFound(),
+        UnauthorizedAccessException => new ReadResult.AccessDenied(),
+        _ => new ReadResult.ReadFailed(failure.Message),
+    };
 
     private static ReadResult Parse(string text)
     {
@@ -85,21 +56,6 @@ internal static class FileReader
         }
 
         return new ReadResult.Exercises(exercises);
-    }
-
-    private static string? Decode(byte[] bytes)
-    {
-        string text;
-        try
-        {
-            text = StrictUtf8.GetString(bytes);
-        }
-        catch (DecoderFallbackException)
-        {
-            return null;
-        }
-
-        return text.StartsWith(ByteOrderMark) ? text[1..] : text;
     }
 
     private static bool TryParseExercise(string line, [NotNullWhen(true)] out Exercise? exercise)

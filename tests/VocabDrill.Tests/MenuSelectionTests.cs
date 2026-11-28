@@ -132,6 +132,24 @@ public sealed class MenuSelectionTests
     }
 
     [Fact]
+    public void Resolve_NfcInput_SelectsNfdFileName()
+    {
+        MenuRow[] rows = [Row(1, "food"), Row(2, "e\u0301te\u0301")];
+
+        var result = MenuBuilder.Resolve(rows, "été");
+
+        AssertSelected(rows[1], result);
+    }
+
+    [Fact]
+    public void Resolve_InputWithTxtExtension_ReturnsNotFound()
+    {
+        var result = MenuBuilder.Resolve(SpecRows, "food.txt");
+
+        Assert.IsType<MenuSelection.NotFound>(result);
+    }
+
+    [Fact]
     public void Resolve_InputWithoutAccent_ReturnsNotFound()
     {
         MenuRow[] rows = [Row(1, "food"), Row(2, "été")];

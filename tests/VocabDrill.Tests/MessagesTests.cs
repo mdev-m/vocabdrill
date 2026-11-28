@@ -47,4 +47,14 @@ public sealed class MessagesTests
 
         Assert.Equal("Several files are named \"food\": 2, 17, 105. Enter the file number.", message);
     }
+
+    [Theory]
+    [InlineData("{0}", "Several files are named \"{0}\": 3, 4. Enter the file number.")]
+    [InlineData("\"été\"", "Several files are named \"\"été\"\": 3, 4. Enter the file number.")]
+    public void DuplicateNames_NameWithBracesOrQuotes_InsertsNameLiterally(string name, string expected)
+    {
+        var message = Messages.DuplicateNames(name, [3, 4]);
+
+        Assert.Equal(expected, message);
+    }
 }

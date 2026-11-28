@@ -35,8 +35,27 @@ internal static class MenuBuilder
     internal static IReadOnlyList<MenuRow> BuildRows(
         IReadOnlyList<MenuFile> files,
         IReadOnlyList<StatisticsRecord> statistics,
-        Func<string> newId) =>
-        throw new NotImplementedException();
+        Func<string> newId)
+    {
+        var ids = FileIdentity.EnsureUniqueIds([.. files.Select(file => file.Path)], newId);
+        var completions = statistics.ToDictionary(record => record.FileId, record => record.FileCompletions);
+        return [.. files.Select((file, index) => new MenuRow(
+            index + 1,
+            file,
+            CountWords(file.Path),
+            ids[index] is IdResult.Found found ? completions.GetValueOrDefault(found.Id) : 0))];
+    }
+
+    private static int CountWords(string path)
+    {
+        if (!ContentFile.TryReadBytes(path, File.ReadAllBytes, out var bytes, out _))
+        {
+            return 0;
+        }
+
+        var text = ContentFile.Decode(bytes);
+        return text is null ? 0 : text.Split('\n').Count(line => !FileReader.IsIgnored(line));
+    }
 
     private static void AddFolder(DirectoryInfo folder, string category, List<MenuFile> files)
     {

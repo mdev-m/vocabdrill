@@ -2,6 +2,18 @@ namespace VocabDrill;
 
 internal sealed class PracticeModule
 {
+    private const string ClearScreen = "\u001b[2J\u001b[H";
+
+    private readonly TimedTerminal _terminal;
+    private readonly PracticeSession _session;
+    private readonly Random _random;
+    private readonly PracticeTimer _timer;
+    private readonly PracticeColors _colors;
+    private readonly Action<string>? _speak;
+    private readonly Action<long, bool> _record;
+    private readonly Lock _gate = new();
+    private bool _recorded;
+
     public PracticeModule(
         ITerminal terminal,
         IReadOnlyList<Exercise> exercises,
@@ -12,10 +24,121 @@ internal sealed class PracticeModule
         Action<string>? speak,
         Action<long, bool> record)
     {
-        throw new NotImplementedException();
+        _timer = new PracticeTimer(timeProvider);
+        _terminal = new TimedTerminal(terminal, this);
+        _session = new PracticeSession(exercises, repetitions);
+        _random = random;
+        _colors = colors;
+        _speak = speak;
+        _record = record;
     }
 
-    public void Run() => throw new NotImplementedException();
+    public void Run()
+    {
+        _terminal.Write(ClearScreen);
+        _timer.Start();
+        var exercise = _session.Next(_random);
+        while (true)
+        {
+            _terminal.Write($"{exercise.Original}\n{Messages.TranslationPrompt} ");
+            var input = InputReader.ReadLine(_terminal, false, Play());
+            if (input is InputLine.Entered entered)
+            {
+                ShowResult(_session.Answer(entered.Text));
+                if (_session.IsFinished)
+                {
+                    Finish();
+                    return;
+                }
 
-    public void Interrupt() => throw new NotImplementedException();
+                exercise = _session.Next(_random);
+            }
+            else
+            {
+                _terminal.Write($"\n{Messages.ExitSession} ");
+                if (InputReader.ReadYesNo(_terminal))
+                {
+                    StopAndRecord();
+                    return;
+                }
+            }
+        }
+    }
+
+    public void Interrupt() => StopAndRecord();
+
+    private Action? Play()
+    {
+        var speak = _speak;
+        return speak is null ? null : () => speak(_session.Current.Translation);
+    }
+
+    private void ShowResult(AnswerResult result)
+    {
+        var translation = _session.Current.Translation;
+        var line = result switch
+        {
+            AnswerResult.Correct => $"{_colors.Success}{Messages.Correct}{_colors.Text}",
+            AnswerResult.Wrong => $"{_colors.Error}{Messages.Wrong(translation)}{_colors.Text}",
+            _ => Messages.Skipped(translation),
+        };
+        _terminal.Write($"{line}\n");
+    }
+
+    private void Finish()
+    {
+        long seconds;
+        lock (_gate)
+        {
+            seconds = _timer.Stop();
+        }
+
+        _terminal.Write($"{_colors.Success}{Messages.Congratulations}{_colors.Text}\n");
+        _terminal.Write($"{Messages.PracticeTime(StatisticsModule.FormatPracticeTime(seconds))}\n");
+        Record(seconds);
+        _terminal.Write($"{Messages.ReturnToMenu}\n");
+        InputReader.WaitForAnyKey(_terminal);
+    }
+
+    private void StopAndRecord()
+    {
+        lock (_gate)
+        {
+            Record(_timer.Stop());
+        }
+    }
+
+    private void Record(long seconds)
+    {
+        lock (_gate)
+        {
+            if (_recorded)
+            {
+                return;
+            }
+
+            _recorded = true;
+            _record(seconds, _session.AllShown);
+        }
+    }
+
+    private void KeyPressed()
+    {
+        lock (_gate)
+        {
+            _timer.KeyPressed();
+        }
+    }
+
+    private sealed class TimedTerminal(ITerminal inner, PracticeModule module) : ITerminal
+    {
+        public ConsoleKeyInfo ReadKey()
+        {
+            var key = inner.ReadKey();
+            module.KeyPressed();
+            return key;
+        }
+
+        public void Write(string text) => inner.Write(text);
+    }
 }

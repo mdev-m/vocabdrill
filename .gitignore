@@ -1,5 +1,18 @@
 /internal-notes
 
+# .NET build output
+bin/
+obj/
+artifacts/
+TestResults/
+*.user
+
+# IDEs
+.vs/
+.idea/
+.vscode/*
+!.vscode/extensions.json
+
 # macOS
 .DS_Store
 

@@ -1,0 +1,20 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <AssemblyName>vocabdrill</AssemblyName>
+    <RootNamespace>VocabDrill</RootNamespace>
+  </PropertyGroup>
+
+  <!-- Applied by `dotnet publish -r osx-arm64` -->
+  <PropertyGroup>
+    <SelfContained>true</SelfContained>
+    <PublishSingleFile>true</PublishSingleFile>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="VocabDrill.Tests" />
+  </ItemGroup>
+
+</Project>

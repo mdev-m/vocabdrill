@@ -19,7 +19,7 @@ internal static class MenuBuilder
         }
 
         var files = new List<MenuFile>();
-        var (rootFiles, categories) = List(content);
+        var (rootFiles, categories) = ReadEntries(content);
         AddFiles(rootFiles, null, files);
         foreach (var category in categories)
         {
@@ -54,12 +54,12 @@ internal static class MenuBuilder
         }
 
         var text = ContentFile.Decode(bytes);
-        return text is null ? 0 : text.Split('\n').Count(line => !FileReader.IsIgnored(line));
+        return text is null ? 0 : FileReader.CountExerciseLines(text);
     }
 
     private static void AddFolder(DirectoryInfo folder, string category, List<MenuFile> files)
     {
-        var (folderFiles, subfolders) = List(folder);
+        var (folderFiles, subfolders) = ReadEntries(folder);
         AddFiles(folderFiles, category, files);
         foreach (var subfolder in subfolders)
         {
@@ -75,7 +75,7 @@ internal static class MenuBuilder
         }
     }
 
-    private static (List<FileInfo> Files, List<DirectoryInfo> Folders) List(DirectoryInfo folder)
+    private static (List<FileInfo> Files, List<DirectoryInfo> Folders) ReadEntries(DirectoryInfo folder)
     {
         try
         {

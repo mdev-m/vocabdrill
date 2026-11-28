@@ -74,7 +74,9 @@ internal static class FileReader
         return true;
     }
 
-    internal static bool IsIgnored(string line)
+    internal static int CountExerciseLines(string text) => text.Split('\n').Count(line => !IsIgnored(line));
+
+    private static bool IsIgnored(string line)
     {
         var trimmed = line.TrimStart();
         return trimmed.Length == 0 || trimmed[0] == '#';

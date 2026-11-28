@@ -26,11 +26,58 @@ internal static class FileIdentity
         return TryReplace(path, WithIdLine(bytes, id)) ? new IdResult.Found(id) : result;
     }
 
-    internal static IReadOnlyList<IdResult> EnsureUniqueIds(IReadOnlyList<string> paths, Func<string> newId) =>
-        throw new NotImplementedException();
-
-    private static IdResult ReadId(string path, out byte[] bytes)
+    internal static IReadOnlyList<IdResult> EnsureUniqueIds(IReadOnlyList<string> paths, Func<string> newId)
     {
+        var scanned = paths.Select(path => (Result: ReadId(path, out var bytes, out var idOffset), Bytes: bytes, IdOffset: idOffset)).ToList();
+        var results = scanned.Select(file => file.Result).ToArray();
+        var taken = results.OfType<IdResult.Found>().Select(found => found.Id).ToHashSet();
+        var losers = Enumerable.Range(0, paths.Count)
+            .Where(index => results[index] is IdResult.Found)
+            .GroupBy(index => ((IdResult.Found)results[index]).Id)
+            .SelectMany(group => group.OrderBy(index => File.GetCreationTimeUtc(paths[index])).ThenBy(index => index).Skip(1))
+            .ToHashSet();
+
+        for (var index = 0; index < paths.Count; index++)
+        {
+            if (results[index] is IdResult.Missing || losers.Contains(index))
+            {
+                var id = UniqueId(newId, taken);
+                var bytes = results[index] is IdResult.Missing
+                    ? WithIdLine(scanned[index].Bytes, id)
+                    : WithReplacedId(scanned[index].Bytes, scanned[index].IdOffset, id);
+                if (TryReplace(paths[index], bytes))
+                {
+                    results[index] = new IdResult.Found(id);
+                }
+            }
+        }
+
+        return results;
+    }
+
+    private static string UniqueId(Func<string> newId, HashSet<string> taken)
+    {
+        var id = newId();
+        while (!taken.Add(id))
+        {
+            id = newId();
+        }
+
+        return id;
+    }
+
+    private static byte[] WithReplacedId(byte[] bytes, int idOffset, string id)
+    {
+        var replaced = (byte[])bytes.Clone();
+        Encoding.ASCII.GetBytes(id).CopyTo(replaced, idOffset);
+        return replaced;
+    }
+
+    private static IdResult ReadId(string path, out byte[] bytes) => ReadId(path, out bytes, out _);
+
+    private static IdResult ReadId(string path, out byte[] bytes, out int idOffset)
+    {
+        idOffset = 0;
         if (!ContentFile.TryReadBytes(path, File.ReadAllBytes, out bytes, out _))
         {
             return new IdResult.Unreadable();
@@ -42,13 +89,18 @@ internal static class FileIdentity
             return new IdResult.Unreadable();
         }
 
+        var lineStart = 0;
         foreach (var line in text.Split('\n'))
         {
             var trimmed = line.Trim();
             if (IsIdLine(trimmed))
             {
+                var idStart = lineStart + line.Length - line.TrimStart().Length + IdPrefix.Length;
+                idOffset = BomLength(bytes) + Encoding.UTF8.GetByteCount(text.AsSpan(0, idStart));
                 return new IdResult.Found(trimmed[IdPrefix.Length..]);
             }
+
+            lineStart += line.Length + 1;
         }
 
         return new IdResult.Missing();
@@ -56,10 +108,12 @@ internal static class FileIdentity
 
     private static byte[] WithIdLine(byte[] bytes, string id)
     {
-        var bomLength = bytes.AsSpan().StartsWith(Utf8Bom) ? Utf8Bom.Length : 0;
+        var bomLength = BomLength(bytes);
         var idLine = Encoding.UTF8.GetBytes(IdPrefix + id + LineEnding(bytes));
         return [.. bytes[..bomLength], .. idLine, .. bytes[bomLength..]];
     }
+
+    private static int BomLength(byte[] bytes) => bytes.AsSpan().StartsWith(Utf8Bom) ? Utf8Bom.Length : 0;
 
     private static string LineEnding(byte[] bytes)
     {

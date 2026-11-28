@@ -392,14 +392,14 @@ Total practice time = sum of TotalPracticeSeconds of all records, including reco
 
 ### 12.1 Resolution at startup
 
-1. Voices come from `/usr/bin/say -v '?'` (name and locale per line).
-2. Voice is set and present in the list → use it.
-3. Voice is empty → use the system default voice for TargetLanguage when it is in the list; otherwise the first listed voice with that locale.
+1. Voices come from `/usr/bin/say -v '?'` (name and locale per line). In each line, the text before the first `#` holds the name and the locale; the locale is its last word, and the name is the rest (names may contain spaces). When `say` cannot be run or fails, the list is empty.
+2. Voice is set and present in the list (compared case-insensitively) → use the listed name.
+3. Voice is empty → use the first listed voice with the locale TargetLanguage.
 4. Otherwise voice is disabled, and the menu shows `Voice is unavailable: no voice found for {voice}.` above the header. `{voice}` is the Voice field, or TargetLanguage when Voice is empty.
 
 ### 12.2 Playback
 
-At `Enter the translation:`, when the input is empty, typing lower-case `p` and then `p` as two consecutive key presses (any other key in between breaks the pair) erases both characters and speaks the current exercise's translation: `/usr/bin/say` runs directly, without a shell, with the arguments `-v`, `{voice}`, `{translation}`. Speech runs in the background; input stays available. While voice is disabled, `pp` is ordinary input.
+At `Enter the translation:`, when the input is empty, typing lower-case `p` and then `p` as two consecutive key presses (any other key in between breaks the pair) erases both characters and speaks the current exercise's translation: `/usr/bin/say` runs directly, without a shell, with the arguments `-v`, `{voice}`, `{translation}`. Speech runs in the background; input stays available. Each `pp` starts a new `say`; a failure to start it is ignored. While voice is disabled, `pp` is ordinary input.
 
 ## 13. Signals and hard exit
 

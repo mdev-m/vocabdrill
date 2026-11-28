@@ -11,6 +11,8 @@ internal static class ThemeModule
 
     private static readonly int[] CubeLevels = [0, 95, 135, 175, 215, 255];
 
+    internal static ThemeLoad Load(string appFolder, string name) => throw new NotImplementedException();
+
     internal static bool IsTrueColor(string? colorTerm) => colorTerm is "truecolor" or "24bit";
 
     internal static int Nearest256(string color)

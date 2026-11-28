@@ -34,7 +34,7 @@ internal static class InputReader
                 default:
                     if (IsPrintable(key.KeyChar))
                     {
-                        playPending = Type(terminal, text, key.KeyChar, wasPlayPending, play);
+                        playPending = AppendOrPlay(terminal, text, key.KeyChar, wasPlayPending, play);
                     }
 
                     break;
@@ -68,7 +68,7 @@ internal static class InputReader
         terminal.ReadKey();
     }
 
-    private static bool Type(ITerminal terminal, StringBuilder text, char keyChar, bool playPending, Action? play)
+    private static bool AppendOrPlay(ITerminal terminal, StringBuilder text, char keyChar, bool playPending, Action? play)
     {
         if (playPending && keyChar == PlayKey && play is not null)
         {
@@ -91,8 +91,7 @@ internal static class InputReader
             return;
         }
 
-        var current = text.ToString();
-        var elements = StringInfo.ParseCombiningCharacters(current);
+        var elements = StringInfo.ParseCombiningCharacters(text.ToString());
         text.Length = elements[^1];
         terminal.Write(Erase);
     }

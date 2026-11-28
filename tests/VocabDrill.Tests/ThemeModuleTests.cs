@@ -346,28 +346,6 @@ public sealed class ThemeModuleTests : IDisposable
         Assert.Empty(Directory.EnumerateFileSystemEntries(configurationFolder));
     }
 
-    private static string Layout(string background, string text, string success, string error) =>
-        "{\n" +
-        $"  \"Background\": \"{background}\",\n" +
-        $"  \"Text\": \"{text}\",\n" +
-        $"  \"Success\": \"{success}\",\n" +
-        $"  \"Error\": \"{error}\"\n" +
-        "}\n";
-
-    private string ThemePath(string name) => Path.Combine(_folder.Path, ThemesFolderName, name + ".json");
-
-    private void WriteTheme(string name, string content)
-    {
-        _folder.CreateFolder(ThemesFolderName);
-        _folder.CreateFile(content, ThemesFolderName + "/" + name + ".json");
-    }
-
-    private void WriteThemeWithBom(string name, string content)
-    {
-        _folder.CreateFolder(ThemesFolderName);
-        _folder.CreateFileWithBom(content, ThemesFolderName + "/" + name + ".json");
-    }
-
     [Theory]
     [InlineData("truecolor")]
     [InlineData("24bit")]
@@ -521,5 +499,27 @@ public sealed class ThemeModuleTests : IDisposable
         var result = ThemeModule.Reset;
 
         Assert.Equal("\u001b[0m", result);
+    }
+
+    private static string Layout(string background, string text, string success, string error) =>
+        "{\n" +
+        $"  \"Background\": \"{background}\",\n" +
+        $"  \"Text\": \"{text}\",\n" +
+        $"  \"Success\": \"{success}\",\n" +
+        $"  \"Error\": \"{error}\"\n" +
+        "}\n";
+
+    private string ThemePath(string name) => Path.Combine(_folder.Path, ThemesFolderName, name + ".json");
+
+    private void WriteTheme(string name, string content)
+    {
+        _folder.CreateFolder(ThemesFolderName);
+        _folder.CreateFile(content, ThemesFolderName + "/" + name + ".json");
+    }
+
+    private void WriteThemeWithBom(string name, string content)
+    {
+        _folder.CreateFolder(ThemesFolderName);
+        _folder.CreateFileWithBom(content, ThemesFolderName + "/" + name + ".json");
     }
 }

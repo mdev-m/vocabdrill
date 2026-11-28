@@ -348,6 +348,8 @@ Every shown exercise counts as practiced, including exercises answered with empt
 
 When 180 seconds pass without a key press, the timer pauses and those 180 seconds are subtracted. The timer resumes on the next key press. Any idle period of 180 seconds or longer adds nothing to the practice time.
 
+The practice time is the sum of the gaps between consecutive moments — the first exercise appearing, each key press, and the stop — counting only gaps shorter than 180 seconds. It is truncated to whole seconds when the timer stops.
+
 ## 11. Statistics
 
 ### 11.1 Storage

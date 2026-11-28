@@ -22,16 +22,7 @@ public sealed class ConfigurationModuleTests : IDisposable
         "  \"Voice\": \"\"\n" +
         "}\n";
 
-    private static readonly byte[] DefaultBytes =
-    [
-        .. "{\n"u8,
-        .. "  \"WordRepetitionsAmount\": 5,\n"u8,
-        .. "  \"FileCompletionsForSuccess\": 3,\n"u8,
-        .. "  \"Theme\": \"Dark\",\n"u8,
-        .. "  \"TargetLanguage\": \"en_US\",\n"u8,
-        .. "  \"Voice\": \"\"\n"u8,
-        .. "}\n"u8,
-    ];
+    private static readonly byte[] DefaultBytes = Encoding.UTF8.GetBytes(DefaultContent);
 
     private static readonly (string Name, string Value)[] DefaultFields =
     [

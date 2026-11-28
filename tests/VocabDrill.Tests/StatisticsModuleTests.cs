@@ -371,11 +371,9 @@ public sealed class StatisticsModuleTests : IDisposable
     }
 
     [Theory]
-    [InlineData(true, 4)]
-    [InlineData(false, 3)]
-    public void RecordPractice_ExistingRecord_AddsSecondsAndCountsCompletionOnlyWhenCompleted(
-        bool completed,
-        int expectedCompletions)
+    [InlineData(true)]
+    [InlineData(false)]
+    public void RecordPractice_ExistingRecord_ReturnsSaved(bool completed)
     {
         _folder.CreateFile(
             """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""",
@@ -384,6 +382,19 @@ public sealed class StatisticsModuleTests : IDisposable
         var result = StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed);
 
         Assert.IsType<SaveResult.Saved>(result);
+    }
+
+    [Theory]
+    [InlineData(true, 4)]
+    [InlineData(false, 3)]
+    public void RecordPractice_ExistingRecord_StoresAccumulatedRecord(bool completed, int expectedCompletions)
+    {
+        _folder.CreateFile(
+            """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""",
+            StatisticsFileName);
+
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed);
+
         Assert.Equal([new StatisticsRecord("7f3a9c2e", expectedCompletions, 2685)], ReadSavedRecords(_folder.Path));
     }
 
@@ -482,17 +493,35 @@ public sealed class StatisticsModuleTests : IDisposable
     }
 
     [Theory]
-    [InlineData("not json")]
-    [InlineData("")]
-    [InlineData("""[{ "FileId": "c1d2e3f4", "FileCompletions": 12, "TotalPracticeSeconds": 91200 }, { "FileId": "0b4d1e85", "FileCompletions": 7, "TotalPracticeSeconds": 5730 }, { "FileId": "deadbeef", "FileCompletions": 1, "TotalPracticeSeconds": 61 }]""")]
-    public void RecordPractice_LeftoverTemporaryFile_SavesRecordAndRemovesIt(string leftover)
+    [MemberData(nameof(LeftoverTemporaryContents))]
+    public void RecordPractice_LeftoverTemporaryFile_ReturnsSaved(string leftover)
     {
         _folder.CreateFile(leftover, TemporaryFileName);
 
         var result = StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
 
         Assert.IsType<SaveResult.Saved>(result);
+    }
+
+    [Theory]
+    [MemberData(nameof(LeftoverTemporaryContents))]
+    public void RecordPractice_LeftoverTemporaryFile_StoresOnlyPracticedRecord(string leftover)
+    {
+        _folder.CreateFile(leftover, TemporaryFileName);
+
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
+
         Assert.Equal([new StatisticsRecord("7f3a9c2e", 1, 845)], ReadSavedRecords(_folder.Path));
+    }
+
+    [Theory]
+    [MemberData(nameof(LeftoverTemporaryContents))]
+    public void RecordPractice_LeftoverTemporaryFile_LeavesOnlyStatisticsFile(string leftover)
+    {
+        _folder.CreateFile(leftover, TemporaryFileName);
+
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
+
         Assert.Equal(
             [Path.Combine(_folder.Path, StatisticsFileName)],
             Directory.GetFileSystemEntries(_folder.Path));
@@ -511,15 +540,25 @@ public sealed class StatisticsModuleTests : IDisposable
 
     [Theory]
     [MemberData(nameof(InvalidContents))]
-    public void RecordPractice_InvalidFile_LeavesFileUnchangedWithoutBackupOrTemporaryFile(string content)
+    public void RecordPractice_InvalidFile_LeavesFileBytesUnchanged(string content)
     {
         var path = _folder.CreateFile(content, StatisticsFileName);
         var originalBytes = File.ReadAllBytes(path);
 
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
 
-        Assert.Equal([path], Directory.GetFileSystemEntries(_folder.Path));
         Assert.Equal(originalBytes, File.ReadAllBytes(path));
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidContents))]
+    public void RecordPractice_InvalidFile_CreatesNoBackupOrTemporaryFile(string content)
+    {
+        var path = _folder.CreateFile(content, StatisticsFileName);
+
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
+
+        Assert.Equal([path], Directory.GetFileSystemEntries(_folder.Path));
     }
 
     [Theory]
@@ -535,14 +574,24 @@ public sealed class StatisticsModuleTests : IDisposable
 
     [Theory]
     [MemberData(nameof(InvalidByteContents))]
-    public void RecordPractice_InvalidUtf8InFileId_LeavesFileUnchangedWithoutBackupOrTemporaryFile(byte[] content)
+    public void RecordPractice_InvalidUtf8InFileId_LeavesFileBytesUnchanged(byte[] content)
+    {
+        var path = _folder.CreateFile(content, StatisticsFileName);
+
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
+
+        Assert.Equal(content, File.ReadAllBytes(path));
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidByteContents))]
+    public void RecordPractice_InvalidUtf8InFileId_CreatesNoBackupOrTemporaryFile(byte[] content)
     {
         var path = _folder.CreateFile(content, StatisticsFileName);
 
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true);
 
         Assert.Equal([path], Directory.GetFileSystemEntries(_folder.Path));
-        Assert.Equal(content, File.ReadAllBytes(path));
     }
 
     [Fact]
@@ -660,6 +709,13 @@ public sealed class StatisticsModuleTests : IDisposable
           { "FileId": "7f3a9c2e", "FileCompletions": 0, "TotalPracticeSeconds": 0 }
         ]
         """,
+    };
+
+    public static TheoryData<string> LeftoverTemporaryContents() => new()
+    {
+        "not json",
+        "",
+        """[{ "FileId": "c1d2e3f4", "FileCompletions": 12, "TotalPracticeSeconds": 91200 }, { "FileId": "0b4d1e85", "FileCompletions": 7, "TotalPracticeSeconds": 5730 }, { "FileId": "deadbeef", "FileCompletions": 1, "TotalPracticeSeconds": 61 }]""",
     };
 
     public static TheoryData<byte[]> InvalidByteContents() => new()

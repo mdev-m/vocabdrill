@@ -32,6 +32,12 @@ internal static class MenuBuilder
         return files;
     }
 
+    internal static IReadOnlyList<MenuRow> BuildRows(
+        IReadOnlyList<MenuFile> files,
+        IReadOnlyList<StatisticsRecord> statistics,
+        Func<string> newId) =>
+        throw new NotImplementedException();
+
     private static void AddFolder(DirectoryInfo folder, string category, List<MenuFile> files)
     {
         var (folderFiles, subfolders) = List(folder);

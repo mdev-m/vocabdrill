@@ -69,7 +69,15 @@ internal static partial class ConfigurationModule
             return false;
         }
 
-        value = property.GetString()!;
+        try
+        {
+            value = property.GetString()!;
+        }
+        catch (InvalidOperationException)
+        {
+            return false;
+        }
+
         return true;
     }
 

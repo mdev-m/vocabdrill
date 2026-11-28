@@ -26,14 +26,6 @@ public sealed class PracticeTimerTests
     }
 
     [Fact]
-    public void Stop_GapOf179Seconds_CountsWholeGap()
-    {
-        var seconds = RunPractice([0, 179], 179);
-
-        Assert.Equal(179, seconds);
-    }
-
-    [Fact]
     public void Stop_GapJustUnder180Seconds_CountsGapBeforeTruncation()
     {
         var timer = new PracticeTimer(_clock);

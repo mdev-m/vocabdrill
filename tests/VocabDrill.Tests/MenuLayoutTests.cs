@@ -460,6 +460,67 @@ public sealed class MenuLayoutTests
             lines);
     }
 
+    [Fact]
+    public void Render_TwoCategoriesOnOnePage_ShowsEachSeparatorBeforeItsRows()
+    {
+        MenuRow[] rows =
+        [
+            new(1, new MenuFile("/content/French/food.txt", "food", "French"), 35, 0),
+            new(2, new MenuFile("/content/French/irregular.txt", "irregular", "French"), 112, 0),
+            new(3, new MenuFile("/content/Spanish/irregular.txt", "irregular", "Spanish"), 80, 0),
+        ];
+
+        var lines = MenuLayout.Render(rows, 0, 3, 0, []);
+
+        AssertTexts(
+            [
+                "WELCOME TO VOCABDRILL!",
+                "",
+                "No.    File name                                              Words  Completions",
+                "________________________________________________________________________________",
+                "==================================== FRENCH ====================================",
+                "1      food                                                   35     0",
+                "2      irregular                                              112    0",
+                "=================================== SPANISH ====================================",
+                "3      irregular                                              80     0",
+                "",
+                "Total practice time: 0 minutes",
+            ],
+            lines);
+    }
+
+    [Fact]
+    public void Render_TwoMessagesOnFirstOfThreePages_ShowsMessagesFirstAndPageLineAfterList()
+    {
+        var lines = MenuLayout.Render(
+            Lessons(250),
+            0,
+            3,
+            0,
+            ["Theme file Solar.json is invalid. Using Dark.", "Please widen the window to at least 80 columns."]);
+
+        Assert.Equal(109, lines.Count);
+        AssertTexts(
+            [
+                "Theme file Solar.json is invalid. Using Dark.",
+                "Please widen the window to at least 80 columns.",
+                "WELCOME TO VOCABDRILL!",
+                "",
+                "No.    File name                                              Words  Completions",
+                "________________________________________________________________________________",
+                "1      lesson 1                                               10     0",
+            ],
+            [.. lines.Take(7)]);
+        AssertTexts(
+            [
+                "100    lesson 100                                             10     0",
+                "1–100 of 250. Press → for the next page.",
+                "",
+                "Total practice time: 0 minutes",
+            ],
+            [.. lines.Skip(105)]);
+    }
+
     private static void AssertTexts(string[] expected, IReadOnlyList<MenuLine> lines) =>
         Assert.Equal(expected, lines.Select(line => line.Text), StringComparer.Ordinal);
 

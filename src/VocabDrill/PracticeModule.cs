@@ -2,8 +2,6 @@ namespace VocabDrill;
 
 internal sealed class PracticeModule
 {
-    private const string ClearScreen = "\u001b[2J\u001b[H";
-
     private readonly TimedTerminal _terminal;
     private readonly PracticeSession _session;
     private readonly Random _random;
@@ -36,7 +34,7 @@ internal sealed class PracticeModule
 
     public void Run()
     {
-        _terminal.Write(ClearScreen);
+        _terminal.Write(ThemeModule.ClearScreen);
         _timer.Start();
         _session.Next(_random);
         while (true)
@@ -131,9 +129,9 @@ internal sealed class PracticeModule
 
     private sealed class TimedTerminal(ITerminal inner, PracticeModule module) : ITerminal
     {
-        public int Width => throw new NotImplementedException();
+        public int Width => inner.Width;
 
-        public int Height => throw new NotImplementedException();
+        public int Height => inner.Height;
 
         public ConsoleKeyInfo ReadKey()
         {

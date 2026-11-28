@@ -14,6 +14,10 @@ internal static class Messages
     internal const string ExitSession = "End this session? (y/n)";
     internal const string Congratulations = "CONGRATULATIONS!!!";
     internal const string ReturnToMenu = "Press any key to return to the menu.";
+    internal const string ConfigInvalid = "The config file is invalid. Would you like to restore the default? (y/n)";
+    internal const string ConfigExit =
+        "Fix configuration/config.json or restore the default to start vocabdrill. Press Enter to exit.";
+    internal const string NarrowWindow = "Please widen the window to at least 80 columns.";
 
     internal static string PageFirst(int from, int to, int total) =>
         Format("{0}–{1} of {2}. Press → for the next page.", from, to, total);
@@ -41,13 +45,7 @@ internal static class Messages
 
     internal static string PracticeTime(string time) => Format("Practice time: {0}", time);
 
-    internal static string ConfigInvalid => throw new NotImplementedException();
-
-    internal static string ConfigExit => throw new NotImplementedException();
-
-    internal static string NarrowWindow => throw new NotImplementedException();
-
-    internal static string ThemeInvalid(string name) => throw new NotImplementedException();
+    internal static string ThemeInvalid(string name) => Format("Theme file {0}.json is invalid. Using Dark.", name);
 
     internal static string VoiceUnavailable(string voice) =>
         Format("Voice is unavailable: no voice found for {0}.", voice);

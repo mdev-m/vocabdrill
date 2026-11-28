@@ -499,6 +499,80 @@ public sealed class InputReaderTests
         Assert.Equal("pp\n", terminal.Output);
     }
 
+    [Fact]
+    public void ReadLine_PBackspaceP_ReturnsP()
+    {
+        var terminal = new ScriptedTerminal(Keys.Char('p'), Keys.Backspace, Keys.Char('p'), Keys.Enter);
+
+        var line = InputReader.ReadLine(terminal, false, Play);
+
+        AssertEntered("p", line);
+    }
+
+    [Fact]
+    public void ReadLine_PBackspaceP_DoesNotPlay()
+    {
+        var terminal = new ScriptedTerminal(Keys.Char('p'), Keys.Backspace, Keys.Char('p'), Keys.Enter);
+
+        InputReader.ReadLine(terminal, false, Play);
+
+        Assert.Equal(0, _plays);
+    }
+
+    [Fact]
+    public void ReadLine_PBackspaceP_EchoesPEraseP()
+    {
+        var terminal = new ScriptedTerminal(Keys.Char('p'), Keys.Backspace, Keys.Char('p'), Keys.Enter);
+
+        InputReader.ReadLine(terminal, false, Play);
+
+        Assert.Equal("p\b \bp\n", terminal.Output);
+    }
+
+    [Theory]
+    [InlineData('\t', ConsoleKey.Tab)]
+    [InlineData('\0', ConsoleKey.UpArrow)]
+    public void ReadLine_IgnoredKeyBetweenPs_ReturnsPp(char keyChar, ConsoleKey key)
+    {
+        var terminal = new ScriptedTerminal(Keys.Char('p'), Keys.Special(keyChar, key), Keys.Char('p'), Keys.Enter);
+
+        var line = InputReader.ReadLine(terminal, false, Play);
+
+        AssertEntered("pp", line);
+    }
+
+    [Theory]
+    [InlineData('\t', ConsoleKey.Tab)]
+    [InlineData('\0', ConsoleKey.UpArrow)]
+    public void ReadLine_IgnoredKeyBetweenPs_DoesNotPlay(char keyChar, ConsoleKey key)
+    {
+        var terminal = new ScriptedTerminal(Keys.Char('p'), Keys.Special(keyChar, key), Keys.Char('p'), Keys.Enter);
+
+        InputReader.ReadLine(terminal, false, Play);
+
+        Assert.Equal(0, _plays);
+    }
+
+    [Fact]
+    public void ReadLine_LeftArrowBetweenPsWithPages_ReturnsPp()
+    {
+        var terminal = new ScriptedTerminal(Keys.Char('p'), Keys.LeftArrow, Keys.Char('p'), Keys.Enter);
+
+        var line = InputReader.ReadLine(terminal, true, Play);
+
+        AssertEntered("pp", line);
+    }
+
+    [Fact]
+    public void ReadLine_LeftArrowBetweenPsWithPages_DoesNotPlay()
+    {
+        var terminal = new ScriptedTerminal(Keys.Char('p'), Keys.LeftArrow, Keys.Char('p'), Keys.Enter);
+
+        InputReader.ReadLine(terminal, true, Play);
+
+        Assert.Equal(0, _plays);
+    }
+
     [Theory]
     [InlineData('y')]
     [InlineData('Y')]

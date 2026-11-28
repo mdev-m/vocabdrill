@@ -1,0 +1,19 @@
+{
+  "stryker-config": {
+    "project": "VocabDrill.csproj",
+    "mutate": [
+      "!**/Program.cs"
+    ],
+    "reporters": [
+      "progress",
+      "cleartext",
+      "html",
+      "json"
+    ],
+    "thresholds": {
+      "high": 90,
+      "low": 80,
+      "break": 80
+    }
+  }
+}

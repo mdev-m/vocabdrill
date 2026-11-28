@@ -1,17 +1,43 @@
 using System.Globalization;
+using System.Text.Json;
+using System.Text.RegularExpressions;
 
 namespace VocabDrill;
 
-internal static class ThemeModule
+internal static partial class ThemeModule
 {
     internal const string Reset = "\u001b[0m";
 
     private const int ForegroundCode = 38;
     private const int BackgroundCode = 48;
 
+    private const string ThemesFolderName = "configuration/themes";
+    private const string ThemeFileExtension = ".json";
+    private const string FallbackThemeName = "Dark";
+
     private static readonly int[] CubeLevels = [0, 95, 135, 175, 215, 255];
 
-    internal static ThemeLoad Load(string appFolder, string name) => throw new NotImplementedException();
+    internal static ThemeLoad Load(string appFolder, string name)
+    {
+        var themesFolder = Path.Combine(appFolder, ThemesFolderName);
+        var path = Path.Combine(themesFolder, name + ThemeFileExtension);
+        var fileTheme = ContentFile.TryReadBytes(path, File.ReadAllBytes, out var bytes, out _)
+            ? Parse(ContentFile.WithoutBom(bytes))
+            : null;
+        if (fileTheme is not null)
+        {
+            return new ThemeLoad(fileTheme, false);
+        }
+
+        var builtIn = FindBuiltIn(name);
+        if (builtIn is null)
+        {
+            return new ThemeLoad(FindBuiltIn(FallbackThemeName)!, true);
+        }
+
+        Recreate(themesFolder, path, builtIn);
+        return new ThemeLoad(builtIn, false);
+    }
 
     internal static bool IsTrueColor(string? colorTerm) => colorTerm is "truecolor" or "24bit";
 
@@ -68,4 +94,65 @@ internal static class ThemeModule
     }
 
     private static int Square(int value) => value * value;
+
+    private static Theme? FindBuiltIn(string name) =>
+        Defaults.BuiltInThemes.FirstOrDefault(builtIn => builtIn.Key == name).Value;
+
+    private static Theme? Parse(ReadOnlyMemory<byte> bytes)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(bytes);
+            var root = document.RootElement;
+            if (root.ValueKind != JsonValueKind.Object
+                || !TryGetColor(root, nameof(Theme.Background), out var background)
+                || !TryGetColor(root, nameof(Theme.Text), out var text)
+                || !TryGetColor(root, nameof(Theme.Success), out var success)
+                || !TryGetColor(root, nameof(Theme.Error), out var error))
+            {
+                return null;
+            }
+
+            return new Theme(background, text, success, error);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    private static bool TryGetColor(JsonElement element, string name, out string color)
+    {
+        color = "";
+        if (!JsonFields.TryGetString(element, name, out var value) || !ColorPattern().IsMatch(value))
+        {
+            return false;
+        }
+
+        color = value;
+        return true;
+    }
+
+    private static void Recreate(string themesFolder, string path, Theme theme)
+    {
+        try
+        {
+            Directory.CreateDirectory(themesFolder);
+            File.WriteAllText(path, Layout(theme));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
+        }
+    }
+
+    private static string Layout(Theme theme) =>
+        "{\n" +
+        $"  \"Background\": \"{theme.Background}\",\n" +
+        $"  \"Text\": \"{theme.Text}\",\n" +
+        $"  \"Success\": \"{theme.Success}\",\n" +
+        $"  \"Error\": \"{theme.Error}\"\n" +
+        "}\n";
+
+    [GeneratedRegex(@"^#[0-9A-Fa-f]{6}\z")]
+    private static partial Regex ColorPattern();
 }

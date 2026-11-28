@@ -81,6 +81,8 @@ The reader returns one of:
 | Invalid encoding | The file is not valid UTF-8 | `The file must be UTF-8 encoded.` |
 | Not found | The file was deleted or moved after the menu was shown | `File not found.` |
 
+Encoding is checked before structure: a file that is not valid UTF-8 returns Invalid encoding, whatever its lines contain.
+
 After any message the menu prompt `Enter a file name or number:` appears again.
 
 ### 5.4 Exercise model

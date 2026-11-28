@@ -6,7 +6,6 @@ namespace VocabDrill;
 
 internal static class StatisticsModule
 {
-    private const string DataFolderName = ".vocabdrill";
     private const string StatisticsFileName = "statistics.json";
     private const string TemporaryFileName = ".statistics.json.vocabdrill-tmp";
 
@@ -22,7 +21,7 @@ internal static class StatisticsModule
 
     internal static IReadOnlyList<StatisticsRecord> Load(string appFolder, TimeProvider timeProvider)
     {
-        var dataFolder = Path.Combine(appFolder, DataFolderName);
+        var dataFolder = Path.Combine(appFolder, AppPaths.DataFolder);
         var path = Path.Combine(dataFolder, StatisticsFileName);
         switch (Read(path))
         {
@@ -38,7 +37,7 @@ internal static class StatisticsModule
 
     internal static void RecordPractice(string appFolder, string fileId, long seconds, bool completed)
     {
-        var dataFolder = Path.Combine(appFolder, DataFolderName);
+        var dataFolder = Path.Combine(appFolder, AppPaths.DataFolder);
         var path = Path.Combine(dataFolder, StatisticsFileName);
         try
         {

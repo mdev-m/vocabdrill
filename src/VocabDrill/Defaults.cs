@@ -13,9 +13,11 @@ internal static class Defaults
         "  \"Voice\": \"\"\n" +
         "}\n";
 
+    internal static Theme Dark { get; } = new("#1E1E1E", "#FFFFFF", "#4EC94E", "#F14C4C");
+
     internal static IReadOnlyList<KeyValuePair<string, Theme>> BuiltInThemes { get; } =
     [
-        new("Dark", new Theme("#1E1E1E", "#FFFFFF", "#4EC94E", "#F14C4C")),
+        new("Dark", Dark),
         new("Light", new Theme("#FFFFFF", "#1E1E1E", "#107C10", "#C50F1F")),
         new("Blue", new Theme("#012456", "#FFFFFF", "#3BD16F", "#FF6B6B")),
         new("SolarizedDark", new Theme("#002B36", "#93A1A1", "#859900", "#DC322F")),

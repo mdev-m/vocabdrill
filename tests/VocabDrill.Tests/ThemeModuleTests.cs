@@ -56,6 +56,12 @@ public sealed class ThemeModuleTests : IDisposable
         "null",
     };
 
+    public static TheoryData<byte[]> InvalidTextContents { get; } = new()
+    {
+        Encoding.UTF8.GetBytes("{ \"Background\": \"#102030\", \"Text\": \"#E0E0E0\", \"Success\": \"#00AA00\", \"Error\": \"\\ud800\" }"),
+        (byte[])[.. Encoding.UTF8.GetBytes("{ \"Background\": \"#102030\", \"Text\": \"#E0E0E0\", \"Success\": \"#00AA00\", \"Error\": \"#AA"), 0xFF, .. Encoding.UTF8.GetBytes("0000\" }")],
+    };
+
     [Theory]
     [InlineData("Dark", "#1E1E1E", "#FFFFFF", "#4EC94E", "#F14C4C")]
     [InlineData("Light", "#FFFFFF", "#1E1E1E", "#107C10", "#C50F1F")]
@@ -142,6 +148,50 @@ public sealed class ThemeModuleTests : IDisposable
         ThemeModule.Load(_folder.Path, "Nord");
 
         Assert.Equal(Encoding.UTF8.GetBytes(NordContent), File.ReadAllBytes(ThemePath("Nord")));
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidTextContents))]
+    public void Load_BuiltInFileWithInvalidTextInColor_ReturnsBuiltInTheme(byte[] content)
+    {
+        WriteThemeBytes("Nord", content);
+
+        var result = ThemeModule.Load(_folder.Path, "Nord");
+
+        Assert.Equal(new ThemeLoad(new Theme("#2E3440", "#ECEFF4", "#A3BE8C", "#BF616A"), false), result);
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidTextContents))]
+    public void Load_BuiltInFileWithInvalidTextInColor_RecreatesFileInSpecLayout(byte[] content)
+    {
+        WriteThemeBytes("Nord", content);
+
+        ThemeModule.Load(_folder.Path, "Nord");
+
+        Assert.Equal(Encoding.UTF8.GetBytes(NordContent), File.ReadAllBytes(ThemePath("Nord")));
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Load_BuiltInFileUnreadable_ReturnsBuiltInTheme()
+    {
+        _folder.CreateFolder(ThemesFolderName);
+        _folder.CreateUnreadableFile(OceanContent, ThemesFolderName + "/Nord.json");
+
+        var result = ThemeModule.Load(_folder.Path, "Nord");
+
+        Assert.Equal(new ThemeLoad(new Theme("#2E3440", "#ECEFF4", "#A3BE8C", "#BF616A"), false), result);
+    }
+
+    [Fact]
+    public void Load_BuiltInFileIsFolder_ReturnsBuiltInTheme()
+    {
+        _folder.CreateFolder(ThemesFolderName + "/Nord.json");
+
+        var result = ThemeModule.Load(_folder.Path, "Nord");
+
+        Assert.Equal(new ThemeLoad(new Theme("#2E3440", "#ECEFF4", "#A3BE8C", "#BF616A"), false), result);
     }
 
     [Fact]
@@ -293,6 +343,17 @@ public sealed class ThemeModuleTests : IDisposable
         Assert.Equal(Encoding.UTF8.GetBytes(content), File.ReadAllBytes(ThemePath("Ocean")));
     }
 
+    [Theory]
+    [MemberData(nameof(InvalidTextContents))]
+    public void Load_CustomFileWithInvalidTextInColor_ReturnsHardCodedDarkAndCustomInvalid(byte[] content)
+    {
+        WriteThemeBytes("Ocean", content);
+
+        var result = ThemeModule.Load(_folder.Path, "Ocean");
+
+        Assert.Equal(new ThemeLoad(HardCodedDark, true), result);
+    }
+
     [Fact]
     public void Load_CustomFileInvalidWithChangedDarkFile_ReturnsHardCodedDark()
     {
@@ -310,6 +371,16 @@ public sealed class ThemeModuleTests : IDisposable
     {
         _folder.CreateFolder(ThemesFolderName);
         _folder.CreateUnreadableFile(OceanContent, ThemesFolderName + "/Ocean.json");
+
+        var result = ThemeModule.Load(_folder.Path, "Ocean");
+
+        Assert.Equal(new ThemeLoad(HardCodedDark, true), result);
+    }
+
+    [Fact]
+    public void Load_CustomFileIsFolder_ReturnsHardCodedDarkAndCustomInvalid()
+    {
+        _folder.CreateFolder(ThemesFolderName + "/Ocean.json");
 
         var result = ThemeModule.Load(_folder.Path, "Ocean");
 
@@ -512,6 +583,12 @@ public sealed class ThemeModuleTests : IDisposable
     private string ThemePath(string name) => Path.Combine(_folder.Path, ThemesFolderName, name + ".json");
 
     private void WriteTheme(string name, string content)
+    {
+        _folder.CreateFolder(ThemesFolderName);
+        _folder.CreateFile(content, ThemesFolderName + "/" + name + ".json");
+    }
+
+    private void WriteThemeBytes(string name, byte[] content)
     {
         _folder.CreateFolder(ThemesFolderName);
         _folder.CreateFile(content, ThemesFolderName + "/" + name + ".json");

@@ -33,6 +33,13 @@ internal sealed class TemporaryFolder : IDisposable
     public string CreateFolder(string name) =>
         Directory.CreateDirectory(System.IO.Path.Combine(Path, name)).FullName;
 
+    public string CreateSymbolicLink(string name, string target)
+    {
+        var path = System.IO.Path.Combine(Path, name);
+        File.CreateSymbolicLink(path, target);
+        return path;
+    }
+
     [UnsupportedOSPlatform("windows")]
     public string CreateUnreadableFile(string content, string name = "file.txt")
     {

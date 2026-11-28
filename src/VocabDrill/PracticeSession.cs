@@ -1,19 +1,49 @@
 namespace VocabDrill;
 
-internal sealed class PracticeSession
+internal sealed class PracticeSession(IReadOnlyList<Exercise> exercises, int repetitions)
 {
-    public PracticeSession(IReadOnlyList<Exercise> exercises, int repetitions)
+    private readonly List<Exercise> _remaining = [.. exercises];
+    private readonly HashSet<Exercise> _shown = new(ReferenceEqualityComparer.Instance);
+    private readonly int _total = exercises.Count;
+    private Exercise? _current;
+
+    public Exercise Current => _current!;
+
+    public bool IsFinished => _remaining.Count == 0;
+
+    public bool AllShown => _shown.Count == _total;
+
+    public Exercise Next(Random random)
     {
-        throw new NotImplementedException();
+        var pick = _remaining[random.Next(_remaining.Count)];
+        while (_remaining.Count > 1 && ReferenceEquals(pick, _current))
+        {
+            pick = _remaining[random.Next(_remaining.Count)];
+        }
+
+        _current = pick;
+        _shown.Add(pick);
+        return pick;
     }
 
-    public Exercise Current => throw new NotImplementedException();
+    public AnswerResult Answer(string input)
+    {
+        if (string.IsNullOrWhiteSpace(input))
+        {
+            return AnswerResult.Skipped;
+        }
 
-    public bool IsFinished => throw new NotImplementedException();
+        if (!TextComparison.Matches(Current.Translation, input))
+        {
+            return AnswerResult.Wrong;
+        }
 
-    public bool AllShown => throw new NotImplementedException();
+        Current.SuccessAmount++;
+        if (Current.SuccessAmount == repetitions)
+        {
+            _remaining.Remove(Current);
+        }
 
-    public Exercise Next(Random random) => throw new NotImplementedException();
-
-    public AnswerResult Answer(string input) => throw new NotImplementedException();
+        return AnswerResult.Correct;
+    }
 }

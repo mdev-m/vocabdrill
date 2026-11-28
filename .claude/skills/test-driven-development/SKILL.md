@@ -51,7 +51,7 @@ Implement fresh from tests. Period.
 
 ## Roles and commits in this repository
 
-The cycle is split between agents (`.claude/agents/`). Each phase ends with a commit that **only the user** triggers.
+The cycle is split between agents (`.claude/agents/`). Each phase ends with its own commit, made by the main session after it has verified the phase (see "Autonomous mode" in `CLAUDE.md`). Agents never commit.
 
 | Phase | Agent | May change | Commit (Conventional Commits) |
 |---|---|---|---|

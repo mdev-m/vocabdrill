@@ -412,6 +412,8 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 
 ## 16. Messages
 
+`{reason}` is the system error message with any trailing period removed.
+
 | Key | Text |
 |---|---|
 | Welcome | `WELCOME TO VOCABDRILL!` |

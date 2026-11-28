@@ -172,7 +172,7 @@ internal static class StatisticsModule
             records = parsed;
             return true;
         }
-        catch (JsonException)
+        catch (Exception exception) when (exception is JsonException or InvalidOperationException)
         {
             return false;
         }

@@ -25,7 +25,8 @@ vocabdrill is a single-user macOS console application for memorizing foreign wor
 
 ```
 vocabdrill                   executable
-statistics.json              statistics, created on first save
+.vocabdrill/                 application data, hidden; created on first save
+  statistics.json
 configuration/
   config.json
   themes/
@@ -338,7 +339,7 @@ When 180 seconds pass without a key press, the timer pauses and those 180 second
 
 ### 11.1 Storage
 
-`statistics.json` in the app folder — a JSON array:
+`.vocabdrill/statistics.json` in the app folder — a JSON array. The `.vocabdrill/` folder holds only application data; the user does not edit it.
 
 ```json
 [
@@ -356,11 +357,11 @@ When 180 seconds pass without a key press, the timer pauses and those 180 second
 - Read every time the menu is shown. Written when a practice ends (finish or Esc → y): the file is read again, the practiced file's record is updated or appended, and the other records are written unchanged.
 - Writes are atomic: write to a temporary file `.statistics.json.vocabdrill-tmp` in the same folder, then rename it over `statistics.json`. A leftover temporary file is overwritten.
 - Records of deleted files are kept.
-- Missing file: statistics are empty. The file is created on the first save.
+- Missing file or folder: statistics are empty. The folder and the file are created on the first save.
 
 ### 11.2 Failures
 
-- Invalid JSON or schema: rename the file to `statistics.corrupted-{yyyy-MM-dd-HHmmss}.json` (local time), start with empty statistics, and show `The statistics file was corrupted and has been reset. Backup: {file}.` above the menu.
+- Invalid JSON or schema: rename the file to `statistics.corrupted-{yyyy-MM-dd-HHmmss}.json` (local time) in the same folder, start with empty statistics, and show `The statistics file was corrupted and has been reset. Backup: {file}.` above the menu. `{file}` is the backup's path relative to the app folder, for example `.vocabdrill/statistics.corrupted-2026-11-28-143005.json`.
 - The file cannot be read, or an invalid file cannot be renamed: statistics are empty for this menu, and no message is shown.
 - Save failure: show `Could not save statistics: {reason}.` above the menu. The application keeps running. A save fails without changing the file when the file cannot be read (its reason) or is invalid (`general error`).
 

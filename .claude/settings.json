@@ -24,6 +24,13 @@
       "Bash(gh pr view:*)",
       "Bash(gh pr merge:*)",
       "Bash(gh run view:*)"
+    ],
+    "deny": [
+      "Bash(gh pr merge --admin:*)",
+      "Bash(gh pr merge * --admin*)",
+      "Bash(git push --force:*)",
+      "Bash(git push -f:*)",
+      "Bash(git push * --force*)"
     ]
   }
 }

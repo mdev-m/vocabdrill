@@ -13,22 +13,9 @@ internal static class FileReader
 
     internal static ReadResult Read(string path, Func<string, byte[]> readAllBytes)
     {
-        byte[] bytes;
-        try
+        if (!TryReadBytes(path, readAllBytes, out var bytes, out var failure))
         {
-            bytes = readAllBytes(path);
-        }
-        catch (Exception exception) when (exception is FileNotFoundException or DirectoryNotFoundException)
-        {
-            return new ReadResult.NotFound();
-        }
-        catch (UnauthorizedAccessException)
-        {
-            return new ReadResult.AccessDenied();
-        }
-        catch (IOException exception)
-        {
-            return new ReadResult.ReadFailed(exception.Message);
+            return failure;
         }
 
         if (!TryDecode(bytes, out var text))
@@ -36,6 +23,43 @@ internal static class FileReader
             return new ReadResult.InvalidEncoding();
         }
 
+        return Parse(text);
+    }
+
+    private static bool TryReadBytes(
+        string path,
+        Func<string, byte[]> readAllBytes,
+        out byte[] bytes,
+        [NotNullWhen(false)] out ReadResult? failure)
+    {
+        bytes = [];
+        try
+        {
+            bytes = readAllBytes(path);
+            failure = null;
+        }
+        catch (FileNotFoundException)
+        {
+            failure = new ReadResult.NotFound();
+        }
+        catch (DirectoryNotFoundException)
+        {
+            failure = new ReadResult.NotFound();
+        }
+        catch (UnauthorizedAccessException)
+        {
+            failure = new ReadResult.AccessDenied();
+        }
+        catch (IOException exception)
+        {
+            failure = new ReadResult.ReadFailed(exception.Message);
+        }
+
+        return failure is null;
+    }
+
+    private static ReadResult Parse(string text)
+    {
         var exercises = new List<Exercise>();
         var lines = text.Split('\n');
         for (var index = 0; index < lines.Length; index++)

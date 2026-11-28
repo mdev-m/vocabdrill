@@ -69,6 +69,35 @@ public sealed class MessagesTests
     }
 
     [Fact]
+    public void ConfigInvalid_Always_ReturnsSpecText()
+    {
+        Assert.Equal("The config file is invalid. Would you like to restore the default? (y/n)", Messages.ConfigInvalid);
+    }
+
+    [Fact]
+    public void ConfigExit_Always_ReturnsSpecText()
+    {
+        Assert.Equal(
+            "Fix configuration/config.json or restore the default to start vocabdrill. Press Enter to exit.",
+            Messages.ConfigExit);
+    }
+
+    [Theory]
+    [InlineData("Ocean", "Theme file Ocean.json is invalid. Using Dark.")]
+    [InlineData("Été", "Theme file Été.json is invalid. Using Dark.")]
+    [InlineData("{0}", "Theme file {0}.json is invalid. Using Dark.")]
+    public void ThemeInvalid_Name_ReturnsSpecText(string name, string expected)
+    {
+        Assert.Equal(expected, Messages.ThemeInvalid(name));
+    }
+
+    [Fact]
+    public void NarrowWindow_Always_ReturnsSpecText()
+    {
+        Assert.Equal("Please widen the window to at least 80 columns.", Messages.NarrowWindow);
+    }
+
+    [Fact]
     public void TranslationPrompt_Always_ReturnsSpecText()
     {
         Assert.Equal("Enter the translation:", Messages.TranslationPrompt);

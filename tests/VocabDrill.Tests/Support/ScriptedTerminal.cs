@@ -13,6 +13,10 @@ internal sealed class ScriptedTerminal : ITerminal
         Press(keys);
     }
 
+    public int Width { get; set; } = 80;
+
+    public int Height { get; set; } = 24;
+
     public string Output => _output.ToString();
 
     public int RemainingKeys => _steps.Count(step => step.Action is null);

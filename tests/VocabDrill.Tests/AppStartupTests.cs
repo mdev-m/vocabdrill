@@ -1,0 +1,477 @@
+using System.Text;
+using VocabDrill.Tests.Support;
+
+namespace VocabDrill.Tests;
+
+public sealed class AppStartupTests : IDisposable
+{
+    private const string ConfigPath = "configuration/config.json";
+
+    private const string ConfigQuestion = "The config file is invalid. Would you like to restore the default? (y/n) ";
+
+    private const string ConfigExit =
+        "Fix configuration/config.json or restore the default to start vocabdrill. Press Enter to exit.";
+
+    private const string Clear = "\u001b[2J\u001b[H";
+
+    private const string DarkTrueColor = "\u001b[48;2;30;30;30m\u001b[38;2;255;255;255m";
+
+    private const string NordTrueColor = "\u001b[48;2;46;52;64m\u001b[38;2;236;239;244m";
+
+    private const string DefaultContent =
+        "{\n" +
+        "  \"WordRepetitionsAmount\": 5,\n" +
+        "  \"FileCompletionsForSuccess\": 3,\n" +
+        "  \"Theme\": \"Dark\",\n" +
+        "  \"TargetLanguage\": \"en_US\",\n" +
+        "  \"Voice\": \"\"\n" +
+        "}\n";
+
+    private const string Voices =
+        "Albert              en_US    # Hello! My name is Albert.\n" +
+        "Thomas              fr_FR    # Bonjour, je m’appelle Thomas.\n" +
+        "Jacques             fr_FR    # Bonjour, je m’appelle Jacques.\n";
+
+    private const string EnglishVoices =
+        "Albert              en_US    # Hello! My name is Albert.\n" +
+        "Bad News            en_US    # Hello! My name is Bad News.\n";
+
+    private readonly TemporaryFolder _folder = new();
+
+    public void Dispose() => _folder.Dispose();
+
+    [Fact]
+    public void Start_ValidConfig_ReturnsTrue()
+    {
+        WriteConfig("Nord", "fr_FR", "Thomas");
+        var app = CreateApp(new ScriptedTerminal());
+
+        var started = app.Start();
+
+        Assert.True(started);
+    }
+
+    [Fact]
+    public void Start_ValidConfig_ExposesLoadedConfig()
+    {
+        WriteConfig("Nord", "fr_FR", "Thomas");
+        var app = CreateApp(new ScriptedTerminal());
+
+        app.Start();
+
+        Assert.Equal(new Config(7, 2, "Nord", "fr_FR", "Thomas"), app.Config);
+    }
+
+    [Fact]
+    public void Start_BuiltInTheme_ExposesBuiltInColors()
+    {
+        WriteConfig("Nord", "fr_FR", "Thomas");
+        var app = CreateApp(new ScriptedTerminal());
+
+        app.Start();
+
+        Assert.Equal(new ThemeLoad(new Theme("#2E3440", "#ECEFF4", "#A3BE8C", "#BF616A"), false), app.Theme);
+    }
+
+    [Fact]
+    public void Start_VoiceListedInDifferentCase_ExposesListedVoiceName()
+    {
+        WriteConfig("Nord", "fr_FR", "thomas");
+        var app = CreateApp(new ScriptedTerminal());
+
+        app.Start();
+
+        Assert.Equal(new VoiceResolution.Available("Thomas"), app.Voice);
+    }
+
+    [Fact]
+    public void Start_EmptyVoice_ExposesFirstVoiceOfTargetLanguage()
+    {
+        WriteConfig("Nord", "fr_FR", "");
+        var app = CreateApp(new ScriptedTerminal());
+
+        app.Start();
+
+        Assert.Equal(new VoiceResolution.Available("Thomas"), app.Voice);
+    }
+
+    [Fact]
+    public void Start_Always_ListsVoicesWithSay()
+    {
+        WriteConfig("Nord", "fr_FR", "Thomas");
+        var processes = FakeProcessRunner.Succeeding(Voices);
+        var app = CreateApp(new ScriptedTerminal(), processes);
+
+        app.Start();
+
+        var call = Assert.Single(processes.RunCalls);
+        Assert.Equal("/usr/bin/say", call.FileName);
+        Assert.Equal(["-v", "?"], call.Arguments);
+    }
+
+    [Fact]
+    public void Start_NoProblems_HasNoStartupMessages()
+    {
+        WriteConfig("Nord", "fr_FR", "Thomas");
+        var app = CreateApp(new ScriptedTerminal());
+
+        app.Start();
+
+        Assert.Empty(app.StartupMessages);
+    }
+
+    [Theory]
+    [InlineData("truecolor")]
+    [InlineData("24bit")]
+    public void Start_TrueColorTerminal_FillsScreenWithThemeColors(string colorTerm)
+    {
+        WriteConfig("Nord", "fr_FR", "Thomas");
+        var terminal = new ScriptedTerminal();
+        var app = CreateApp(terminal, colorTerm: colorTerm);
+
+        app.Start();
+
+        Assert.Equal(NordTrueColor + Clear, terminal.Output);
+    }
+
+    [Fact]
+    public void Start_NoColorTerm_FillsScreenWith256Colors()
+    {
+        WriteConfig("Dark", "en_US", "");
+        var terminal = new ScriptedTerminal();
+        var app = CreateApp(terminal, colorTerm: null);
+
+        app.Start();
+
+        Assert.Equal("\u001b[48;5;234m\u001b[38;5;231m" + Clear, terminal.Output);
+    }
+
+    [Fact]
+    public void Start_ConfigMissingAndYes_AsksPlainQuestionBeforeFillingScreen()
+    {
+        var terminal = new ScriptedTerminal(Keys.Char('y'));
+        var app = CreateApp(terminal);
+
+        app.Start();
+
+        Assert.Equal(ConfigQuestion + "y\n" + DarkTrueColor + Clear, terminal.Output);
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidConfigs))]
+    public void Start_ConfigInvalidAndYes_ReturnsTrue(string? content)
+    {
+        WriteRawConfig(content);
+        var app = CreateApp(new ScriptedTerminal(Keys.Char('y')));
+
+        var started = app.Start();
+
+        Assert.True(started);
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidConfigs))]
+    public void Start_ConfigInvalidAndYes_ExposesDefaultConfig(string? content)
+    {
+        WriteRawConfig(content);
+        var app = CreateApp(new ScriptedTerminal(Keys.Char('y')));
+
+        app.Start();
+
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", ""), app.Config);
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidConfigs))]
+    public void Start_ConfigInvalidAndYes_WritesDefaultConfigBytes(string? content)
+    {
+        WriteRawConfig(content);
+        var app = CreateApp(new ScriptedTerminal(Keys.Char('y')));
+
+        app.Start();
+
+        Assert.Equal(Encoding.UTF8.GetBytes(DefaultContent), File.ReadAllBytes(PathOf(ConfigPath)));
+    }
+
+    [Fact]
+    public void Start_ConfigInvalidOtherKeysThenUpperY_RestoresDefault()
+    {
+        WriteRawConfig("not json");
+        var terminal = new ScriptedTerminal(Keys.Char('x'), Keys.Enter, Keys.Escape, Keys.Char('Y'));
+        var app = CreateApp(terminal);
+
+        var started = app.Start();
+
+        Assert.True(started);
+        Assert.Equal(Encoding.UTF8.GetBytes(DefaultContent), File.ReadAllBytes(PathOf(ConfigPath)));
+    }
+
+    [Fact]
+    public void Start_ConfigInvalidAndNo_ReturnsFalse()
+    {
+        WriteRawConfig("not json");
+        var app = CreateApp(new ScriptedTerminal(Keys.Char('n'), Keys.Enter));
+
+        var started = app.Start();
+
+        Assert.False(started);
+    }
+
+    [Fact]
+    public void Start_ConfigInvalidAndNo_PrintsExitMessageAfterAnswer()
+    {
+        WriteRawConfig("not json");
+        var terminal = new ScriptedTerminal(Keys.Char('n'), Keys.Enter);
+        var app = CreateApp(terminal);
+
+        app.Start();
+
+        Assert.StartsWith(ConfigQuestion + "n\n" + ConfigExit, terminal.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Start_ConfigInvalidAndNo_WritesNoColors()
+    {
+        WriteRawConfig("not json");
+        var terminal = new ScriptedTerminal(Keys.Char('N'), Keys.Enter);
+        var app = CreateApp(terminal);
+
+        app.Start();
+
+        Assert.DoesNotContain("\u001b", terminal.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Start_ConfigInvalidAndNo_IgnoresKeysUntilEnter()
+    {
+        WriteRawConfig("not json");
+        var terminal = new ScriptedTerminal(Keys.Char('n'), Keys.Char('y'), Keys.Char(' '), Keys.Escape, Keys.Enter);
+        var app = CreateApp(terminal);
+
+        var started = app.Start();
+
+        Assert.False(started);
+        Assert.Equal(0, terminal.RemainingKeys);
+    }
+
+    [Fact]
+    public void Start_ConfigInvalidAndNo_LeavesConfigUnchanged()
+    {
+        WriteRawConfig("not json");
+        var app = CreateApp(new ScriptedTerminal(Keys.Char('n'), Keys.Enter));
+
+        app.Start();
+
+        Assert.Equal(Encoding.UTF8.GetBytes("not json"), File.ReadAllBytes(PathOf(ConfigPath)));
+    }
+
+    [Fact]
+    public void Start_ConfigMissingAndNo_CreatesNoConfig()
+    {
+        var app = CreateApp(new ScriptedTerminal(Keys.Char('n'), Keys.Enter));
+
+        app.Start();
+
+        Assert.False(File.Exists(PathOf(ConfigPath)));
+    }
+
+    [Fact]
+    public void Start_ConfigInvalidAndNo_DoesNotListVoices()
+    {
+        WriteRawConfig("not json");
+        var processes = FakeProcessRunner.Succeeding(Voices);
+        var app = CreateApp(new ScriptedTerminal(Keys.Char('n'), Keys.Enter), processes);
+
+        app.Start();
+
+        Assert.Empty(processes.RunCalls);
+    }
+
+    [Fact]
+    public void Start_CustomThemeValid_FillsScreenWithItsColors()
+    {
+        WriteTheme("Ocean", "{\"Background\": \"#0A1B2C\", \"Text\": \"#e0f0ff\", \"Success\": \"#00FF00\", \"Error\": \"#FF0000\"}");
+        WriteConfig("Ocean", "fr_FR", "Thomas");
+        var terminal = new ScriptedTerminal();
+        var app = CreateApp(terminal);
+
+        app.Start();
+
+        Assert.Equal("\u001b[48;2;10;27;44m\u001b[38;2;224;240;255m" + Clear, terminal.Output);
+    }
+
+    [Fact]
+    public void Start_CustomThemeInvalid_ExposesHardCodedDark()
+    {
+        WriteTheme("Ocean", "{}");
+        WriteConfig("Ocean", "fr_FR", "Thomas");
+        var app = CreateApp(new ScriptedTerminal());
+
+        app.Start();
+
+        Assert.Equal(new ThemeLoad(new Theme("#1E1E1E", "#FFFFFF", "#4EC94E", "#F14C4C"), true), app.Theme);
+    }
+
+    [Fact]
+    public void Start_CustomThemeInvalid_FillsScreenWithDarkColors()
+    {
+        WriteTheme("Ocean", "{}");
+        WriteConfig("Ocean", "fr_FR", "Thomas");
+        var terminal = new ScriptedTerminal();
+        var app = CreateApp(terminal);
+
+        app.Start();
+
+        Assert.Equal(DarkTrueColor + Clear, terminal.Output);
+    }
+
+    [Fact]
+    public void Start_CustomThemeInvalid_ReportsThemeInvalid()
+    {
+        WriteTheme("Ocean", "{}");
+        WriteConfig("Ocean", "fr_FR", "Thomas");
+        var app = CreateApp(new ScriptedTerminal());
+
+        app.Start();
+
+        Assert.Equal(["Theme file Ocean.json is invalid. Using Dark."], app.StartupMessages);
+    }
+
+    [Theory]
+    [InlineData(79, 24, "\u001b[8;24;80t")]
+    [InlineData(40, 50, "\u001b[8;50;80t")]
+    public void Start_WindowNarrowerThan80_RequestsResizeAfterFillingScreen(int width, int height, string resize)
+    {
+        WriteConfig("Nord", "fr_FR", "Thomas");
+        var terminal = new ScriptedTerminal { Width = width, Height = height };
+        var app = CreateApp(terminal);
+
+        app.Start();
+
+        Assert.Equal(NordTrueColor + Clear + resize, terminal.Output);
+    }
+
+    [Theory]
+    [InlineData(80)]
+    [InlineData(120)]
+    public void Start_WindowAtLeast80_RequestsNoResize(int width)
+    {
+        WriteConfig("Nord", "fr_FR", "Thomas");
+        var terminal = new ScriptedTerminal { Width = width, Height = 30 };
+        var app = CreateApp(terminal);
+
+        app.Start();
+
+        Assert.Equal(NordTrueColor + Clear, terminal.Output);
+    }
+
+    [Fact]
+    public void Start_WindowNarrowerThan80_AddsNoStartupMessage()
+    {
+        WriteConfig("Nord", "fr_FR", "Thomas");
+        var app = CreateApp(new ScriptedTerminal { Width = 79 });
+
+        app.Start();
+
+        Assert.Empty(app.StartupMessages);
+    }
+
+    [Fact]
+    public void Start_VoiceNotListed_ExposesUnavailableVoice()
+    {
+        WriteConfig("Nord", "fr_FR", "Thomas");
+        var app = CreateApp(new ScriptedTerminal(), FakeProcessRunner.Succeeding(EnglishVoices));
+
+        app.Start();
+
+        Assert.Equal(new VoiceResolution.Unavailable("Thomas"), app.Voice);
+    }
+
+    [Fact]
+    public void Start_VoiceNotListed_ReportsVoiceUnavailableForVoice()
+    {
+        WriteConfig("Nord", "fr_FR", "Thomas");
+        var app = CreateApp(new ScriptedTerminal(), FakeProcessRunner.Succeeding(EnglishVoices));
+
+        app.Start();
+
+        Assert.Equal(["Voice is unavailable: no voice found for Thomas."], app.StartupMessages);
+    }
+
+    [Fact]
+    public void Start_EmptyVoiceAndNoVoiceForLanguage_ReportsVoiceUnavailableForTargetLanguage()
+    {
+        WriteConfig("Nord", "fr_FR", "");
+        var app = CreateApp(new ScriptedTerminal(), FakeProcessRunner.Succeeding(EnglishVoices));
+
+        app.Start();
+
+        Assert.Equal(["Voice is unavailable: no voice found for fr_FR."], app.StartupMessages);
+    }
+
+    [Fact]
+    public void Start_SayFails_ReportsVoiceUnavailable()
+    {
+        WriteConfig("Nord", "fr_FR", "Thomas");
+        var app = CreateApp(new ScriptedTerminal(), FakeProcessRunner.Failing(Voices));
+
+        app.Start();
+
+        Assert.Equal(["Voice is unavailable: no voice found for Thomas."], app.StartupMessages);
+    }
+
+    [Fact]
+    public void Start_ThemeAndVoiceProblems_ReportsThemeBeforeVoice()
+    {
+        WriteTheme("Ocean", "{}");
+        WriteConfig("Ocean", "fr_FR", "Thomas");
+        var app = CreateApp(new ScriptedTerminal(), FakeProcessRunner.Succeeding(EnglishVoices));
+
+        app.Start();
+
+        Assert.Equal(
+            ["Theme file Ocean.json is invalid. Using Dark.", "Voice is unavailable: no voice found for Thomas."],
+            app.StartupMessages);
+    }
+
+    public static TheoryData<string?> InvalidConfigs() =>
+        new(null, "not json", "{\"WordRepetitionsAmount\": 0, \"FileCompletionsForSuccess\": 3, \"Theme\": \"Dark\", \"TargetLanguage\": \"en_US\", \"Voice\": \"\"}");
+
+    private App CreateApp(ScriptedTerminal terminal, FakeProcessRunner? processes = null, string? colorTerm = "truecolor") =>
+        new(
+            _folder.Path,
+            terminal,
+            processes ?? FakeProcessRunner.Succeeding(Voices),
+            new FixedTimeProvider(new DateTimeOffset(2026, 11, 28, 9, 0, 0, TimeSpan.Zero), TimeZoneInfo.Utc),
+            new ScriptedRandom(1),
+            colorTerm);
+
+    private void WriteConfig(string theme, string targetLanguage, string voice) =>
+        WriteRawConfig(
+            "{\n" +
+            "  \"WordRepetitionsAmount\": 7,\n" +
+            "  \"FileCompletionsForSuccess\": 2,\n" +
+            $"  \"Theme\": \"{theme}\",\n" +
+            $"  \"TargetLanguage\": \"{targetLanguage}\",\n" +
+            $"  \"Voice\": \"{voice}\"\n" +
+            "}\n");
+
+    private void WriteRawConfig(string? content)
+    {
+        if (content is null)
+        {
+            return;
+        }
+
+        _folder.CreateFolder("configuration");
+        _folder.CreateFile(content, ConfigPath);
+    }
+
+    private void WriteTheme(string name, string content)
+    {
+        _folder.CreateFolder("configuration/themes");
+        _folder.CreateFile(content, $"configuration/themes/{name}.json");
+    }
+
+    private string PathOf(string relativePath) => Path.Combine(_folder.Path, relativePath);
+}

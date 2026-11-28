@@ -131,6 +131,10 @@ internal sealed class PracticeModule
 
     private sealed class TimedTerminal(ITerminal inner, PracticeModule module) : ITerminal
     {
+        public int Width => throw new NotImplementedException();
+
+        public int Height => throw new NotImplementedException();
+
         public ConsoleKeyInfo ReadKey()
         {
             var key = inner.ReadKey();

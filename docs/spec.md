@@ -81,7 +81,7 @@ The reader returns one of:
 | Invalid encoding | The file is not valid UTF-8 | `The file must be UTF-8 encoded.` |
 | Not found | The file or its folder was deleted or moved after the menu was shown | `File not found.` |
 | Access denied | The file exists, but the user has no permission to read it | `Cannot read the file: permission denied.` |
-| Read failed | Any other I/O error while reading the file | `Could not read the file: {reason}.` |
+| Read failed | Any other I/O error while reading the file | `Could not read the file: general error.` |
 
 Encoding is checked before structure: a file that is not valid UTF-8 returns Invalid encoding, whatever its lines contain.
 
@@ -412,7 +412,7 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 
 ## 16. Messages
 
-`{reason}` is the system error message with any trailing period removed.
+`{reason}` is `permission denied` (no permission), `the disk is full` (no space left), or `general error` (any other error).
 
 | Key | Text |
 |---|---|
@@ -431,7 +431,7 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | FileInvalidStructure | `Invalid file structure on line {line}. Each line must be: original<Tab>translation.` |
 | FileInvalidEncoding | `The file must be UTF-8 encoded.` |
 | FileAccessDenied | `Cannot read the file: permission denied.` |
-| FileReadFailed | `Could not read the file: {reason}.` |
+| FileReadFailed | `Could not read the file: general error.` |
 | TranslationPrompt | `Enter the translation:` |
 | Correct | `Great!` |
 | Wrong | `Wrong. The correct answer is: {translation}` |

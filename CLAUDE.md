@@ -49,11 +49,22 @@ Every module is built test-first (decision 30). Discipline: the `test-driven-dev
 
 - One cycle covers one small slice of a module (a spec subsection or a few §17 rows).
 - The implementer cannot write to `tests/`: a PreToolUse hook (`.claude/hooks/protect-tests.sh`) blocks it, and the CI job `TDD guard` (`.github/scripts/check-tdd-commits.sh`) fails any `feat:`/`fix:` commit that touches `tests/`. If a test is wrong, the implementer stops and reports.
-- After each step the user reviews and commits; the history keeps red → green → refactor visible.
+- The history keeps red → green → refactor visible.
+
+## Autonomous mode
+
+The user has authorized the main session to implement the spec module by module without confirmations: run the agents, run tests, commit, push, open PRs, rebase, and rebase-merge after all required GitHub checks pass.
+
+Per cycle: `test-writer` (red) → verify red → commit → `implementer` (green) → verify green → commit → `reviewer` → refactor (`implementer` / `test-writer`) → commit → coverage hardening → mutation testing (Stryker.NET); surviving mutants go back to `test-writer`.
+
+- **Verify, don't trust:** after every agent run, the main session runs `dotnet test` itself and checks the diff (scope, no comments, en ↔ fr data).
+- **Spec gaps:** decide the most conservative option, edit the spec pointwise in a `docs(spec):` commit, add an entry to `docs/decisions.md` marked *(decided by agent, pending review)*, and list it in the PR description. Do not stop.
+- **Stop and ask the user only** when CI stays red after two fix attempts, an action is blocked by permissions, or a change would rewrite `main` history or weaken protections.
+- **Report** to the user after each merged PR: what was built, spec gaps decided, mutation score, PR link.
 
 ## Git rules
 
-- **Never commit or push without the user's explicit command.** A step of an agreed plan is not a command.
+- Commits, pushes, and merges follow the autonomous mode above. Never force-push `main` and never bypass required checks.
 - Branches: `feature/<name>` from `main`, for every kind of change.
 - Conventional Commits; one commit per TDD step.
 - `main` is protected: PRs only, required checks, rebase merge only (no squash). Branches are deleted after merge.

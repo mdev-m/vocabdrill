@@ -7,7 +7,6 @@ internal static class MenuBuilder
     private const string ArchiveFolder = "Archive";
     private const string TextExtension = ".txt";
     private const int MaxRepetitions = 99;
-    private const int MaxNumberLength = 9;
 
     internal static IReadOnlyList<MenuFile> Scan(string appFolder)
     {
@@ -59,9 +58,7 @@ internal static class MenuBuilder
             return new MenuSelection.Selected(rows.First(row => row.Number == number));
         }
 
-        var matches = trimmed.Length == 0
-            ? []
-            : rows.Where(row => TextComparison.Matches(row.File.Name, trimmed)).ToList();
+        var matches = rows.Where(row => TextComparison.Matches(row.File.Name, trimmed)).ToList();
         return matches.Count switch
         {
             0 => new MenuSelection.NotFound(),
@@ -76,16 +73,13 @@ internal static class MenuBuilder
         return trimmed.Length == 0 ? defaultRepetitions : ParseNumber(trimmed, MaxRepetitions);
     }
 
-    private static int? ParseNumber(string text, int max)
-    {
-        if (text.Length == 0 || text.Length > MaxNumberLength || text[0] == '0' || !text.All(char.IsAsciiDigit))
-        {
-            return null;
-        }
-
-        var value = int.Parse(text, CultureInfo.InvariantCulture);
-        return value <= max ? value : null;
-    }
+    private static int? ParseNumber(string text, int max) =>
+        text.Length > 0
+        && text[0] != '0'
+        && int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value)
+        && value <= max
+            ? value
+            : null;
 
     private static int CountWords(string path)
     {

@@ -6,6 +6,9 @@ internal static class Messages
 {
     internal const string Welcome = "WELCOME TO VOCABDRILL!";
     internal const string NoFiles = "No files found. Add .txt files to the content folder.";
+    internal const string MenuPrompt = "Enter a file name or number:";
+    internal const string FileNotFound = "File not found.";
+    internal const string InvalidRepetitions = "Invalid input. Enter a number from 1 to 99.";
 
     internal static string PageFirst(int from, int to, int total) =>
         Format("{0}–{1} of {2}. Press → for the next page.", from, to, total);
@@ -17,10 +20,6 @@ internal static class Messages
         Format("{0}–{1} of {2}. Press ← for the previous page.", from, to, total);
 
     internal static string TotalTime(string time) => $"Total practice time: {time}";
-
-    internal const string MenuPrompt = "Enter a file name or number:";
-    internal const string FileNotFound = "File not found.";
-    internal const string InvalidRepetitions = "Invalid input. Enter a number from 1 to 99.";
 
     internal static string DuplicateNames(string name, IReadOnlyList<int> numbers) =>
         Format(

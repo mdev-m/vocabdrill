@@ -360,7 +360,7 @@ When 180 seconds pass without a key press, the timer pauses and those 180 second
 ### 11.2 Failures
 
 - Invalid JSON or schema: rename the file to `statistics.corrupted-{yyyy-MM-dd-HHmmss}.json`, start with empty statistics, and show `The statistics file was corrupted and has been reset. Backup: {file}.` above the menu.
-- Save failure (permissions, disk full): show `Could not save statistics: {reason}.` above the menu. The application keeps running.
+- Save failure: show `Could not save statistics: {reason}.` above the menu. The application keeps running.
 
 ### 11.3 Time formats
 
@@ -412,7 +412,7 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 
 ## 16. Messages
 
-`{reason}` is `permission denied` (no permission), `the disk is full` (no space left), or `general error` (any other error).
+`{reason}` is `permission denied` (no permission) or `general error` (any other error).
 
 | Key | Text |
 |---|---|

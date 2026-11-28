@@ -15,7 +15,7 @@ public sealed class FileReaderTests : IDisposable
 
         var result = FileReader.Read(path);
 
-        Assert.Equal([("hello", "bonjour")], Pairs(result));
+        AssertExercises(result, ("hello", "bonjour"));
     }
 
     [Fact]
@@ -25,7 +25,20 @@ public sealed class FileReaderTests : IDisposable
 
         var result = FileReader.Read(path);
 
-        Assert.Equal([("I have a dog", "J'ai un chien")], Pairs(result));
+        AssertExercises(result, ("I have a dog", "J'ai un chien"));
+    }
+
+    [Theory]
+    [InlineData("I have\u00A0\u00A0a dog\tJ'ai un chien")]
+    [InlineData("I have\f\va dog\tJ'ai un chien")]
+    [InlineData("I have a dog\tJ'ai\u00A0un\u00A0chien")]
+    public void Read_NonSpaceWhitespaceInsidePart_CollapsesToSingleSpace(string content)
+    {
+        var path = _folder.CreateFile(content);
+
+        var result = FileReader.Read(path);
+
+        AssertExercises(result, ("I have a dog", "J'ai un chien"));
     }
 
     [Theory]
@@ -38,7 +51,7 @@ public sealed class FileReaderTests : IDisposable
 
         var result = FileReader.Read(path);
 
-        Assert.Equal([("cat", "chat"), ("dog", "chien")], Pairs(result));
+        AssertExercises(result, ("cat", "chat"), ("dog", "chien"));
     }
 
     [Theory]
@@ -50,7 +63,17 @@ public sealed class FileReaderTests : IDisposable
 
         var result = FileReader.Read(path);
 
-        Assert.Equal([("cat", "chat")], Pairs(result));
+        AssertExercises(result, ("cat", "chat"));
+    }
+
+    [Fact]
+    public void Read_CommentedOutExerciseLine_IsIgnored()
+    {
+        var path = _folder.CreateFile("#cat\tchat\ndog\tchien");
+
+        var result = FileReader.Read(path);
+
+        AssertExercises(result, ("dog", "chien"));
     }
 
     [Fact]
@@ -60,7 +83,7 @@ public sealed class FileReaderTests : IDisposable
 
         var result = FileReader.Read(path);
 
-        Assert.Equal([("C# language", "langage C#")], Pairs(result));
+        AssertExercises(result, ("C# language", "langage C#"));
     }
 
     [Fact]
@@ -70,7 +93,17 @@ public sealed class FileReaderTests : IDisposable
 
         var result = FileReader.Read(path);
 
-        Assert.Equal([("cat", "chat")], Pairs(result));
+        AssertExercises(result, ("cat", "chat"));
+    }
+
+    [Fact]
+    public void Read_BomFollowedByFileIdLine_ReturnsExerciseAfterIdLine()
+    {
+        var path = _folder.CreateFileWithBom("# vocabdrill-id: 7f3a9c2e\ncat\tchat");
+
+        var result = FileReader.Read(path);
+
+        AssertExercises(result, ("cat", "chat"));
     }
 
     [Fact]
@@ -80,7 +113,7 @@ public sealed class FileReaderTests : IDisposable
 
         var result = FileReader.Read(path);
 
-        Assert.Equal([("cat", "chat"), ("dog", "chien")], Pairs(result));
+        AssertExercises(result, ("cat", "chat"), ("dog", "chien"));
     }
 
     [Fact]
@@ -91,7 +124,17 @@ public sealed class FileReaderTests : IDisposable
 
         var result = FileReader.Read(path);
 
-        Assert.Equal([("summer", "été")], Pairs(result));
+        AssertExercises(result, ("summer", "été"));
+    }
+
+    [Fact]
+    public void Read_TranslationInNfd_KeepsTranslationUnnormalized()
+    {
+        var path = _folder.CreateFile("summer\te\u0301te\u0301");
+
+        var result = FileReader.Read(path);
+
+        AssertExercises(result, ("summer", "e\u0301te\u0301"));
     }
 
     [Fact]
@@ -101,7 +144,7 @@ public sealed class FileReaderTests : IDisposable
 
         var result = FileReader.Read(path);
 
-        Assert.Equal([("cat", "chat")], Pairs(result));
+        AssertExercises(result, ("cat", "chat"));
     }
 
     [Fact]
@@ -196,6 +239,8 @@ public sealed class FileReaderTests : IDisposable
     [InlineData(new byte[] { 0x73, 0x75, 0x6D, 0x6D, 0x65, 0x72, 0x09, 0xC3, 0xA9, 0x74, 0xC3 })]
     [InlineData(new byte[] { 0x73, 0x75, 0x6D, 0x6D, 0x65, 0x72, 0x09, 0xA9, 0x74, 0xC3, 0xA9 })]
     [InlineData(new byte[] { 0x23, 0x20, 0xE9, 0x74, 0xE9, 0x0A, 0x63, 0x61, 0x74, 0x09, 0x63, 0x68, 0x61, 0x74 })]
+    [InlineData(new byte[] { 0x73, 0x75, 0x6D, 0x6D, 0x65, 0x72, 0x09, 0xC0, 0xAF })]
+    [InlineData(new byte[] { 0x73, 0x75, 0x6D, 0x6D, 0x65, 0x72, 0x09, 0xED, 0xA0, 0x80 })]
     public void Read_FileNotValidUtf8_ReturnsInvalidEncoding(byte[] bytes)
     {
         var path = _folder.CreateFile(bytes);
@@ -205,10 +250,23 @@ public sealed class FileReaderTests : IDisposable
         Assert.IsType<ReadResult.InvalidEncoding>(result);
     }
 
-    private static (string Original, string Translation)[] Pairs(ReadResult result)
+    [Theory]
+    [InlineData(new byte[] { 0x64, 0x6F, 0x67, 0x20, 0x63, 0x68, 0x69, 0x65, 0x6E, 0x0A, 0x23, 0x20, 0xE9 })]
+    [InlineData(new byte[] { 0x64, 0x6F, 0x67, 0x20, 0x63, 0x68, 0x69, 0x65, 0x6E, 0x0A, 0x73, 0x75, 0x6D, 0x6D, 0x65, 0x72, 0x09, 0xE9, 0x74, 0xE9 })]
+    public void Read_InvalidLineBeforeInvalidUtf8Byte_ReturnsInvalidEncoding(byte[] bytes)
+    {
+        var path = _folder.CreateFile(bytes);
+
+        var result = FileReader.Read(path);
+
+        Assert.IsType<ReadResult.InvalidEncoding>(result);
+    }
+
+    private static void AssertExercises(ReadResult result, params (string Original, string Translation)[] expected)
     {
         var exercises = Assert.IsType<ReadResult.Exercises>(result);
-        return [.. exercises.Items.Select(e => (e.Original, e.Translation))];
+        (string Original, string Translation)[] actual = [.. exercises.Items.Select(e => (e.Original, e.Translation))];
+        Assert.Equal(expected, actual, EqualityComparer<(string Original, string Translation)>.Default);
     }
 
     private static int InvalidLine(ReadResult result)

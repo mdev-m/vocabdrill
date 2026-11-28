@@ -1,9 +1,13 @@
+using System.Globalization;
+
 namespace VocabDrill;
 
 internal static class MenuBuilder
 {
     private const string ArchiveFolder = "Archive";
     private const string TextExtension = ".txt";
+    private const int MaxRepetitions = 99;
+    private const int MaxNumberLength = 9;
 
     internal static IReadOnlyList<MenuFile> Scan(string appFolder)
     {
@@ -46,11 +50,42 @@ internal static class MenuBuilder
             ids[index] is IdResult.Found found ? completions.GetValueOrDefault(found.Id) : 0))];
     }
 
-    internal static MenuSelection Resolve(IReadOnlyList<MenuRow> rows, string input) =>
-        throw new NotImplementedException();
+    internal static MenuSelection Resolve(IReadOnlyList<MenuRow> rows, string input)
+    {
+        var trimmed = input.Trim();
+        var number = ParseNumber(trimmed, rows.Count);
+        if (number is not null)
+        {
+            return new MenuSelection.Selected(rows.First(row => row.Number == number));
+        }
 
-    internal static int? ParseRepetitions(string input, int defaultRepetitions) =>
-        throw new NotImplementedException();
+        var matches = trimmed.Length == 0
+            ? []
+            : rows.Where(row => TextComparison.Matches(row.File.Name, trimmed)).ToList();
+        return matches.Count switch
+        {
+            0 => new MenuSelection.NotFound(),
+            1 => new MenuSelection.Selected(matches[0]),
+            _ => new MenuSelection.SeveralNamed(trimmed, [.. matches.Select(row => row.Number).Order()]),
+        };
+    }
+
+    internal static int? ParseRepetitions(string input, int defaultRepetitions)
+    {
+        var trimmed = input.Trim();
+        return trimmed.Length == 0 ? defaultRepetitions : ParseNumber(trimmed, MaxRepetitions);
+    }
+
+    private static int? ParseNumber(string text, int max)
+    {
+        if (text.Length == 0 || text.Length > MaxNumberLength || text[0] == '0' || !text.All(char.IsAsciiDigit))
+        {
+            return null;
+        }
+
+        var value = int.Parse(text, CultureInfo.InvariantCulture);
+        return value <= max ? value : null;
+    }
 
     private static int CountWords(string path)
     {

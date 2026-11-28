@@ -18,16 +18,18 @@ internal static class Messages
 
     internal static string TotalTime(string time) => $"Total practice time: {time}";
 
-    internal static string MenuPrompt => throw new NotImplementedException();
-
-    internal static string FileNotFound => throw new NotImplementedException();
-
-    internal static string InvalidRepetitions => throw new NotImplementedException();
+    internal const string MenuPrompt = "Enter a file name or number:";
+    internal const string FileNotFound = "File not found.";
+    internal const string InvalidRepetitions = "Invalid input. Enter a number from 1 to 99.";
 
     internal static string DuplicateNames(string name, IReadOnlyList<int> numbers) =>
-        throw new NotImplementedException();
+        Format(
+            "Several files are named \"{0}\": {1}. Enter the file number.",
+            name,
+            string.Join(", ", numbers.Select(number => number.ToString(CultureInfo.InvariantCulture))));
 
-    internal static string RepetitionsPrompt(int defaultRepetitions) => throw new NotImplementedException();
+    internal static string RepetitionsPrompt(int defaultRepetitions) =>
+        Format("Enter repetitions per word ({0}):", defaultRepetitions);
 
     private static string Format(string template, params object[] values) =>
         string.Format(CultureInfo.InvariantCulture, template, values);

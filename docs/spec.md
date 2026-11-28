@@ -283,6 +283,12 @@ The selected file is read (§5.3). On success:
 
 Esc at `Enter a file name or number:` exits the application.
 
+### 9.5 Key input
+
+- Printable characters are echoed. Backspace removes the last character (a letter with a combining accent is one character). Enter ends the line and moves to a new line.
+- Keys not listed for a prompt (for example Tab, Delete, ↑, ↓) are ignored. Esc echoes nothing; the caller prints what follows on a new line.
+- At a `(y/n)` question the accepted key is echoed, followed by a new line.
+
 ## 10. Practice
 
 ### 10.1 Input
@@ -393,7 +399,7 @@ Total practice time = sum of TotalPracticeSeconds of all records, including reco
 
 ### 12.2 Playback
 
-At `Enter the translation:`, when the input is empty, typing `p` and then `p` erases both characters and speaks the current exercise's translation: `/usr/bin/say` runs directly, without a shell, with the arguments `-v`, `{voice}`, `{translation}`. Speech runs in the background; input stays available. While voice is disabled, `pp` is ordinary input.
+At `Enter the translation:`, when the input is empty, typing lower-case `p` and then `p` erases both characters and speaks the current exercise's translation: `/usr/bin/say` runs directly, without a shell, with the arguments `-v`, `{voice}`, `{translation}`. Speech runs in the background; input stays available. While voice is disabled, `pp` is ordinary input.
 
 ## 13. Signals and hard exit
 

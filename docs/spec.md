@@ -283,6 +283,10 @@ The selected file is read (§5.3). On success:
 
 Esc at `Enter a file name or number:` exits the application.
 
+A message after the input (file not found, several files, a reading error, invalid repetitions) is printed on its own line, and the prompt is printed again below it without redrawing the menu; Esc at the repetitions prompt prints `Enter a file name or number:` again in the same way. ← on the first page and → on the last page are ignored. After a practice the menu shows its first page.
+
+A practice is recorded under the file's ID read when the practice starts; a file without an ID (§5.5, decision 45) is practiced without updating statistics.
+
 ### 9.5 Key input
 
 - Printable characters are echoed. Backspace removes the last character (a letter with a combining accent is one character). Enter ends the line and moves to a new line.

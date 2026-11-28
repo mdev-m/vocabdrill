@@ -27,6 +27,8 @@ internal static partial class ConfigurationModule
             : null;
     }
 
+    internal static Config Restore(string appFolder) => throw new NotImplementedException();
+
     private static Config? Parse(ReadOnlyMemory<byte> bytes)
     {
         try

@@ -1,24 +1,104 @@
+using System.Globalization;
+using System.Text;
+
 namespace VocabDrill;
 
 internal static class InputReader
 {
+    private const string Erase = "\b \b";
+    private const char PlayKey = 'p';
+
     internal static InputLine ReadLine(ITerminal terminal, bool pagesEnabled, Action? play)
     {
-        throw new NotImplementedException();
+        var text = new StringBuilder();
+        var playPending = false;
+        while (true)
+        {
+            var key = terminal.ReadKey();
+            var wasPlayPending = playPending;
+            playPending = false;
+            switch (key.Key)
+            {
+                case ConsoleKey.Enter:
+                    terminal.Write("\n");
+                    return new InputLine.Entered(text.ToString());
+                case ConsoleKey.Escape:
+                    return new InputLine.Escaped();
+                case ConsoleKey.Backspace:
+                    RemoveLastTextElement(terminal, text);
+                    break;
+                case ConsoleKey.LeftArrow when pagesEnabled && text.Length == 0:
+                    return new InputLine.PreviousPage();
+                case ConsoleKey.RightArrow when pagesEnabled && text.Length == 0:
+                    return new InputLine.NextPage();
+                default:
+                    if (IsPrintable(key.KeyChar))
+                    {
+                        playPending = Type(terminal, text, key.KeyChar, wasPlayPending, play);
+                    }
+
+                    break;
+            }
+        }
     }
 
     internal static bool ReadYesNo(ITerminal terminal)
     {
-        throw new NotImplementedException();
+        while (true)
+        {
+            var answer = terminal.ReadKey().KeyChar;
+            var lower = char.ToLowerInvariant(answer);
+            if (lower is 'y' or 'n')
+            {
+                terminal.Write($"{answer}\n");
+                return lower == 'y';
+            }
+        }
     }
 
     internal static void WaitForEnter(ITerminal terminal)
     {
-        throw new NotImplementedException();
+        while (terminal.ReadKey().Key != ConsoleKey.Enter)
+        {
+        }
     }
 
     internal static void WaitForAnyKey(ITerminal terminal)
     {
-        throw new NotImplementedException();
+        terminal.ReadKey();
+    }
+
+    private static bool Type(ITerminal terminal, StringBuilder text, char keyChar, bool playPending, Action? play)
+    {
+        if (playPending && keyChar == PlayKey && play is not null)
+        {
+            terminal.Write(Erase);
+            text.Clear();
+            play();
+            return false;
+        }
+
+        var startsPlay = text.Length == 0 && keyChar == PlayKey && play is not null;
+        text.Append(keyChar);
+        terminal.Write(keyChar.ToString());
+        return startsPlay;
+    }
+
+    private static void RemoveLastTextElement(ITerminal terminal, StringBuilder text)
+    {
+        if (text.Length == 0)
+        {
+            return;
+        }
+
+        var current = text.ToString();
+        var elements = StringInfo.ParseCombiningCharacters(current);
+        text.Length = elements[^1];
+        terminal.Write(Erase);
+    }
+
+    private static bool IsPrintable(char keyChar)
+    {
+        return !char.IsControl(keyChar);
     }
 }

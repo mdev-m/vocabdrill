@@ -41,6 +41,14 @@ internal static class Messages
 
     internal static string PracticeTime(string time) => Format("Practice time: {0}", time);
 
+    internal static string ConfigInvalid => throw new NotImplementedException();
+
+    internal static string ConfigExit => throw new NotImplementedException();
+
+    internal static string NarrowWindow => throw new NotImplementedException();
+
+    internal static string ThemeInvalid(string name) => throw new NotImplementedException();
+
     internal static string VoiceUnavailable(string voice) =>
         Format("Voice is unavailable: no voice found for {0}.", voice);
 

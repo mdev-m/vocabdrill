@@ -16,6 +16,7 @@ dotnet build                                          # warnings are errors
 dotnet test                                           # whole suite
 dotnet test --filter "FullyQualifiedName~<Class>"     # one test class
 dotnet watch test --project tests/VocabDrill.Tests    # TDD loop
+dotnet tool restore && (cd tests/VocabDrill.Tests && dotnet stryker)   # mutation testing, report in StrykerOutput/
 dotnet publish src/VocabDrill -c Release -r osx-arm64 -o publish
 ```
 
@@ -57,6 +58,7 @@ The user has authorized the main session to implement the spec module by module 
 
 Per cycle: `test-writer` (red) → verify red → commit → `implementer` (green) → verify green → commit → `reviewer` → refactor (`implementer` / `test-writer`) → commit → coverage hardening → mutation testing (Stryker.NET); surviving mutants go back to `test-writer`.
 
+- **Mutation testing:** Stryker.NET (`tests/VocabDrill.Tests/stryker-config.json`) breaks below 80 %. Surviving mutants go to `test-writer`; equivalent mutants (no observable difference) are listed in the PR instead.
 - **Verify, don't trust:** after every agent run, the main session runs `dotnet test` itself and checks the diff (scope, no comments, en ↔ fr data).
 - **Spec gaps:** decide the most conservative option, edit the spec pointwise in a `docs(spec):` commit, add an entry to `docs/decisions.md` marked *(decided by agent, pending review)*, and list it in the PR description. Do not stop.
 - **Stop and ask the user only** when CI stays red after two fix attempts, an action is blocked by permissions, or a change would rewrite `main` history or weaken protections.

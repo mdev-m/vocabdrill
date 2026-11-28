@@ -51,6 +51,33 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: .github/scripts/check-tdd-commits.sh "$BASE_SHA" "$HEAD_SHA"
 
+  mutation-testing:
+    name: Mutation testing
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    needs: build-and-test
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Restore tools
+        run: dotnet tool restore
+
+      - name: Run Stryker.NET
+        working-directory: tests/VocabDrill.Tests
+        run: dotnet stryker
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mutation-report
+          path: tests/VocabDrill.Tests/StrykerOutput/*/reports/
+
   publish-macos:
     name: Publish osx-arm64
     runs-on: macos-latest

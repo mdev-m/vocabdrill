@@ -1,0 +1,13 @@
+a book	un livre
+a pen	un stylo
+a pencil	un crayon
+a notebook	un cahier
+a desk	un bureau
+a classroom	une salle de classe
+a ruler	une règle
+an eraser	une gomme
+a page	une page
+a lesson	une leçon
+a school	une école
+a word	un mot
+a sheet of paper	une feuille de papier

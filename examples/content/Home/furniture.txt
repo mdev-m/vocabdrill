@@ -1,0 +1,12 @@
+a table	une table
+a chair	une chaise
+an armchair	un fauteuil
+a bed	un lit
+a sofa	un canapé
+a wardrobe	une armoire
+a shelf	une étagère
+a lamp	une lampe
+a mirror	un miroir
+a carpet	un tapis
+a chest of drawers	une commode
+a bookcase	une bibliothèque

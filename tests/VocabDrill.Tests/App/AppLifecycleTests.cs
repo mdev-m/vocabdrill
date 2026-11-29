@@ -13,6 +13,8 @@ public sealed class AppLifecycleTests : IDisposable
 
     private const string ExitSequence = "\u001b[0m\u001b[2J\u001b[H";
 
+    private const string QuitQuestion = "\nQuit vocabdrill? (y/n) ";
+
     private const string Voices =
         "Albert              en_US    # Hello! My name is Albert.\n" +
         "Thomas              fr_FR    # Bonjour, je m’appelle Thomas.\n";
@@ -25,30 +27,57 @@ public sealed class AppLifecycleTests : IDisposable
     public void Dispose() => _folder.Dispose();
 
     [Fact]
-    public void Run_EscAtMenuPrompt_EndsWithResetThenClearScreen()
+    public void Run_EscThenYesAtMenuPrompt_EndsWithAnswerThenResetThenClearScreen()
     {
         WriteConfig();
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
-        _terminal.Press(Keys.Escape);
+        _terminal.QuitMenu();
         var app = CreateApp();
 
         app.Run();
 
-        Assert.EndsWith(Prompt + "\u001b[0m\u001b[2J\u001b[H", _terminal.Output, StringComparison.Ordinal);
+        Assert.EndsWith(Prompt + QuitQuestion + "y\n\u001b[0m\u001b[2J\u001b[H", _terminal.Output, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Run_ConfigInvalidAndYesThenEscAtMenuPrompt_EndsWithPromptThenExitSequence()
+    public void Run_EscThenUpperYAtMenuPrompt_EndsWithAnswerThenExitSequence()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _terminal.Press(Keys.Escape, Keys.Char('Y'));
+        var app = CreateApp();
+
+        app.Run();
+
+        Assert.EndsWith(Prompt + QuitQuestion + "Y\n" + ExitSequence, _terminal.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_EscThenNoThenEscThenYes_WritesExitSequenceOnlyAtEnd()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _terminal.Press(Keys.Escape, Keys.Char('n')).QuitMenu();
+        var app = CreateApp();
+
+        app.Run();
+
+        Assert.Equal(1, Occurrences(_terminal.Output, "\u001b[0m"));
+        Assert.EndsWith(Prompt + QuitQuestion + "y\n" + ExitSequence, _terminal.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ConfigInvalidAndYesThenEscYesAtMenuPrompt_EndsWithAnswerThenExitSequence()
     {
         _folder.CreateFolder("configuration");
         _folder.CreateFile("not json", "configuration/config.json");
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
-        _terminal.Press(Keys.Char('y'), Keys.Escape);
+        _terminal.Press(Keys.Char('y')).QuitMenu();
         var app = CreateApp();
 
         app.Run();
 
-        Assert.EndsWith(Prompt + ExitSequence, _terminal.Output, StringComparison.Ordinal);
+        Assert.EndsWith(Prompt + QuitQuestion + "y\n" + ExitSequence, _terminal.Output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -78,7 +107,7 @@ public sealed class AppLifecycleTests : IDisposable
             .Do(() => _clock.Advance(TimeSpan.FromSeconds(4)))
             .Do(app.HandleSignal)
             .Do(() => _clock.Advance(TimeSpan.FromSeconds(9)))
-            .Press(Keys.Escape, Keys.Char('y'), Keys.Escape);
+            .Press(Keys.Escape, Keys.Char('y')).QuitMenu();
 
         app.RunMenu();
 
@@ -96,7 +125,7 @@ public sealed class AppLifecycleTests : IDisposable
             .Type("1").Press(Keys.Enter).Type("2").Press(Keys.Enter)
             .Type("chat").Press(Keys.Enter)
             .Do(app.HandleSignal)
-            .Press(Keys.Escape, Keys.Char('y'), Keys.Escape);
+            .Press(Keys.Escape, Keys.Char('y')).QuitMenu();
 
         app.RunMenu();
 
@@ -121,7 +150,7 @@ public sealed class AppLifecycleTests : IDisposable
                 _terminal.AfterWriting("\u001b[0m", () => statisticsAtReset = File.Exists(StatisticsPath) ? StoredStatistics() : []);
                 app.HandleSignal();
             })
-            .Press(Keys.Escape, Keys.Char('y'), Keys.Escape);
+            .Press(Keys.Escape, Keys.Char('y')).QuitMenu();
 
         app.RunMenu();
 
@@ -144,7 +173,7 @@ public sealed class AppLifecycleTests : IDisposable
                 app.HandleSignal();
                 outputAfterSignal = _terminal.Output;
             })
-            .Press(Keys.Escape, Keys.Char('y'), Keys.Escape);
+            .Press(Keys.Escape, Keys.Char('y')).QuitMenu();
 
         app.RunMenu();
 
@@ -164,11 +193,32 @@ public sealed class AppLifecycleTests : IDisposable
                 app.HandleSignal();
                 outputAfterSignal = _terminal.Output;
             })
-            .Press(Keys.Escape);
+            .QuitMenu();
 
         app.RunMenu();
 
         Assert.EndsWith(Prompt + ExitSequence, outputAfterSignal, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void HandleSignal_AtQuitQuestion_WritesExitSequenceAfterQuestion()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        var outputAfterSignal = string.Empty;
+        _terminal
+            .Press(Keys.Escape)
+            .Do(() =>
+            {
+                app.HandleSignal();
+                outputAfterSignal = _terminal.Output;
+            })
+            .Press(Keys.Char('y'));
+
+        app.RunMenu();
+
+        Assert.EndsWith(Prompt + QuitQuestion + ExitSequence, outputAfterSignal, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -177,7 +227,7 @@ public sealed class AppLifecycleTests : IDisposable
         WriteConfig();
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
-        _terminal.Do(app.HandleSignal).Press(Keys.Escape);
+        _terminal.Do(app.HandleSignal).QuitMenu();
 
         app.RunMenu();
 
@@ -196,7 +246,7 @@ public sealed class AppLifecycleTests : IDisposable
             .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
             .Press(Keys.Char('c'))
             .Do(() => thrown = SignalWithFailingWrites(app))
-            .Press(Keys.Escape, Keys.Char('y'), Keys.Escape);
+            .Press(Keys.Escape, Keys.Char('y')).QuitMenu();
 
         app.RunMenu();
 
@@ -216,7 +266,7 @@ public sealed class AppLifecycleTests : IDisposable
             .Press(Keys.Char('c'))
             .Do(() => SignalWithFailingWrites(app))
             .Do(() => _clock.Advance(TimeSpan.FromSeconds(9)))
-            .Press(Keys.Escape, Keys.Char('y'), Keys.Escape);
+            .Press(Keys.Escape, Keys.Char('y')).QuitMenu();
 
         app.RunMenu();
 
@@ -265,6 +315,9 @@ public sealed class AppLifecycleTests : IDisposable
             record.GetProperty("FileCompletions").GetInt32(),
             record.GetProperty("TotalPracticeSeconds").GetInt64()))];
     }
+
+    private static int Occurrences(string text, string value) =>
+        (text.Length - text.Replace(value, string.Empty, StringComparison.Ordinal).Length) / value.Length;
 
     private void AddFile(string relativePath, string id, params string[] exercises)
     {

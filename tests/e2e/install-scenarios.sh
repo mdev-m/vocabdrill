@@ -18,7 +18,7 @@ install_into() {
 
 menu_output() {
   local home="$1"
-  (sleep 1.5; printf '\033'; sleep 1) | script -q "$home/menu.raw" "$home/.local/bin/vocabdrill" > /dev/null || true
+  (sleep 1.5; printf '\033'; sleep 0.5; printf 'y'; sleep 1) | script -q "$home/menu.raw" "$home/.local/bin/vocabdrill" > /dev/null || true
   perl -pe 's/\e\[[0-9;]*[A-Za-z]//g; s/\r//g; s/[ \t]+$//' "$home/menu.raw"
 }
 

@@ -134,6 +134,12 @@ public sealed class MessagesTests
     }
 
     [Fact]
+    public void QuitApp_Always_ReturnsSpecText()
+    {
+        Assert.Equal("Quit vocabdrill? (y/n)", Messages.QuitApp);
+    }
+
+    [Fact]
     public void Congratulations_Always_ReturnsSpecText()
     {
         Assert.Equal("CONGRATULATIONS!!!", Messages.Congratulations);

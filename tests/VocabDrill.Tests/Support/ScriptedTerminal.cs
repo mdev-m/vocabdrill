@@ -35,6 +35,8 @@ internal sealed class ScriptedTerminal : ITerminal
 
     public ScriptedTerminal Type(string text) => Press(Keys.Text(text));
 
+    public ScriptedTerminal QuitMenu() => Press(Keys.Escape, Keys.Char('y'));
+
     public ScriptedTerminal Do(Action action)
     {
         _steps.Enqueue(new Step(default, action));

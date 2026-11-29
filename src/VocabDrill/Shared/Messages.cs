@@ -19,6 +19,8 @@ internal static class Messages
         "Fix configuration/config.json or restore the default to start vocabdrill. Press Enter to exit.";
     internal const string NarrowWindow = "Please widen the window to at least 80 columns.";
 
+    internal static string QuitApp => throw new NotImplementedException();
+
     internal const string FileEmpty = "The file is empty.";
     internal const string FileInvalidEncoding = "The file must be UTF-8 encoded.";
     internal const string FileAccessDenied = "Cannot read the file: permission denied.";

@@ -23,6 +23,10 @@ public sealed class AppMenuTests : IDisposable
 
     private const string ReturnToMenu = "Press any key to return to the menu.\n";
 
+    private const string QuitQuestion = "\nQuit vocabdrill? (y/n) ";
+
+    private const string QuitAnswered = QuitQuestion + "y\n";
+
     private const string FirstPageLine = "1–100 of 101. Press → for the next page.";
 
     private const string LastPageLine = "101–101 of 101. Press ← for the previous page.";
@@ -43,16 +47,149 @@ public sealed class AppMenuTests : IDisposable
     private string MenuOutput => _terminal.Output[_startLength..];
 
     [Fact]
-    public void RunMenu_EscAtFilePrompt_ReturnsWithoutReadingFurtherKeys()
+    public void RunMenu_EscAtFilePrompt_PrintsQuitQuestionOnNewLine()
     {
         WriteConfig();
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
-        _terminal.Press(Keys.Escape, Keys.Char('x'));
+        var outputAtQuestion = string.Empty;
+        _terminal.Press(Keys.Escape).Do(() => outputAtQuestion = MenuOutput).Press(Keys.Char('y'));
+
+        app.RunMenu();
+
+        Assert.EndsWith(Prompt + QuitQuestion, outputAtQuestion, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_EscThenYesAtFilePrompt_EchoesAnswerAndReturnsWithoutReadingFurtherKeys()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        _terminal.Press(Keys.Escape, Keys.Char('y'), Keys.Char('x'));
 
         app.RunMenu();
 
         Assert.Equal(1, _terminal.RemainingKeys);
+        Assert.EndsWith(Prompt + QuitQuestion + "y\n", MenuOutput, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_EscThenUpperYAtFilePrompt_EchoesAnswerAndReturnsWithoutReadingFurtherKeys()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        _terminal.Press(Keys.Escape, Keys.Char('Y'), Keys.Char('x'));
+
+        app.RunMenu();
+
+        Assert.Equal(1, _terminal.RemainingKeys);
+        Assert.EndsWith(Prompt + QuitQuestion + "Y\n", MenuOutput, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_OtherKeysAtQuitQuestion_AreIgnoredUntilYes()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        _terminal.Press(Keys.Escape, Keys.Char('x'), Keys.Enter, Keys.Escape, Keys.RightArrow, Keys.Char('y'), Keys.Char('x'));
+
+        app.RunMenu();
+
+        Assert.Equal(1, _terminal.RemainingKeys);
+        Assert.EndsWith(Prompt + QuitQuestion + "y\n", MenuOutput, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData('n')]
+    [InlineData('N')]
+    public void RunMenu_EscThenNoAtFilePrompt_ClearsScreenAndShowsMenuThenPrompt(char answer)
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        _terminal.Press(Keys.Escape, Keys.Char(answer)).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(
+            Prompt + QuitQuestion + answer + "\n"
+            + ClearScreen
+            + Welcome + "\n"
+            + "\n"
+            + "No.    File name" + Spaces(46) + "Words  Completions\n"
+            + new string('_', 80) + "\n"
+            + "1      animals" + Spaces(48) + "1      0\n"
+            + "\n"
+            + "Total practice time: 0 minutes\n"
+            + Prompt + QuitAnswered,
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_EscThenNoOnSecondPage_ShowsFirstPage()
+    {
+        WriteConfig();
+        AddPagedFiles();
+        var app = StartApp();
+        _terminal.Press(Keys.RightArrow, Keys.Escape, Keys.Char('n')).QuitMenu();
+
+        app.RunMenu();
+
+        var lastScreen = LastScreen();
+        Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
+        Assert.Contains("\n1      file001" + Spaces(48) + "1      0\n", lastScreen, StringComparison.Ordinal);
+        Assert.EndsWith(FirstPageLine + "\n\nTotal practice time: 0 minutes\n" + Prompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_ThemeInvalidAndVoiceUnavailableThenEscNo_RedrawShowsMessagesAgain()
+    {
+        WriteTheme("Ocean", "{}");
+        WriteConfig(theme: "Ocean", voice: "Amélie");
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        _terminal.Press(Keys.Escape, Keys.Char('n')).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.StartsWith(
+            "Theme file Ocean.json is invalid. Using Dark.\n"
+            + "Voice is unavailable: no voice found for Amélie.\n"
+            + Welcome + "\n",
+            LastScreen(),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_TypedTextThenEsc_PrintsQuitQuestionAfterText()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        _terminal.Type("foo").Press(Keys.Escape, Keys.Char('n')).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Contains(Prompt + "foo" + QuitQuestion + "n\n" + ClearScreen, MenuOutput, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_TypedTextThenEscNo_DiscardsTextAndNumberSelectsFile()
+    {
+        WriteConfig(repetitions: 5);
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        _terminal
+            .Type("foo").Press(Keys.Escape, Keys.Char('n'))
+            .Type("1").Press(Keys.Enter, Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Contains(Prompt + "1\nEnter repetitions per word (5): ", LastScreen(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -65,7 +202,7 @@ public sealed class AppMenuTests : IDisposable
             "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 2, \"TotalPracticeSeconds\": 3720}," +
             " {\"FileId\": \"0b1c2d3e\", \"FileCompletions\": 1, \"TotalPracticeSeconds\": 300}]");
         var app = StartApp();
-        _terminal.Press(Keys.Escape);
+        _terminal.QuitMenu();
 
         app.RunMenu();
 
@@ -79,7 +216,7 @@ public sealed class AppMenuTests : IDisposable
             + "2      verbs" + Spaces(50) + "1      1\n"
             + "\n"
             + "Total practice time: 1 hour, 7 minutes\n"
-            + Prompt,
+            + Prompt + QuitAnswered,
             MenuOutput);
     }
 
@@ -90,7 +227,7 @@ public sealed class AppMenuTests : IDisposable
         AddRawFile("animals.txt", "cat\tchat\n");
         _random.WithId("a1b2c3d4");
         var app = StartApp();
-        _terminal.Press(Keys.Escape);
+        _terminal.QuitMenu();
 
         app.RunMenu();
 
@@ -104,7 +241,7 @@ public sealed class AppMenuTests : IDisposable
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _terminal.Width = 79;
         var app = StartApp();
-        _terminal.Press(Keys.Escape);
+        _terminal.QuitMenu();
 
         app.RunMenu();
 
@@ -118,7 +255,7 @@ public sealed class AppMenuTests : IDisposable
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _terminal.Width = 80;
         var app = StartApp();
-        _terminal.Press(Keys.Escape);
+        _terminal.QuitMenu();
 
         app.RunMenu();
 
@@ -133,7 +270,7 @@ public sealed class AppMenuTests : IDisposable
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _terminal.Width = 79;
         var app = StartApp();
-        _terminal.Press(Keys.Escape);
+        _terminal.QuitMenu();
 
         app.RunMenu();
 
@@ -157,11 +294,11 @@ public sealed class AppMenuTests : IDisposable
         WriteConfig();
         AddSelectionExampleFiles();
         var app = StartApp();
-        _terminal.Type(input).Press(Keys.Enter, Keys.Escape);
+        _terminal.Type(input).Press(Keys.Enter).QuitMenu();
 
         app.RunMenu();
 
-        Assert.EndsWith(Prompt + input + "\nFile not found.\n" + Prompt, MenuOutput, StringComparison.Ordinal);
+        Assert.EndsWith(Prompt + input + "\nFile not found.\n" + Prompt + QuitAnswered, MenuOutput, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -170,7 +307,7 @@ public sealed class AppMenuTests : IDisposable
         WriteConfig();
         AddSelectionExampleFiles();
         var app = StartApp();
-        _terminal.Type("drinks").Press(Keys.Enter, Keys.Escape);
+        _terminal.Type("drinks").Press(Keys.Enter).QuitMenu();
 
         app.RunMenu();
 
@@ -183,12 +320,12 @@ public sealed class AppMenuTests : IDisposable
         WriteConfig();
         AddSelectionExampleFiles();
         var app = StartApp();
-        _terminal.Type("irregular").Press(Keys.Enter, Keys.Escape);
+        _terminal.Type("irregular").Press(Keys.Enter).QuitMenu();
 
         app.RunMenu();
 
         Assert.EndsWith(
-            Prompt + "irregular\nSeveral files are named \"irregular\": 3, 4. Enter the file number.\n" + Prompt,
+            Prompt + "irregular\nSeveral files are named \"irregular\": 3, 4. Enter the file number.\n" + Prompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -203,7 +340,7 @@ public sealed class AppMenuTests : IDisposable
         WriteConfig(repetitions: 7);
         AddSelectionExampleFiles();
         var app = StartApp();
-        _terminal.Type(input).Press(Keys.Enter, Keys.Escape, Keys.Escape);
+        _terminal.Type(input).Press(Keys.Enter, Keys.Escape).QuitMenu();
 
         app.RunMenu();
 
@@ -217,11 +354,11 @@ public sealed class AppMenuTests : IDisposable
         WriteConfig();
         AddRawFile("animals.txt", content);
         var app = StartApp();
-        _terminal.Type("1").Press(Keys.Enter, Keys.Escape);
+        _terminal.Type("1").Press(Keys.Enter).QuitMenu();
 
         app.RunMenu();
 
-        Assert.EndsWith(Prompt + "1\n" + message + "\n" + Prompt, MenuOutput, StringComparison.Ordinal);
+        Assert.EndsWith(Prompt + "1\n" + message + "\n" + Prompt + QuitAnswered, MenuOutput, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -232,12 +369,12 @@ public sealed class AppMenuTests : IDisposable
         _folder.CreateFolder("content");
         _folder.CreateUnreadableFile("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "content/animals.txt");
         var app = StartApp();
-        _terminal.Type("1").Press(Keys.Enter, Keys.Escape);
+        _terminal.Type("1").Press(Keys.Enter).QuitMenu();
 
         app.RunMenu();
 
         Assert.EndsWith(
-            Prompt + "1\nCannot read the file: permission denied.\n" + Prompt,
+            Prompt + "1\nCannot read the file: permission denied.\n" + Prompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -250,11 +387,11 @@ public sealed class AppMenuTests : IDisposable
         var app = StartApp();
         _terminal
             .Do(() => File.Delete(ContentPath("animals.txt")))
-            .Type("1").Press(Keys.Enter, Keys.Escape);
+            .Type("1").Press(Keys.Enter).QuitMenu();
 
         app.RunMenu();
 
-        Assert.EndsWith(Prompt + "1\nFile not found.\n" + Prompt, MenuOutput, StringComparison.Ordinal);
+        Assert.EndsWith(Prompt + "1\nFile not found.\n" + Prompt + QuitAnswered, MenuOutput, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -270,7 +407,7 @@ public sealed class AppMenuTests : IDisposable
         WriteConfig(repetitions: 5);
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
-        _terminal.Type("1").Press(Keys.Enter).Type(repetitions).Press(Keys.Enter, Keys.Escape, Keys.Escape);
+        _terminal.Type("1").Press(Keys.Enter).Type(repetitions).Press(Keys.Enter, Keys.Escape).QuitMenu();
 
         app.RunMenu();
 
@@ -288,11 +425,11 @@ public sealed class AppMenuTests : IDisposable
         WriteConfig(repetitions: 5);
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
-        _terminal.Type("1").Press(Keys.Enter, Keys.Escape, Keys.Escape);
+        _terminal.Type("1").Press(Keys.Enter, Keys.Escape).QuitMenu();
 
         app.RunMenu();
 
-        Assert.EndsWith(Prompt + "1\nEnter repetitions per word (5): \n" + Prompt, MenuOutput, StringComparison.Ordinal);
+        Assert.EndsWith(Prompt + "1\nEnter repetitions per word (5): \n" + Prompt + QuitAnswered, MenuOutput, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -301,7 +438,7 @@ public sealed class AppMenuTests : IDisposable
         WriteConfig();
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
-        _terminal.Type("1").Press(Keys.Enter, Keys.Escape, Keys.Escape);
+        _terminal.Type("1").Press(Keys.Enter, Keys.Escape).QuitMenu();
 
         app.RunMenu();
 
@@ -315,7 +452,7 @@ public sealed class AppMenuTests : IDisposable
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0);
         var app = StartApp();
-        _terminal.Type("1").Press(Keys.Enter, Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+        _terminal.Type("1").Press(Keys.Enter, Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 
@@ -332,7 +469,7 @@ public sealed class AppMenuTests : IDisposable
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0);
         var app = StartApp();
-        _terminal.Type("1").Press(Keys.Enter, Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+        _terminal.Type("1").Press(Keys.Enter, Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 
@@ -353,7 +490,7 @@ public sealed class AppMenuTests : IDisposable
         var app = StartApp();
         _terminal
             .Type("1").Press(Keys.Enter).Type(repetitions).Press(Keys.Enter)
-            .Type("chat").Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+            .Type("chat").Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 
@@ -371,7 +508,7 @@ public sealed class AppMenuTests : IDisposable
         _terminal
             .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
             .Do(() => _clock.Advance(TimeSpan.FromSeconds(125)))
-            .Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+            .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 
@@ -385,7 +522,7 @@ public sealed class AppMenuTests : IDisposable
             + "1      animals" + Spaces(48) + "1      1\n"
             + "\n"
             + "Total practice time: 2 minutes\n"
-            + Prompt,
+            + Prompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -397,7 +534,7 @@ public sealed class AppMenuTests : IDisposable
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
         _random.WithPicks(0);
         var app = StartApp();
-        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Escape, Keys.Char('y'), Keys.Escape);
+        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Escape, Keys.Char('y')).QuitMenu();
 
         app.RunMenu();
 
@@ -411,7 +548,7 @@ public sealed class AppMenuTests : IDisposable
             + "1      animals" + Spaces(48) + "2      0\n"
             + "\n"
             + "Total practice time: 0 minutes\n"
-            + Prompt,
+            + Prompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -426,7 +563,7 @@ public sealed class AppMenuTests : IDisposable
         _terminal
             .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
             .Do(() => _clock.Advance(TimeSpan.FromSeconds(7)))
-            .Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+            .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 
@@ -446,7 +583,7 @@ public sealed class AppMenuTests : IDisposable
         _terminal
             .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
             .Do(() => _clock.Advance(TimeSpan.FromSeconds(4)))
-            .Press(Keys.Escape, Keys.Char('y'), Keys.Escape);
+            .Press(Keys.Escape, Keys.Char('y')).QuitMenu();
 
         app.RunMenu();
 
@@ -465,7 +602,7 @@ public sealed class AppMenuTests : IDisposable
         _folder.MakeFolderReadOnly(ContentPath(string.Empty));
         _random.WithId("a1b2c3d4").WithPicks(0).WithId("a1b2c3d4");
         var app = StartApp();
-        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 
@@ -482,7 +619,7 @@ public sealed class AppMenuTests : IDisposable
         var app = StartApp();
         _terminal
             .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
-            .Type("pp").Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+            .Type("pp").Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 
@@ -500,7 +637,7 @@ public sealed class AppMenuTests : IDisposable
         var app = StartApp();
         _terminal
             .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
-            .Type("pp").Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+            .Type("pp").Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 
@@ -516,7 +653,7 @@ public sealed class AppMenuTests : IDisposable
         WriteConfig();
         AddPagedFiles();
         var app = StartApp();
-        _terminal.Press(Keys.RightArrow, Keys.Escape);
+        _terminal.Press(Keys.RightArrow).QuitMenu();
 
         app.RunMenu();
 
@@ -531,7 +668,7 @@ public sealed class AppMenuTests : IDisposable
             + LastPageLine + "\n"
             + "\n"
             + "Total practice time: 0 minutes\n"
-            + Prompt,
+            + Prompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -542,14 +679,14 @@ public sealed class AppMenuTests : IDisposable
         WriteConfig();
         AddPagedFiles();
         var app = StartApp();
-        _terminal.Press(Keys.RightArrow, Keys.LeftArrow, Keys.Escape);
+        _terminal.Press(Keys.RightArrow, Keys.LeftArrow).QuitMenu();
 
         app.RunMenu();
 
         var lastScreen = LastScreen();
         Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
         Assert.Contains("\n1      file001" + Spaces(48) + "1      0\n", lastScreen, StringComparison.Ordinal);
-        Assert.EndsWith(FirstPageLine + "\n\nTotal practice time: 0 minutes\n" + Prompt, lastScreen, StringComparison.Ordinal);
+        Assert.EndsWith(FirstPageLine + "\n\nTotal practice time: 0 minutes\n" + Prompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -558,13 +695,13 @@ public sealed class AppMenuTests : IDisposable
         WriteConfig();
         AddPagedFiles();
         var app = StartApp();
-        _terminal.Press(Keys.LeftArrow).Type("drinks").Press(Keys.Enter, Keys.Escape);
+        _terminal.Press(Keys.LeftArrow).Type("drinks").Press(Keys.Enter).QuitMenu();
 
         app.RunMenu();
 
         Assert.Equal(1, Occurrences(MenuOutput, Welcome));
         Assert.EndsWith(
-            FirstPageLine + "\n\nTotal practice time: 0 minutes\n" + Prompt + "drinks\nFile not found.\n" + Prompt,
+            FirstPageLine + "\n\nTotal practice time: 0 minutes\n" + Prompt + "drinks\nFile not found.\n" + Prompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -575,13 +712,13 @@ public sealed class AppMenuTests : IDisposable
         WriteConfig();
         AddPagedFiles();
         var app = StartApp();
-        _terminal.Press(Keys.RightArrow, Keys.RightArrow).Type("drinks").Press(Keys.Enter, Keys.Escape);
+        _terminal.Press(Keys.RightArrow, Keys.RightArrow).Type("drinks").Press(Keys.Enter).QuitMenu();
 
         app.RunMenu();
 
         Assert.Equal(2, Occurrences(MenuOutput, Welcome));
         Assert.EndsWith(
-            LastPageLine + "\n\nTotal practice time: 0 minutes\n" + Prompt + "drinks\nFile not found.\n" + Prompt,
+            LastPageLine + "\n\nTotal practice time: 0 minutes\n" + Prompt + "drinks\nFile not found.\n" + Prompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -595,13 +732,13 @@ public sealed class AppMenuTests : IDisposable
         var app = StartApp();
         _terminal
             .Press(Keys.RightArrow).Type("101").Press(Keys.Enter).Type("1").Press(Keys.Enter)
-            .Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+            .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 
         var lastScreen = LastScreen();
         Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
-        Assert.EndsWith(FirstPageLine + "\n\nTotal practice time: 0 minutes\n" + Prompt, lastScreen, StringComparison.Ordinal);
+        Assert.EndsWith(FirstPageLine + "\n\nTotal practice time: 0 minutes\n" + Prompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -611,7 +748,7 @@ public sealed class AppMenuTests : IDisposable
         AddPagedFiles();
         _terminal.Width = 79;
         var app = StartApp();
-        _terminal.Do(() => _terminal.Width = 80).Press(Keys.RightArrow, Keys.Escape);
+        _terminal.Do(() => _terminal.Width = 80).Press(Keys.RightArrow).QuitMenu();
 
         app.RunMenu();
 
@@ -626,7 +763,7 @@ public sealed class AppMenuTests : IDisposable
         AddPagedFiles();
         _terminal.Width = 80;
         var app = StartApp();
-        _terminal.Do(() => _terminal.Width = 79).Press(Keys.RightArrow, Keys.Escape);
+        _terminal.Do(() => _terminal.Width = 79).Press(Keys.RightArrow).QuitMenu();
 
         app.RunMenu();
 
@@ -641,7 +778,7 @@ public sealed class AppMenuTests : IDisposable
         WriteConfig(theme: "Ocean", voice: "Amélie");
         AddPagedFiles();
         var app = StartApp();
-        _terminal.Press(Keys.RightArrow, Keys.Escape);
+        _terminal.Press(Keys.RightArrow).QuitMenu();
 
         app.RunMenu();
 
@@ -661,7 +798,7 @@ public sealed class AppMenuTests : IDisposable
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0);
         var app = StartApp();
-        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 
@@ -683,7 +820,7 @@ public sealed class AppMenuTests : IDisposable
         _terminal
             .Type("1").Press(Keys.Enter).Type("1")
             .Do(() => AddFile("animals.txt", "0b1c2d3e", "cat\tchat"))
-            .Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+            .Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 
@@ -701,7 +838,7 @@ public sealed class AppMenuTests : IDisposable
         _terminal
             .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
             .Do(() => AddFile("birds.txt", "0b1c2d3e", "owl\thibou"))
-            .Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+            .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 
@@ -714,7 +851,7 @@ public sealed class AppMenuTests : IDisposable
         WriteConfig(repetitions: 5);
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
-        _terminal.Type("1").Press(Keys.Enter).Type("abc").Press(Keys.Enter, Keys.Escape, Keys.Escape);
+        _terminal.Type("1").Press(Keys.Enter).Type("abc").Press(Keys.Enter, Keys.Escape).QuitMenu();
 
         app.RunMenu();
 
@@ -722,7 +859,7 @@ public sealed class AppMenuTests : IDisposable
             "Enter repetitions per word (5): abc\n"
             + "Invalid input. Enter a number from 1 to 99.\n"
             + "Enter repetitions per word (5): \n"
-            + Prompt,
+            + Prompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -733,11 +870,11 @@ public sealed class AppMenuTests : IDisposable
         WriteConfig();
         _folder.CreateFolder("content");
         var app = StartApp();
-        _terminal.Type("1").Press(Keys.Enter, Keys.Escape);
+        _terminal.Type("1").Press(Keys.Enter).QuitMenu();
 
         app.RunMenu();
 
-        Assert.EndsWith(Prompt + "1\nFile not found.\n" + Prompt, MenuOutput, StringComparison.Ordinal);
+        Assert.EndsWith(Prompt + "1\nFile not found.\n" + Prompt + QuitAnswered, MenuOutput, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -751,7 +888,7 @@ public sealed class AppMenuTests : IDisposable
             .Type("1").Press(Keys.Enter).Type("2").Press(Keys.Enter)
             .Type("chat").Press(Keys.Enter)
             .Do(() => app.Interrupt())
-            .Press(Keys.Escape, Keys.Char('y'), Keys.Escape);
+            .Press(Keys.Escape, Keys.Char('y')).QuitMenu();
 
         app.RunMenu();
 
@@ -773,7 +910,7 @@ public sealed class AppMenuTests : IDisposable
             .Press(Keys.Char('c'))
             .Do(() => app.Interrupt())
             .Do(() => _clock.Advance(TimeSpan.FromSeconds(9)))
-            .Press(Keys.Escape, Keys.Char('y'), Keys.Escape);
+            .Press(Keys.Escape, Keys.Char('y')).QuitMenu();
 
         app.RunMenu();
 
@@ -788,7 +925,7 @@ public sealed class AppMenuTests : IDisposable
         WriteConfig();
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
-        _terminal.Do(() => app.Interrupt()).Press(Keys.Escape);
+        _terminal.Do(() => app.Interrupt()).QuitMenu();
 
         app.RunMenu();
 
@@ -806,7 +943,7 @@ public sealed class AppMenuTests : IDisposable
             .Type("1").Press(Keys.Enter)
             .Press(Keys.LeftArrow, Keys.RightArrow)
             .Type("1").Press(Keys.Enter)
-            .Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+            .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 
@@ -826,7 +963,7 @@ public sealed class AppMenuTests : IDisposable
         _terminal
             .Type("1").Press(Keys.Enter).Type("1")
             .Do(() => AddRawFile("animals.txt", "cat\tchat\n"))
-            .Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+            .Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 

@@ -66,11 +66,31 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
         }
     }
 
-    internal void Run() => throw new NotImplementedException();
+    internal void Run()
+    {
+        if (Start())
+        {
+            RunMenu();
+        }
 
-    internal void HandleSignal() => throw new NotImplementedException();
+        WriteExitSequence();
+    }
+
+    internal void HandleSignal()
+    {
+        Interrupt();
+        try
+        {
+            WriteExitSequence();
+        }
+        catch (IOException)
+        {
+        }
+    }
 
     internal void Interrupt() => Volatile.Read(ref _practice)?.Interrupt();
+
+    private void WriteExitSequence() => _terminal.Write(ThemeModule.Reset + ThemeModule.ClearScreen);
 
     private bool SwitchPage(int page)
     {

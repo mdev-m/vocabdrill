@@ -34,7 +34,7 @@ Progress is not stored by file name. The first time a file appears in the menu, 
 - a copy of a file starts its own progress, because vocabdrill gives the copy a new ID;
 - deleting the ID line is a way to start a file from zero.
 
-Progress is saved when a practice ends, by finishing, by Esc, by Control-C, or by closing the window. It is written in a way that a crash or power loss can't leave the file half-written.
+Progress is saved when a practice ends, by finishing, by Esc, by Control-C, or by closing the window. If vocabdrill is stopped abruptly, the progress file is never left half-written.
 
 ## Everything in one folder
 

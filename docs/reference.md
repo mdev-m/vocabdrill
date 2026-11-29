@@ -13,7 +13,7 @@
 
 ## Folder layout
 
-vocabdrill keeps everything in the folder that contains the `vocabdrill` executable, the app folder.
+vocabdrill keeps everything in the folder that contains the `vocabdrill` executable, the app folder. It is laid out as follows, where `CATEGORY` is any folder name you choose:
 
 ```
 vocabdrill              the executable
@@ -35,7 +35,7 @@ When `content/` is missing, vocabdrill creates it. A missing built-in theme file
 | Property | Rule |
 |---|---|
 | Location | Any `.txt` file in `content/` or its subfolders (the extension is case-insensitive), except in `content/Archive/` |
-| Name in the menu | The file name without `.txt`; names longer than 52 characters are cut with `…` |
+| Name in the menu | The file name without `.txt`; names longer than 53 characters are cut to 52 characters plus `…` |
 | Encoding | UTF-8, with or without a BOM |
 | Line endings | LF or CRLF |
 | Exercise line | `original<Tab>translation` |
@@ -80,7 +80,7 @@ Sorting ignores case. Numbers continue across categories. Hidden files and folde
 | Words | Number of exercise lines; 0 when the file cannot be read |
 | Completions | How many times the file was completed |
 
-A row is shown in the Success color when its completions reach `FileCompletionsForSuccess`. The last line shows the total practice time of all files, including archived and deleted ones.
+A row is shown in the Success color when its completions reach `FileCompletionsForSuccess`. Below the list, a line shows the total practice time of all files, including archived and deleted ones.
 
 A page holds up to 100 files. With more files, a line under the list shows the page and which arrow keys switch pages.
 
@@ -179,7 +179,7 @@ A theme file `configuration/themes/NAME.json` has four required colors, each a s
 | `Success` | `Great!`, `CONGRATULATIONS!!!`, and menu rows of mastered lists |
 | `Error` | `Wrong. The correct answer is: …` |
 
-Built-in theme files are recreated when they are missing or invalid. To use your own colors, create a custom theme rather than editing a built-in one.
+Built-in theme files are recreated when they are missing or invalid.
 
 vocabdrill uses 24-bit color when the `COLORTERM` environment variable is `truecolor` or `24bit`, as in iTerm2. Otherwise it uses the nearest of the 256 standard terminal colors, as in Terminal.app.
 
@@ -204,11 +204,13 @@ Progress is stored in `.vocabdrill/statistics.json` and updated when a practice 
 
 A practice adds a completion when it finishes, or when you end it with Esc after every word was shown. The time is saved in both cases, and also when you press Control-C or close the window.
 
-If the file is damaged, vocabdrill renames it to `statistics.corrupted-DATE.json` and starts with empty progress.
+If the file is damaged, vocabdrill renames it to `statistics.corrupted-DATE.json`, where `DATE` is the local date and time as `yyyy-MM-dd-HHmmss`, and starts with empty progress.
 
 See [How practice works](how-it-works.md) for details.
 
 ## Messages
+
+In the messages, `NAME`, `NUMBERS`, and `N` stand for the name, the file numbers, and the line number that vocabdrill fills in.
 
 | Message | Meaning |
 |---|---|

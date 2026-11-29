@@ -98,4 +98,7 @@ jobs:
         run: dotnet publish src/VocabDrill --configuration Release --runtime osx-arm64 --output publish
 
       - name: Smoke test
-        run: ./publish/vocabdrill
+        timeout-minutes: 2
+        run: |
+          printf 'n\r' | script -q smoke.txt ./publish/vocabdrill
+          grep -q "Fix configuration/config.json or restore the default" smoke.txt

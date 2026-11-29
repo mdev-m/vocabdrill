@@ -13,6 +13,8 @@ public sealed class AppStartupTests : IDisposable
     private const string ConfigExit =
         "Fix configuration/config.json or restore the default to start vocabdrill. Press Enter to exit.";
 
+    private const string Welcome = "WELCOME TO VOCABDRILL!\n";
+
     private const string Clear = "\u001b[2J\u001b[H";
 
     private const string DarkTrueColor = "\u001b[48;2;30;30;30m\u001b[38;2;255;255;255m";
@@ -108,17 +110,6 @@ public sealed class AppStartupTests : IDisposable
         var call = Assert.Single(processes.RunCalls);
         Assert.Equal("/usr/bin/say", call.FileName);
         Assert.Equal(["-v", "?"], call.Arguments);
-    }
-
-    [Fact]
-    public void Start_NoProblems_HasNoStartupMessages()
-    {
-        WriteConfig("Nord", "fr_FR", "Thomas");
-        var app = CreateApp(new ScriptedTerminal());
-
-        app.Start();
-
-        Assert.Empty(app.StartupMessages);
     }
 
     [Theory]
@@ -363,15 +354,16 @@ public sealed class AppStartupTests : IDisposable
     }
 
     [Fact]
-    public void Start_CustomThemeInvalid_ReportsThemeInvalid()
+    public void RunMenu_CustomThemeInvalid_ShowsThemeInvalidAboveWelcome()
     {
         WriteTheme("Ocean", "{}");
         WriteConfig("Ocean", "fr_FR", "Thomas");
-        var app = CreateApp(new ScriptedTerminal());
+        var terminal = new ScriptedTerminal();
+        var app = CreateApp(terminal);
 
-        app.Start();
+        var output = MenuOutputAfterStart(app, terminal);
 
-        Assert.Equal(["Theme file Ocean.json is invalid. Using Dark."], app.StartupMessages);
+        Assert.StartsWith("Theme file Ocean.json is invalid. Using Dark.\n" + Welcome, output, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -403,17 +395,6 @@ public sealed class AppStartupTests : IDisposable
     }
 
     [Fact]
-    public void Start_WindowNarrowerThan80_AddsNoStartupMessage()
-    {
-        WriteConfig("Nord", "fr_FR", "Thomas");
-        var app = CreateApp(new ScriptedTerminal { Width = 79 });
-
-        app.Start();
-
-        Assert.Empty(app.StartupMessages);
-    }
-
-    [Fact]
     public void Start_VoiceNotListed_ExposesUnavailableVoice()
     {
         WriteConfig("Nord", "fr_FR", "Thomas");
@@ -425,50 +406,39 @@ public sealed class AppStartupTests : IDisposable
     }
 
     [Fact]
-    public void Start_VoiceNotListed_ReportsVoiceUnavailableForVoice()
+    public void RunMenu_VoiceNotListed_ShowsVoiceUnavailableForVoiceAboveWelcome()
     {
         WriteConfig("Nord", "fr_FR", "Thomas");
-        var app = CreateApp(new ScriptedTerminal(), FakeProcessRunner.Succeeding(EnglishVoices));
+        var terminal = new ScriptedTerminal();
+        var app = CreateApp(terminal, FakeProcessRunner.Succeeding(EnglishVoices));
 
-        app.Start();
+        var output = MenuOutputAfterStart(app, terminal);
 
-        Assert.Equal(["Voice is unavailable: no voice found for Thomas."], app.StartupMessages);
+        Assert.StartsWith("Voice is unavailable: no voice found for Thomas.\n" + Welcome, output, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Start_EmptyVoiceAndNoVoiceForLanguage_ReportsVoiceUnavailableForTargetLanguage()
+    public void RunMenu_EmptyVoiceAndNoVoiceForLanguage_ShowsVoiceUnavailableForTargetLanguageAboveWelcome()
     {
         WriteConfig("Nord", "fr_FR", "");
-        var app = CreateApp(new ScriptedTerminal(), FakeProcessRunner.Succeeding(EnglishVoices));
+        var terminal = new ScriptedTerminal();
+        var app = CreateApp(terminal, FakeProcessRunner.Succeeding(EnglishVoices));
 
-        app.Start();
+        var output = MenuOutputAfterStart(app, terminal);
 
-        Assert.Equal(["Voice is unavailable: no voice found for fr_FR."], app.StartupMessages);
+        Assert.StartsWith("Voice is unavailable: no voice found for fr_FR.\n" + Welcome, output, StringComparison.Ordinal);
     }
 
     [Fact]
-    public void Start_SayFails_ReportsVoiceUnavailable()
+    public void RunMenu_SayFails_ShowsVoiceUnavailableAboveWelcome()
     {
         WriteConfig("Nord", "fr_FR", "Thomas");
-        var app = CreateApp(new ScriptedTerminal(), FakeProcessRunner.Failing(Voices));
+        var terminal = new ScriptedTerminal();
+        var app = CreateApp(terminal, FakeProcessRunner.Failing(Voices));
 
-        app.Start();
+        var output = MenuOutputAfterStart(app, terminal);
 
-        Assert.Equal(["Voice is unavailable: no voice found for Thomas."], app.StartupMessages);
-    }
-
-    [Fact]
-    public void Start_ThemeAndVoiceProblems_ReportsThemeBeforeVoice()
-    {
-        WriteTheme("Ocean", "{}");
-        WriteConfig("Ocean", "fr_FR", "Thomas");
-        var app = CreateApp(new ScriptedTerminal(), FakeProcessRunner.Succeeding(EnglishVoices));
-
-        app.Start();
-
-        Assert.Equal(
-            ["Theme file Ocean.json is invalid. Using Dark.", "Voice is unavailable: no voice found for Thomas."],
-            app.StartupMessages);
+        Assert.StartsWith("Voice is unavailable: no voice found for Thomas.\n" + Welcome, output, StringComparison.Ordinal);
     }
 
     public static TheoryData<string?> InvalidConfigs() =>
@@ -482,6 +452,15 @@ public sealed class AppStartupTests : IDisposable
             new FixedTimeProvider(new DateTimeOffset(2026, 11, 28, 9, 0, 0, TimeSpan.Zero), TimeZoneInfo.Utc),
             new ScriptedRandom(1),
             colorTerm);
+
+    private static string MenuOutputAfterStart(App app, ScriptedTerminal terminal)
+    {
+        Assert.True(app.Start());
+        var startLength = terminal.Output.Length;
+        terminal.Press(Keys.Escape);
+        app.RunMenu();
+        return terminal.Output[startLength..];
+    }
 
     private void WriteConfig(string theme, string targetLanguage, string voice) =>
         WriteRawConfig(

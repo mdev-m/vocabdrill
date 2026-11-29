@@ -795,6 +795,44 @@ public sealed class AppMenuTests : IDisposable
         Assert.False(File.Exists(StatisticsPath));
     }
 
+    [Fact]
+    public void RunMenu_ArrowsAtEmptyRepetitionsPrompt_AreIgnoredAndPracticeStarts()
+    {
+        WriteConfig(repetitions: 5);
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter)
+            .Press(Keys.LeftArrow, Keys.RightArrow)
+            .Type("1").Press(Keys.Enter)
+            .Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+
+        app.RunMenu();
+
+        Assert.Contains(
+            "Enter repetitions per word (5): 1\n" + ClearScreen + "cat\nEnter the translation: chat\n",
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_IdRemovedAfterMenuScanAndPracticeFinished_WritesNoStatistics()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _random.WithPicks(0).WithId("a1b2c3d4");
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("1")
+            .Do(() => AddRawFile("animals.txt", "cat\tchat\n"))
+            .Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+
+        app.RunMenu();
+
+        Assert.Empty(DataFolderEntries());
+    }
+
     public static TheoryData<byte[], string> UnusableFiles() =>
         new()
         {
@@ -847,6 +885,12 @@ public sealed class AppMenuTests : IDisposable
     }
 
     private string StatisticsPath => Path.Combine(_folder.Path, ".vocabdrill", "statistics.json");
+
+    private IEnumerable<string> DataFolderEntries()
+    {
+        var dataFolder = Path.Combine(_folder.Path, ".vocabdrill");
+        return Directory.Exists(dataFolder) ? Directory.EnumerateFileSystemEntries(dataFolder) : [];
+    }
 
     private List<(string FileId, int FileCompletions, long TotalPracticeSeconds)> StoredStatistics()
     {

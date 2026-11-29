@@ -11,7 +11,7 @@ public sealed class AppLifecycleTests : IDisposable
     private const string ConfigExit =
         "Fix configuration/config.json or restore the default to start vocabdrill. Press Enter to exit.";
 
-    private const string ExitSequence = "\u001b[0m" + ThemeModule.ClearScreen;
+    private const string ExitSequence = "\u001b[0m\u001b[2J\u001b[H";
 
     private const string Voices =
         "Albert              en_US    # Hello! My name is Albert.\n" +
@@ -35,6 +35,20 @@ public sealed class AppLifecycleTests : IDisposable
         app.Run();
 
         Assert.EndsWith(Prompt + "\u001b[0m\u001b[2J\u001b[H", _terminal.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ConfigInvalidAndYesThenEscAtMenuPrompt_EndsWithPromptThenExitSequence()
+    {
+        _folder.CreateFolder("configuration");
+        _folder.CreateFile("not json", "configuration/config.json");
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _terminal.Press(Keys.Char('y'), Keys.Escape);
+        var app = CreateApp();
+
+        app.Run();
+
+        Assert.EndsWith(Prompt + ExitSequence, _terminal.Output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -88,6 +102,30 @@ public sealed class AppLifecycleTests : IDisposable
 
         var record = Assert.Single(StoredStatistics());
         Assert.Equal(1, record.FileCompletions);
+    }
+
+    [Fact]
+    public void HandleSignal_DuringPractice_SavesStatisticsBeforeWritingReset()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
+        _random.WithPicks(0);
+        var app = StartApp();
+        List<(string FileId, int FileCompletions, long TotalPracticeSeconds)>? statisticsAtReset = null;
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(6)))
+            .Press(Keys.Char('c'))
+            .Do(() =>
+            {
+                _terminal.AfterWriting("\u001b[0m", () => statisticsAtReset = File.Exists(StatisticsPath) ? StoredStatistics() : []);
+                app.HandleSignal();
+            })
+            .Press(Keys.Escape, Keys.Char('y'), Keys.Escape);
+
+        app.RunMenu();
+
+        Assert.Equal([("7f3a9c2e", 0, 6L)], statisticsAtReset);
     }
 
     [Fact]

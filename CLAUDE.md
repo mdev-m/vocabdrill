@@ -18,12 +18,14 @@ dotnet test --filter "FullyQualifiedName~<Class>"     # one test class
 dotnet watch test --project tests/VocabDrill.Tests    # TDD loop
 dotnet tool restore && (cd tests/VocabDrill.Tests && dotnet stryker)   # mutation testing, report in StrykerOutput/
 dotnet publish src/VocabDrill -c Release -r osx-arm64 -o publish
+tests/e2e/pty-scenarios.sh publish/vocabdrill        # end-to-end scenarios in a pseudo-terminal (macOS, after publish)
 ```
 
 ## Layout
 
 - `src/VocabDrill` — the application (assembly `vocabdrill`, namespace `VocabDrill`). `InternalsVisibleTo` the test project.
 - `tests/VocabDrill.Tests` — xUnit tests, `<Module>Tests.cs`; shared helpers in `Support/`.
+- `tests/e2e` — scenarios that drive the published binary in a pseudo-terminal (`script`); run in the CI job `Publish osx-arm64`.
 - `Directory.Build.props` — nullable, warnings as errors, analyzers `latest-recommended`, code style enforced in build.
 - `.claude/` — TDD agents, skill, and hook (see below).
 

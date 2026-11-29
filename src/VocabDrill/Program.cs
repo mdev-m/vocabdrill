@@ -1,1 +1,49 @@
-﻿Console.WriteLine("WELCOME TO VOCABDRILL!");
+using System.Runtime.InteropServices;
+using System.Text;
+
+namespace VocabDrill;
+
+internal static class Program
+{
+    private static int Main()
+    {
+        Console.InputEncoding = new UTF8Encoding(false);
+        Console.OutputEncoding = new UTF8Encoding(false);
+
+        var app = new App(
+            AppContext.BaseDirectory,
+            new ConsoleTerminal(),
+            new ProcessRunner(),
+            TimeProvider.System,
+            Random.Shared,
+            Environment.GetEnvironmentVariable("COLORTERM"));
+
+        void OnSignal(PosixSignalContext context)
+        {
+            app.HandleSignal();
+            context.Cancel = false;
+        }
+
+        using var sigint = PosixSignalRegistration.Create(PosixSignal.SIGINT, OnSignal);
+        using var sigterm = PosixSignalRegistration.Create(PosixSignal.SIGTERM, OnSignal);
+        using var sighup = PosixSignalRegistration.Create(PosixSignal.SIGHUP, OnSignal);
+
+        app.Run();
+        return 0;
+    }
+}
+
+internal sealed class ConsoleTerminal : ITerminal
+{
+    public int Width => Console.WindowWidth;
+
+    public int Height => Console.WindowHeight;
+
+    public ConsoleKeyInfo ReadKey() => Console.ReadKey(intercept: true);
+
+    public void Write(string text)
+    {
+        Console.Out.Write(text);
+        Console.Out.Flush();
+    }
+}

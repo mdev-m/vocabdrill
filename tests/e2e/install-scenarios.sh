@@ -16,9 +16,22 @@ install_into() {
   HOME="$home" PATH="/usr/bin:/bin:/usr/sbin:/sbin" VOCABDRILL_DOWNLOAD_URL="$url" bash "$installer"
 }
 
+wait_for_text() {
+  local file="$1" text="$2" tries=200
+  until [[ -f "$file" ]] && grep -q "$text" "$file"; do
+    (( tries-- > 0 )) || return 1
+    sleep 0.1
+  done
+}
+
 menu_output() {
-  local home="$1"
-  (sleep 1.5; printf '\033'; sleep 0.5; printf 'y'; sleep 1) | script -q "$home/menu.raw" "$home/.local/bin/vocabdrill" > /dev/null || true
+  local home="$1" command="$1/.local/bin/vocabdrill"
+  ( sleep 30; pkill -KILL -f "^$command" ) > /dev/null 2>&1 &
+  local watchdog=$!
+  ( wait_for_text "$home/menu.raw" "Enter a file name or number:" || true
+    printf '\033'; sleep 0.5; printf 'y'; sleep 1
+  ) | script -q -F "$home/menu.raw" "$command" > /dev/null || true
+  { kill "$watchdog" && wait "$watchdog"; } 2>/dev/null || true
   perl -pe 's/\e\[[0-9;]*[A-Za-z]//g; s/\r//g; s/[ \t]+$//' "$home/menu.raw"
 }
 

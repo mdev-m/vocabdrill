@@ -319,18 +319,21 @@ The screen is cleared. The timer starts when the first exercise appears.
 
 5. When the collection is empty, finish (§10.4). Otherwise go to step 1.
 
-The user's input appears on the prompt line; the result goes on the next line:
+The user's input appears on the prompt line; the result goes on the next line, followed by an empty line that separates it from the next exercise:
 
 ```
 Hello
 Enter the translation: bonjour
 Great!
+
 Dog
 Enter the translation: shien
 Wrong. The correct answer is: chien
+
 Cat
 Enter the translation:
 The correct answer is: chat
+
 ```
 
 Every shown exercise counts as practiced, including exercises answered with empty input. Input that is empty after the trimming of §5.6 counts as empty.

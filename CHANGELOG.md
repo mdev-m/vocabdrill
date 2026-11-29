@@ -21,6 +21,7 @@ First release.
 - Eight built-in color themes and custom themes, in 24-bit or 256 colors.
 - Settings in `configuration/config.json`, with an offer to restore the defaults when the file is invalid.
 - Saving of the current practice on Esc, Control-C, and closing the terminal window.
+- Confirmation questions before ending a practice (`End this session? (y/n)`) and before quitting from the menu (`Quit vocabdrill? (y/n)`).
 - Install script for macOS on Apple silicon, with 15 English–French demo word lists.
 
 [Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.0.0...HEAD

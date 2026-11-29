@@ -128,7 +128,7 @@ vocabdrill
 |---|---|
 | Enter on empty input | Shows the correct answer |
 | `p` `p` on empty input | Reads the translation aloud |
-| Esc | Ends the practice (asks first); at the menu, quits |
+| Esc | Asks whether to end the practice; at the menu, asks whether to quit |
 | ← / → | Switches menu pages when there are more than 100 files |
 
 To add your own words, create a `.txt` file in `~/vocabdrill/content` with one pair per line, separated by a Tab:

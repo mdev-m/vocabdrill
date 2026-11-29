@@ -119,7 +119,7 @@ Accents count: `e`, `é`, `è`, and `ê` are different letters, as are `c` and `
 |---|---|---|
 | Menu | Enter | Selects the typed file name or number |
 | Menu | ← / → | Previous or next page, when the input is empty |
-| Menu | Esc | Quits vocabdrill |
+| Menu | Esc | Asks `Quit vocabdrill? (y/n)`: `y` quits, `n` shows the menu again from its first page |
 | Repetitions | Enter | Accepts the typed or suggested number |
 | Repetitions | Esc | Returns to the file prompt |
 | Practice | Enter | Checks the answer; on empty input, shows the correct answer |
@@ -127,7 +127,7 @@ Accents count: `e`, `é`, `è`, and `ê` are different letters, as are `c` and `
 | Practice | Esc | Asks `End this session? (y/n)`: `y` saves and returns to the menu, `n` continues with the same word |
 | End of practice | any key | Returns to the menu |
 | Anywhere | Backspace | Deletes the last character |
-| Anywhere | Control-C, or closing the window | Saves the current practice and quits |
+| Anywhere | Control-C, or closing the window | Saves the current practice and quits without asking |
 
 Other keys, such as Tab, ↑, and ↓, are ignored.
 

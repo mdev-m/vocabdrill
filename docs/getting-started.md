@@ -80,7 +80,7 @@ vocabdrill saves the time you practiced and returns to the menu. The practice co
 
 ## Add your own word list
 
-1. Press Esc at the menu to quit vocabdrill.
+1. Press Esc at the menu. vocabdrill asks `Quit vocabdrill? (y/n)`; press `y`.
 2. Create a file `colors.txt` in `~/vocabdrill/content`, and write each pair on its own line, with a Tab between the English word and the French translation:
 
    ```

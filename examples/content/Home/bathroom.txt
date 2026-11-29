@@ -1,0 +1,11 @@
+a bath	une baignoire
+a shower	une douche
+a sink	un lavabo
+a tap	un robinet
+a towel	une serviette
+a toothbrush	une brosse à dents
+a comb	un peigne
+a hairbrush	une brosse à cheveux
+a sponge	une éponge
+a hairdryer	un sèche-cheveux
+a razor	un rasoir

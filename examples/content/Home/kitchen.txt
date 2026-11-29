@@ -1,0 +1,13 @@
+a fridge	un frigo
+an oven	un four
+a plate	une assiette
+a glass	un verre
+a cup	une tasse
+a fork	une fourchette
+a knife	un couteau
+a spoon	une cuillère
+a bowl	un bol
+a frying pan	une poêle
+a bottle	une bouteille
+a saucepan	une casserole
+a kettle	une bouilloire

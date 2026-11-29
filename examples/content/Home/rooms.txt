@@ -1,0 +1,13 @@
+a house	une maison
+a flat	un appartement
+a bedroom	une chambre
+a kitchen	une cuisine
+a bathroom	une salle de bains
+a living room	un salon
+a garden	un jardin
+a door	une porte
+a window	une fenêtre
+a wall	un mur
+a staircase	un escalier
+a roof	un toit
+a garage	un garage

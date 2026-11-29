@@ -281,7 +281,10 @@ The selected file is read (§5.3). On success:
 - Any other input prints `Invalid input. Enter a number from 1 to 99.` and prompts again.
 - Esc returns to `Enter a file name or number:`.
 
-Esc at `Enter a file name or number:` exits the application.
+Esc at `Enter a file name or number:` discards the typed text and prints `Quit vocabdrill? (y/n)` on a new line:
+- `y` — exit the application.
+- `n` — clear the screen and show the menu at its first page, as at startup.
+- Keys other than `y` and `n` (case-insensitive) are ignored.
 
 A message after the input (file not found, several files, a reading error, invalid repetitions) is printed on its own line, and the prompt is printed again below it without redrawing the menu; Esc at the repetitions prompt prints `Enter a file name or number:` again in the same way. ← on the first page and → on the last page are ignored. After a practice the menu shows its first page.
 
@@ -464,6 +467,7 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | Wrong | `Wrong. The correct answer is: {translation}` |
 | Skipped | `The correct answer is: {translation}` |
 | ExitSession | `End this session? (y/n)` |
+| QuitApp | `Quit vocabdrill? (y/n)` |
 | Congratulations | `CONGRATULATIONS!!!` |
 | PracticeTime | `Practice time: {time}` |
 | ReturnToMenu | `Press any key to return to the menu.` |

@@ -28,9 +28,9 @@ public sealed class PracticeModuleTests
 
         Assert.Equal(
             Clear
-            + "Hello\nEnter the translation: bonjour\n<S>Great!<T>\n"
-            + "Dog\nEnter the translation: shien\n<E>Wrong. The correct answer is: chien<T>\n"
-            + "Cat\nEnter the translation: \nThe correct answer is: chat\n"
+            + "Hello\nEnter the translation: bonjour\n<S>Great!<T>\n\n"
+            + "Dog\nEnter the translation: shien\n<E>Wrong. The correct answer is: chien<T>\n\n"
+            + "Cat\nEnter the translation: \nThe correct answer is: chat\n\n"
             + "Hello\nEnter the translation: ",
             screen());
     }
@@ -45,7 +45,7 @@ public sealed class PracticeModuleTests
 
         module.Run();
 
-        Assert.Equal(Clear + "Cat\nEnter the translation:   \nThe correct answer is: chat\nCat\nEnter the translation: ", screen());
+        Assert.Equal(Clear + "Cat\nEnter the translation:   \nThe correct answer is: chat\n\nCat\nEnter the translation: ", screen());
     }
 
     [Fact]
@@ -61,7 +61,7 @@ public sealed class PracticeModuleTests
         module.Run();
 
         Assert.Equal(
-            Clear + "Cat\nEnter the translation: chat\n<S>Great!<T>\nDog\nEnter the translation: ",
+            Clear + "Cat\nEnter the translation: chat\n<S>Great!<T>\n\nDog\nEnter the translation: ",
             screen());
     }
 
@@ -79,8 +79,8 @@ public sealed class PracticeModuleTests
 
         Assert.StartsWith(
             Clear
-            + "Cat\nEnter the translation: chat\n<S>Great!<T>\n"
-            + "Cat\nEnter the translation: chat\n<S>Great!<T>\n"
+            + "Cat\nEnter the translation: chat\n<S>Great!<T>\n\n"
+            + "Cat\nEnter the translation: chat\n<S>Great!<T>\n\n"
             + "<S>CONGRATULATIONS!!!<T>\n",
             screen(),
             StringComparison.Ordinal);
@@ -100,11 +100,27 @@ public sealed class PracticeModuleTests
 
         Assert.Equal(
             Clear
-            + "Cat\nEnter the translation: chat\n<S>Great!<T>\n"
+            + "Cat\nEnter the translation: chat\n<S>Great!<T>\n\n"
             + "<S>CONGRATULATIONS!!!<T>\n"
             + "Practice time: 1 minute, 5 seconds\n"
             + "Press any key to return to the menu.\n",
             screen());
+    }
+
+    [Theory]
+    [InlineData("chat", "<S>Great!<T>")]
+    [InlineData("shat", "<E>Wrong. The correct answer is: chat<T>")]
+    [InlineData("", "The correct answer is: chat")]
+    public void Run_ResultLine_IsFollowedByEmptyLineBeforeNextOriginal(string answer, string resultLine)
+    {
+        var terminal = new ScriptedTerminal().Type(answer).Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat()], 2, new ScriptedRandom(1, 0, 0));
+
+        module.Run();
+
+        Assert.EndsWith(resultLine + "\n\nCat\nEnter the translation: ", screen(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -332,7 +348,7 @@ public sealed class PracticeModuleTests
         module.Run();
 
         Assert.Equal(
-            Clear + "Dog\nEnter the translation: pp\n<E>Wrong. The correct answer is: chien<T>\nCat\nEnter the translation: ",
+            Clear + "Dog\nEnter the translation: pp\n<E>Wrong. The correct answer is: chien<T>\n\nCat\nEnter the translation: ",
             screen());
     }
 

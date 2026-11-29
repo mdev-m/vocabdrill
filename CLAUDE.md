@@ -19,13 +19,17 @@ dotnet watch test --project tests/VocabDrill.Tests    # TDD loop
 dotnet tool restore && (cd tests/VocabDrill.Tests && dotnet stryker)   # mutation testing, report in StrykerOutput/
 dotnet publish src/VocabDrill -c Release -r osx-arm64 -o publish
 tests/e2e/pty-scenarios.sh publish/vocabdrill        # end-to-end scenarios in a pseudo-terminal (macOS, after publish)
+.github/scripts/package-release.sh publish dist && tests/e2e/install-scenarios.sh dist   # release archive + install scenarios
 ```
 
 ## Layout
 
 - `src/VocabDrill` — the application (assembly `vocabdrill`, namespace `VocabDrill`). `InternalsVisibleTo` the test project. `Program.cs` and `App.cs` at the root; one folder per spec §15 module (`Configuration`, `Themes`, `Content` for FileReader and FileIdentity, `Menu`, `Input`, `Practice`, `Voice`, `Statistics`) holding the module and its types; `Shared` for types used by several modules. Every file keeps the single namespace `VocabDrill`.
 - `tests/VocabDrill.Tests` — xUnit tests, `<Module>Tests.cs`, in the same folders as `src` (`App` for App and Program tests); shared helpers in `Support/`.
-- `tests/e2e` — scenarios that drive the published binary in a pseudo-terminal (`script`); run in the CI job `Publish osx-arm64`.
+- `tests/e2e` — scenarios that drive the published binary in a pseudo-terminal (`script`) and the install script on a packaged archive; run in the CI job `Publish osx-arm64` and in the release workflow.
+- `examples/` — demo word lists and the demo config (`TargetLanguage: fr_FR`) shipped in the release archive; English → French A1, every noun with `un`/`une`.
+- `install.sh` — the install script published with each release; `.github/scripts/package-release.sh` builds the archive and `SHA256SUMS`.
+- User documentation: `README.md`, `docs/getting-started.md` (tutorial), `docs/user-guide.md` (how-to), `docs/reference.md` (reference), `docs/how-it-works.md` (explanation), `CHANGELOG.md` (Keep a Changelog). A change of behavior updates them with the spec.
 - `Directory.Build.props` — nullable, warnings as errors, analyzers `latest-recommended`, code style enforced in build.
 - `.claude/` — TDD agents, skill, and hook (see below).
 
@@ -73,4 +77,5 @@ Per cycle: `test-writer` (red) → verify red → commit → `implementer` (gree
 - Conventional Commits; one commit per TDD step.
 - `main` is protected: PRs only, required checks, rebase merge only (no squash). Branches are deleted after merge.
 - One PR ≈ one module; large modules (MenuBuilder, InputReader, PracticeModule) are split so each PR reviews in 15–20 minutes.
-- Releases are tags `v0.x.y` on `main`.
+- Releases follow Semantic Versioning, as tags `vX.Y.Z` on `main`. Tagging needs the user's explicit approval; it is not part of autonomous mode.
+- Release steps: in a PR, set `<Version>` in `src/VocabDrill/VocabDrill.csproj` and move `CHANGELOG.md` `[Unreleased]` into a dated `## [X.Y.Z] - YYYY-MM-DD` section; after the merge, run the `Release` workflow manually as a dry run on `main`; then push the tag `vX.Y.Z`. The workflow checks the version, tests, packages, attests, and publishes the GitHub release with notes from `CHANGELOG.md`.

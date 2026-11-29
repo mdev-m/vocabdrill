@@ -337,7 +337,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.Contains(
-            "Enter the translation: chat\n" + LightSuccessColor + "Great!" + LightTextColor + "\n",
+            "Enter the translation: chat\n" + LightSuccessColor + "Great!" + LightTextColor + "\n\n",
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -358,7 +358,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.Equal(2, Occurrences(MenuOutput, "Great!"));
-        Assert.Contains("Great!" + TextColor + "\n" + SuccessColor + "CONGRATULATIONS!!!", MenuOutput, StringComparison.Ordinal);
+        Assert.Contains("Great!" + TextColor + "\n\n" + SuccessColor + "CONGRATULATIONS!!!", MenuOutput, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -505,7 +505,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.Contains(
-            "Enter the translation: pp\n" + ErrorColor + "Wrong. The correct answer is: chat" + TextColor + "\n",
+            "Enter the translation: pp\n" + ErrorColor + "Wrong. The correct answer is: chat" + TextColor + "\n\n",
             MenuOutput,
             StringComparison.Ordinal);
     }

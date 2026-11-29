@@ -1,0 +1,179 @@
+# User guide
+
+Each section below shows how to do one task. For the exact rules behind them, see the [Reference](reference.md).
+
+All paths are relative to the vocabdrill folder, `~/vocabdrill` after a [quick install](../README.md#quick-install).
+
+- [Add a word list](#add-a-word-list)
+- [Organize word lists into categories](#organize-word-lists-into-categories)
+- [Archive a word list](#archive-a-word-list)
+- [Practice another language](#practice-another-language)
+- [Choose a voice](#choose-a-voice)
+- [Change the theme](#change-the-theme)
+- [Create your own theme](#create-your-own-theme)
+- [Change the default number of repetitions](#change-the-default-number-of-repetitions)
+- [Reset progress](#reset-progress)
+- [Move vocabdrill to another folder or Mac](#move-vocabdrill-to-another-folder-or-mac)
+- [Fix common problems](#fix-common-problems)
+
+## Add a word list
+
+1. Create a text file with the `.txt` extension in `content/`, for example `content/colors.txt`.
+2. Write one exercise per line: the original, a Tab, and the translation.
+
+   ```
+   # Colors, lesson 1
+   red	rouge
+   dark blue	bleu foncé
+   ```
+
+   Lines that start with `#` are comments, and blank lines are skipped.
+
+3. Save the file as plain text in UTF-8.
+
+The file name, without `.txt`, is the name shown in the menu. The menu reads `content/` every time it is shown, so you can add files while vocabdrill is running.
+
+vocabdrill adds a line such as `# vocabdrill-id: 7f3a9c2e` at the top of each file. Keep it: it links your progress to the file, even after you rename or move it.
+
+## Organize word lists into categories
+
+Each folder directly inside `content/` is a category. The menu shows its files under a line with the folder name in capital letters.
+
+```
+content/
+  greetings.txt
+  French/
+    verbs.txt
+    food/
+      fruit.txt
+```
+
+Files in deeper folders, such as `French/food/fruit.txt`, belong to the top-level category, here `FRENCH`. Files directly in `content/` come first, without a category.
+
+A folder without word lists is not shown.
+
+## Archive a word list
+
+Move the file into `content/Archive/`. Files in `Archive/` are not shown in the menu, and their progress is kept. To bring a file back, move it out of `Archive/`.
+
+## Practice another language
+
+1. Open `configuration/config.json`.
+2. Set `TargetLanguage` to the language of your translations, for example `de_DE` for German or `es_ES` for Spanish.
+3. Set `Voice` to `""`, or to a voice for that language (see [Choose a voice](#choose-a-voice)).
+4. Create word lists with translations in that language.
+
+`TargetLanguage` is used only to pick a voice. Word lists can be in any language.
+
+## Choose a voice
+
+1. List the voices installed on your Mac:
+
+   ```sh
+   say -v '?'
+   ```
+
+   Each line shows a voice name and its language:
+
+   ```
+   Amélie (French (Canada)) fr_CA    # Bonjour! Je m’appelle Amélie.
+   Thomas              fr_FR    # Bonjour, je m’appelle Thomas.
+   ```
+
+2. Copy the voice name exactly as listed, with everything before the language code, for example `Amélie (French (Canada))` or `Thomas`.
+3. In `configuration/config.json`, set `Voice` to that name:
+
+   ```json
+   "Voice": "Amélie (French (Canada))"
+   ```
+
+4. Restart vocabdrill.
+
+With `"Voice": ""`, vocabdrill uses the first listed voice for `TargetLanguage`.
+
+To install more voices, open **System Settings > Accessibility > Spoken Content**, click the info button next to **System voice**, and download the voices you want.
+
+## Change the theme
+
+1. In `configuration/config.json`, set `Theme` to one of the built-in themes: `Dark`, `Light`, `Blue`, `SolarizedDark`, `Nord`, `Gruvbox`, `Dracula`, or `Monokai`.
+2. Restart vocabdrill.
+
+Theme names are case-sensitive.
+
+## Create your own theme
+
+1. Create a file in `configuration/themes/`, for example `configuration/themes/Ocean.json`:
+
+   ```json
+   {
+     "Background": "#0B2239",
+     "Text": "#E6F1FF",
+     "Success": "#5FD38D",
+     "Error": "#FF7A7A"
+   }
+   ```
+
+   Each color is `#RRGGBB`. Success is used for correct answers and for lists you have mastered; Error is used for wrong answers.
+
+2. In `configuration/config.json`, set `"Theme": "Ocean"`.
+3. Restart vocabdrill.
+
+If the file has an error, vocabdrill uses the Dark theme and shows `Theme file Ocean.json is invalid. Using Dark.` above the menu.
+
+## Change the default number of repetitions
+
+In `configuration/config.json`, set `WordRepetitionsAmount` to a number from 1 to 99. It is the number suggested at `Enter repetitions per word`; you can still type another number before each practice.
+
+To change after how many completions a list is shown in the Success color, set `FileCompletionsForSuccess` to a number from 1 to 99.
+
+## Reset progress
+
+To reset all progress, quit vocabdrill and delete `.vocabdrill/statistics.json`:
+
+```sh
+rm ~/vocabdrill/.vocabdrill/statistics.json
+```
+
+To reset one word list, delete its `# vocabdrill-id:` line. vocabdrill then treats it as a new file and gives it a new ID.
+
+## Move vocabdrill to another folder or Mac
+
+Copy the whole vocabdrill folder, including the hidden `.vocabdrill` folder. vocabdrill finds everything relative to its own location.
+
+If you installed with the install script, `~/.local/bin/vocabdrill` still points to the old folder. Link it again:
+
+```sh
+ln -sf NEW_FOLDER/vocabdrill ~/.local/bin/vocabdrill
+```
+
+Replace `NEW_FOLDER` with the full path of the new folder.
+
+## Fix common problems
+
+### `zsh: command not found: vocabdrill`
+
+`~/.local/bin` is not in your `PATH`. Run `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc` and open a new Terminal window.
+
+### macOS says "vocabdrill" cannot be opened because Apple cannot check it for malicious software
+
+The file was downloaded with a browser. In the vocabdrill folder, run `xattr -d com.apple.quarantine vocabdrill`.
+
+### `The config file is invalid. Would you like to restore the default? (y/n)`
+
+`configuration/config.json` is missing or has an error. Press `y` to write the default settings, or `n` to quit and fix the file. The rules for each setting are in the [Reference](reference.md#configuration).
+
+### `Please widen the window to at least 80 columns.`
+
+Make the Terminal window wider. The message disappears the next time the menu is shown.
+
+### `Voice is unavailable: no voice found for NAME.`
+
+The `Voice` setting does not match an installed voice. Copy the full name from `say -v '?'`, see [Choose a voice](#choose-a-voice).
+
+### `Invalid file structure on line N. Each line must be: original<Tab>translation.`
+
+Line `N` of the file does not have exactly two parts separated by a Tab: an original and a translation. Some editors replace Tabs with spaces; check that the separator is a real Tab.
+
+### `The file must be UTF-8 encoded.`
+
+Save the file again as UTF-8.

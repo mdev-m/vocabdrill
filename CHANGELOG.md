@@ -1,0 +1,27 @@
+# Changelog
+
+All notable changes to vocabdrill are documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+## [1.0.0] - 2026-11-29
+
+First release.
+
+### Added
+
+- Practice of word lists by typing translations, with a set number of correct answers per word, random order, and immediate feedback.
+- Word lists as UTF-8 `.txt` files with `original<Tab>translation` lines, comments, and blank lines.
+- Menu with categories from folders, an `Archive` folder, pages of 100 files, and selection by number or name.
+- Progress per file (completions and practice time) that follows a file through renames, moves, and edits, and total practice time.
+- Practice time that leaves out pauses of 3 minutes or more.
+- Spoken translations with macOS voices (`pp`).
+- Eight built-in color themes and custom themes, in 24-bit or 256 colors.
+- Settings in `configuration/config.json`, with an offer to restore the defaults when the file is invalid.
+- Saving of the current practice on Esc, Control-C, and closing the terminal window.
+- Install script for macOS on Apple silicon, with 15 English–French demo word lists.
+
+[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/mdev-m/vocabdrill/releases/tag/v1.0.0

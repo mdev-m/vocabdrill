@@ -10,6 +10,8 @@ vocabdrill drills words and phrases from your own plain-text word lists. It show
 
 Word lists are `.txt` files with one `word<Tab>translation` pair per line, grouped into folders as categories. The app runs offline, with no account. Your word lists and progress stay in one folder on your Mac.
 
+The start of the menu with the demo word lists looks like this:
+
 ```
 WELCOME TO VOCABDRILL!
 
@@ -17,12 +19,13 @@ No.    File name                                              Words  Completions
 ________________________________________________________________________________
 1      body                                                   13     0
 2      clothes                                                12     2
+3      family                                                 13     0
+4      people                                                 12     1
+5      school                                                 13     3
 ===================================== HOME =====================================
-3      furniture                                              12     3
-4      kitchen                                                13     1
-
-Total practice time: 1 hour, 5 minutes
-Enter a file name or number:
+6      bathroom                                               11     0
+7      furniture                                              12     1
+...
 ```
 
 ## Table of Contents
@@ -58,10 +61,10 @@ curl -fsSL https://github.com/mdev-m/vocabdrill/releases/latest/download/install
 The script does the following:
 
 1. Downloads the latest release and checks its SHA-256 checksum.
-2. Installs vocabdrill into `~/vocabdrill`, with 15 English–French demo word lists.
+2. Installs vocabdrill into `~/vocabdrill`. On a first install, it also adds 15 English–French demo word lists and a configuration for French.
 3. Links the `vocabdrill` command into `~/.local/bin`.
 
-The script does not use `sudo` and changes nothing outside these two folders. To read it before running it, open [install.sh](install.sh).
+The script does not use `sudo` and changes nothing outside these two folders. To read it before running it, download [install.sh](https://github.com/mdev-m/vocabdrill/releases/latest/download/install.sh) from the latest release.
 
 If the script reports that `~/.local/bin` is not in your `PATH`, add it and open a new Terminal window:
 
@@ -79,15 +82,15 @@ echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc
    ```
 
 3. Unpack the archive. It contains a `vocabdrill` folder; move it where you want to keep vocabdrill, for example to your home folder.
-4. Run `./vocabdrill` in that folder.
+4. If you downloaded the archive with a browser, allow macOS to open vocabdrill. In the vocabdrill folder, run the following command:
 
-A file downloaded with a browser is quarantined by macOS. Because vocabdrill is not notarized by Apple, macOS then refuses to open it. To allow it, run the following command in the vocabdrill folder:
+   ```sh
+   xattr -d com.apple.quarantine vocabdrill
+   ```
 
-```sh
-xattr -d com.apple.quarantine vocabdrill
-```
+   macOS quarantines files downloaded with a browser and refuses to open them, because vocabdrill is not notarized by Apple. The quick install does not need this step, because `curl` does not quarantine files.
 
-The quick install does not need this step, because `curl` does not quarantine files.
+5. Run `./vocabdrill` in the vocabdrill folder.
 
 Optional: to check that a release archive was built by this repository's GitHub workflow, use the [GitHub CLI](https://cli.github.com/):
 
@@ -97,7 +100,7 @@ gh attestation verify vocabdrill-osx-arm64.tar.gz --repo mdev-m/vocabdrill
 
 ### Update
 
-Run the quick install command again. It replaces only the executable. Your word lists, configuration, and progress stay as they are.
+Run the quick install command again. It replaces the executable and the license file. Your word lists, configuration, and progress stay as they are.
 
 ### Uninstall
 
@@ -107,7 +110,7 @@ Delete the app folder and the command link:
 rm -rf ~/vocabdrill ~/.local/bin/vocabdrill
 ```
 
-This also deletes your word lists and progress. To keep them, first copy `~/vocabdrill/content` somewhere else.
+This also deletes your word lists, settings, and progress. To keep them, first copy the folders `content`, `configuration`, and `.vocabdrill` from `~/vocabdrill` somewhere else.
 
 ## Usage
 

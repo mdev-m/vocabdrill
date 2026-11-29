@@ -26,7 +26,7 @@ vocabdrill is now in `~/vocabdrill`, with demo word lists for English speakers l
    vocabdrill
    ```
 
-The menu lists every word list with its number, the number of words, and how many times you completed it. Lists in a folder are grouped under the folder name, such as `HOME` and `NATURE`.
+The menu lists every word list with its number, the number of words, and how many times you completed it. Lists in a folder are grouped under the folder name, such as `HOME` and `NATURE`. Part of the menu looks like this:
 
 ```
 No.    File name                                              Words  Completions
@@ -45,7 +45,7 @@ ________________________________________________________________________________
 
    Each word now has to be answered correctly 5 times before it leaves the practice.
 
-3. vocabdrill shows an English word, for example `an apple`. Type `une pomme` and press Enter.
+3. vocabdrill shows an English word, for example `an apple`. Type `une pomme` and press Enter. vocabdrill shows:
 
    ```
    an apple
@@ -65,10 +65,8 @@ ________________________________________________________________________________
 
 5. When you don't know a word, press Enter without typing. vocabdrill shows the answer, and the word comes back later.
 6. Type `pp` before answering. vocabdrill reads the translation aloud in French.
-
-Keep answering until every word is done. vocabdrill then shows `CONGRATULATIONS!!!` and your practice time.
-
-7. Press any key to return to the menu.
+7. Keep answering until every word is done. vocabdrill then shows `CONGRATULATIONS!!!` and your practice time.
+8. Press any key to return to the menu.
 
 The `fruit` row now shows `1` under Completions, and the total practice time has grown. After 3 completions, the row turns green, the Success color of the default theme.
 

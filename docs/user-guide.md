@@ -37,7 +37,7 @@ vocabdrill adds a line such as `# vocabdrill-id: 7f3a9c2e` at the top of each fi
 
 ## Organize word lists into categories
 
-Each folder directly inside `content/` is a category. The menu shows its files under a line with the folder name in capital letters.
+Each folder directly inside `content/` is a category. The menu shows its files under a line with the folder name in capital letters. For example, with these files:
 
 ```
 content/
@@ -113,7 +113,7 @@ Theme names are case-sensitive.
    }
    ```
 
-   Each color is `#RRGGBB`. Success is used for correct answers and for lists you have mastered; Error is used for wrong answers.
+   Each color is `#RRGGBB`. Create a custom theme rather than editing a built-in one: a built-in theme file is recreated when it is missing or invalid. Success is used for correct answers and for lists you have mastered; Error is used for wrong answers.
 
 2. In `configuration/config.json`, set `"Theme": "Ocean"`.
 3. Restart vocabdrill.
@@ -168,7 +168,10 @@ Make the Terminal window wider. The message disappears the next time the menu is
 
 ### `Voice is unavailable: no voice found for NAME.`
 
-The `Voice` setting does not match an installed voice. Copy the full name from `say -v '?'`, see [Choose a voice](#choose-a-voice).
+`NAME` is the `Voice` setting, or `TargetLanguage` when `Voice` is empty.
+
+- If `NAME` is a voice name, it does not match an installed voice. Copy the full name from `say -v '?'`; see [Choose a voice](#choose-a-voice).
+- If `NAME` is a language code such as `fr_FR`, no voice for that language is installed. Install one, see [Choose a voice](#choose-a-voice), or set `Voice` to an installed voice.
 
 ### `Invalid file structure on line N. Each line must be: original<Tab>translation.`
 

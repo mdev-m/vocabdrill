@@ -17,6 +17,8 @@ internal sealed class ScriptedTerminal : ITerminal
 
     public int Height { get; set; } = 24;
 
+    public bool WritesFail { get; set; }
+
     public string Output => _output.ToString();
 
     public int RemainingKeys => _steps.Count(step => step.Action is null);
@@ -63,6 +65,11 @@ internal sealed class ScriptedTerminal : ITerminal
 
     public void Write(string text)
     {
+        if (WritesFail)
+        {
+            throw new IOException("The terminal is closed.");
+        }
+
         _output.Append(text);
         var hooks = _writeHooks.Where(hook => text.Contains(hook.Text, StringComparison.Ordinal)).ToList();
         foreach (var hook in hooks)

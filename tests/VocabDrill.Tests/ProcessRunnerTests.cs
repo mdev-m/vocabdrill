@@ -31,9 +31,17 @@ public sealed class ProcessRunnerTests : IDisposable
     [Fact]
     public void TryRun_ArgumentWithShellCharacters_PassesItLiterallyAsOneArgument()
     {
-        _runner.TryRun("/bin/echo", ["-n", "l'été; $HOME"], out var output);
+        _runner.TryRun("/bin/sh", ["-c", "printf '[%s]' \"$@\"", "sh", "l'été; $HOME", "summer"], out var output);
 
-        Assert.Equal("l'été; $HOME", output);
+        Assert.Equal("[l'été; $HOME][summer]", output);
+    }
+
+    [Fact]
+    public void TryRun_ArgumentWithInnerSpace_PassesItAsOneArgument()
+    {
+        _runner.TryRun("/bin/sh", ["-c", "printf '[%s]' \"$@\"", "sh", "summer été", "cat"], out var output);
+
+        Assert.Equal("[summer été][cat]", output);
     }
 
     [Fact]
@@ -55,6 +63,22 @@ public sealed class ProcessRunnerTests : IDisposable
     }
 
     [Fact]
+    public void TryRun_EmptyFileName_ReturnsFalse()
+    {
+        var result = _runner.TryRun("", [], out _);
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void TryRun_EmptyFileName_ReturnsEmptyOutput()
+    {
+        _runner.TryRun("", [], out var output);
+
+        Assert.Equal(string.Empty, output);
+    }
+
+    [Fact]
     public void Start_ProgramDoesNotExist_ThrowsWin32Exception()
     {
         var missing = Path.Combine(_folder.Path, "say");
@@ -67,7 +91,7 @@ public sealed class ProcessRunnerTests : IDisposable
     {
         var stopwatch = Stopwatch.StartNew();
 
-        _runner.Start("/bin/sh", ["-c", "sleep 5"]);
+        _runner.Start("/bin/sh", ["-c", "sleep 3"]);
 
         stopwatch.Stop();
         Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(2), $"Start took {stopwatch.Elapsed}.");

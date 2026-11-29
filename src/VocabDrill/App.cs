@@ -61,9 +61,21 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
                     prompt = SwitchPage(_page + 1);
                     break;
                 default:
-                    return;
+                    if (ConfirmQuit())
+                    {
+                        return;
+                    }
+
+                    RedrawMenu(0);
+                    break;
             }
         }
+    }
+
+    private bool ConfirmQuit()
+    {
+        _terminal.Write($"\n{Messages.QuitApp} ");
+        return InputReader.ReadYesNo(_terminal);
     }
 
     internal void Run()

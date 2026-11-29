@@ -635,6 +635,112 @@ public sealed class AppMenuTests : IDisposable
     }
 
     [Fact]
+    public void RunMenu_ThemeInvalidAndVoiceUnavailableThenPageSwitch_RedrawShowsMessagesAgain()
+    {
+        WriteTheme("Ocean", "{}");
+        WriteConfig(theme: "Ocean", voice: "Amélie");
+        AddPagedFiles();
+        var app = StartApp();
+        _terminal.Press(Keys.RightArrow, Keys.Escape);
+
+        app.RunMenu();
+
+        Assert.StartsWith(
+            "Theme file Ocean.json is invalid. Using Dark.\n"
+            + "Voice is unavailable: no voice found for Amélie.\n"
+            + Welcome + "\n",
+            LastScreen(),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_ThemeInvalidAndVoiceUnavailableThenPracticeFinished_RedrawShowsMessagesAgain()
+    {
+        WriteTheme("Ocean", "{}");
+        WriteConfig(theme: "Ocean", voice: "Amélie");
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+
+        app.RunMenu();
+
+        Assert.StartsWith(
+            "Theme file Ocean.json is invalid. Using Dark.\n"
+            + "Voice is unavailable: no voice found for Amélie.\n"
+            + Welcome + "\n",
+            LastScreen(),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_FileIdChangedBeforeRepetitionsEntered_RecordsPracticeUnderNewId()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("1")
+            .Do(() => AddFile("animals.txt", "0b1c2d3e", "cat\tchat"))
+            .Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+
+        app.RunMenu();
+
+        var record = Assert.Single(StoredStatistics());
+        Assert.Equal("0b1c2d3e", record.FileId);
+    }
+
+    [Fact]
+    public void RunMenu_FileAddedDuringPractice_RedrawnMenuListsIt()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .Do(() => AddFile("birds.txt", "0b1c2d3e", "owl\thibou"))
+            .Type("chat").Press(Keys.Enter, Keys.Char('x'), Keys.Escape);
+
+        app.RunMenu();
+
+        Assert.Contains("\n2      birds" + Spaces(50) + "1      0\n", LastScreen(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_InvalidRepetitionsThenEsc_PrintsFilePromptOnNewLine()
+    {
+        WriteConfig(repetitions: 5);
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        _terminal.Type("1").Press(Keys.Enter).Type("abc").Press(Keys.Enter, Keys.Escape, Keys.Escape);
+
+        app.RunMenu();
+
+        Assert.EndsWith(
+            "Enter repetitions per word (5): abc\n"
+            + "Invalid input. Enter a number from 1 to 99.\n"
+            + "Enter repetitions per word (5): \n"
+            + Prompt,
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_EmptyContentAndNumberEntered_PrintsFileNotFoundThenPromptAgain()
+    {
+        WriteConfig();
+        _folder.CreateFolder("content");
+        var app = StartApp();
+        _terminal.Type("1").Press(Keys.Enter, Keys.Escape);
+
+        app.RunMenu();
+
+        Assert.EndsWith(Prompt + "1\nFile not found.\n" + Prompt, MenuOutput, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Interrupt_DuringPractice_RecordsOnceEvenAfterEscYes()
     {
         WriteConfig();

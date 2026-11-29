@@ -81,7 +81,7 @@ internal sealed class PracticeModule
             AnswerResult.Wrong => $"{_colors.Error}{Messages.Wrong(translation)}{_colors.Text}",
             _ => Messages.Skipped(translation),
         };
-        _terminal.Write($"{line}\n");
+        _terminal.Write($"{line}\n\n");
     }
 
     private void Finish()

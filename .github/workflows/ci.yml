@@ -102,3 +102,4 @@ jobs:
         run: |
           printf 'n\r' | script -q smoke.txt ./publish/vocabdrill
           grep -q "Fix configuration/config.json or restore the default" smoke.txt
+          grep -q $'\e\\[0m\e\\[2J\e\\[H' smoke.txt

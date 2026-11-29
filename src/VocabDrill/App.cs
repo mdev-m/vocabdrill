@@ -66,6 +66,10 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
         }
     }
 
+    internal void Run() => throw new NotImplementedException();
+
+    internal void HandleSignal() => throw new NotImplementedException();
+
     internal void Interrupt() => Volatile.Read(ref _practice)?.Interrupt();
 
     private bool SwitchPage(int page)

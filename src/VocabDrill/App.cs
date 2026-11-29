@@ -12,7 +12,6 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
     private readonly TimeProvider _timeProvider = timeProvider;
     private readonly Random _random = random;
     private readonly string? _colorTerm = colorTerm;
-    private readonly List<string> _startupMessages = [];
     private IReadOnlyList<MenuRow> _rows = [];
     private int _page;
     private PracticeModule? _practice;
@@ -22,8 +21,6 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
     internal ThemeLoad Theme { get; private set; } = null!;
 
     internal VoiceResolution Voice { get; private set; } = null!;
-
-    internal IReadOnlyList<string> StartupMessages => _startupMessages;
 
     internal bool Start()
     {
@@ -55,7 +52,7 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
             switch (InputReader.ReadLine(_terminal, pagesEnabled: true, play: null))
             {
                 case InputLine.Entered entered:
-                    SelectFile(_rows, entered.Text);
+                    SelectFile(entered.Text);
                     break;
                 case InputLine.PreviousPage:
                     prompt = SwitchPage(_page - 1);
@@ -69,7 +66,7 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
         }
     }
 
-    internal void Interrupt() => _practice?.Interrupt();
+    internal void Interrupt() => Volatile.Read(ref _practice)?.Interrupt();
 
     private bool SwitchPage(int page)
     {
@@ -140,9 +137,9 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
 
     private string Foreground(string color) => ThemeModule.Foreground(color, TrueColor);
 
-    private void SelectFile(IReadOnlyList<MenuRow> rows, string input)
+    private void SelectFile(string input)
     {
-        switch (MenuBuilder.Resolve(rows, input))
+        switch (MenuBuilder.Resolve(_rows, input))
         {
             case MenuSelection.Selected selected:
                 OpenFile(selected.Row);
@@ -218,9 +215,10 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
         Action<long, bool> record = id is null
             ? (_, _) => { }
             : (seconds, completed) => StatisticsModule.RecordPractice(_appFolder, id, seconds, completed);
-        _practice = new PracticeModule(_terminal, exercises, repetitions, _random, _timeProvider, colors, speak, record);
-        _practice.Run();
-        _practice = null;
+        var practice = new PracticeModule(_terminal, exercises, repetitions, _random, _timeProvider, colors, speak, record);
+        Volatile.Write(ref _practice, practice);
+        practice.Run();
+        Volatile.Write(ref _practice, null);
         RedrawMenu(0);
     }
 
@@ -248,15 +246,10 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
     private void FillScreen()
     {
         Theme = ThemeModule.Load(_appFolder, Config.Theme);
-        var trueColor = TrueColor;
         _terminal.Write(
-            ThemeModule.Background(Theme.Theme.Background, trueColor)
-            + ThemeModule.Foreground(Theme.Theme.Text, trueColor)
+            ThemeModule.Background(Theme.Theme.Background, TrueColor)
+            + Foreground(Theme.Theme.Text)
             + ThemeModule.ClearScreen);
-        if (Theme.CustomInvalid)
-        {
-            _startupMessages.Add(Messages.ThemeInvalid(Config.Theme));
-        }
     }
 
     private void RequestMinimumWidth()
@@ -270,9 +263,5 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
     private void ResolveVoice()
     {
         Voice = VoiceModule.Resolve(_processes, Config.Voice, Config.TargetLanguage);
-        if (Voice is VoiceResolution.Unavailable unavailable)
-        {
-            _startupMessages.Add(Messages.VoiceUnavailable(unavailable.Requested));
-        }
     }
 }

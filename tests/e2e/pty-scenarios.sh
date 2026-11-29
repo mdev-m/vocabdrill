@@ -1,0 +1,162 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+binary="$(cd "$(dirname "$1")" && pwd)/$(basename "$1")"
+work="$(mktemp -d)"
+trap 'pkill -KILL -f "$work/" 2>/dev/null || true; rm -rf "$work"' EXIT
+
+current_output=""
+
+fail() {
+  echo "FAIL: $*" >&2
+  if [[ -f "$current_output" ]]; then
+    echo "--- screen output ---" >&2
+    cat "$current_output" >&2
+  fi
+  exit 1
+}
+
+new_app_folder() {
+  local folder="$work/$1"
+  mkdir -p "$folder/content"
+  cp "$binary" "$folder/vocabdrill"
+  printf 'summer\tété\n' > "$folder/content/seasons.txt"
+  echo "$folder"
+}
+
+run_in_pty() {
+  local folder="$1" input="$2"
+  ( sleep 30; pkill -KILL -f "^$folder/vocabdrill" 2>/dev/null || true ) &
+  local watchdog=$!
+  (cd "$folder" && "$input" "$folder" | script -q output.raw "$folder/vocabdrill" > /dev/null) || true
+  { kill "$watchdog" && wait "$watchdog"; } 2>/dev/null || true
+  perl -pe 's/\e\[[0-9;]*[A-Za-z]//g; s/\r//g; s/[ \t]+$//' "$folder/output.raw" > "$folder/output.txt"
+  current_output="$folder/output.txt"
+}
+
+expect_lines_in_order() {
+  local output="$1"
+  shift
+  perl -CSDA -e '
+    my ($file, @patterns) = @ARGV;
+    open my $in, "<:encoding(UTF-8)", $file or die;
+    my $i = 0;
+    while (my $line = <$in>) {
+      chomp $line;
+      last if $i == @patterns;
+      $i++ if $line =~ /\A$patterns[$i]\z/;
+    }
+    if ($i < @patterns) { print STDERR "missing line matching: $patterns[$i]\n"; exit 1; }
+  ' "$output" "$@" || fail "screen output"
+}
+
+statistics_field() {
+  python3 -I -c '
+import json, sys
+records = json.load(open(sys.argv[1]))
+assert len(records) == 1, records
+print(records[0][sys.argv[2]])
+' "$1/.vocabdrill/statistics.json" "$2"
+}
+
+file_id() {
+  head -n 1 "$1/content/seasons.txt" | sed -n 's/^# vocabdrill-id: \([0-9a-f]\{8\}\)$/\1/p'
+}
+
+success_input() {
+  sleep 1; printf 'y'
+  sleep 1; printf 'winter\r'
+  sleep 0.5; printf 'seasons\r'
+  sleep 0.5; printf '1\r'
+  sleep 0.5; printf 'ete\r'
+  sleep 0.5; printf '\r'
+  sleep 0.5; printf 'été\r'
+  sleep 0.5; printf 'x'
+  sleep 1; printf '\033'
+  sleep 1
+}
+
+scenario_success() {
+  local folder
+  folder="$(new_app_folder success)"
+  run_in_pty "$folder" success_input
+
+  local menu_row
+  menu_row="$(printf '%-7s%-55s%-7s' 1 seasons 1)"
+  expect_lines_in_order "$folder/output.txt" \
+    'The config file is invalid\. Would you like to restore the default\? \(y/n\) y' \
+    'WELCOME TO VOCABDRILL!' \
+    'No\.    File name {46}Words  Completions' \
+    '_{80}' \
+    "${menu_row}0" \
+    'Total practice time: 0 minutes' \
+    'Enter a file name or number: winter' \
+    'File not found\.' \
+    'Enter a file name or number: seasons' \
+    'Enter repetitions per word \(5\): 1' \
+    'summer' \
+    'Enter the translation: ete' \
+    'Wrong\. The correct answer is: été' \
+    'summer' \
+    'Enter the translation:' \
+    'The correct answer is: été' \
+    'summer' \
+    'Enter the translation: été' \
+    'Great!' \
+    'CONGRATULATIONS!!!' \
+    'Practice time: 0 minutes, [0-9]+ seconds?' \
+    'Press any key to return to the menu\.' \
+    'WELCOME TO VOCABDRILL!' \
+    "${menu_row}1" \
+    'Total practice time: 0 minutes' \
+    'Enter a file name or number:'
+
+  perl -0777 -ne 'exit(/Enter a file name or number: \e\[0m\e\[2J\e\[H/ ? 0 : 1)' "$folder/output.raw" \
+    || fail "exit sequence after Esc at the menu"
+
+  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "en_US",\n  "Voice": ""\n}\n' > "$work/expected-config.json"
+  cmp -s "$work/expected-config.json" "$folder/configuration/config.json" || fail "restored config.json"
+  [[ -f "$folder/configuration/themes/Dark.json" ]] || fail "Dark.json recreated"
+
+  local id
+  id="$(file_id "$folder")"
+  [[ -n "$id" ]] || fail "file ID inserted as line 1"
+  [[ "$(sed -n 2p "$folder/content/seasons.txt")" == $'summer\tété' ]] || fail "exercise line preserved"
+  [[ "$(statistics_field "$folder" FileId)" == "$id" ]] || fail "statistics FileId"
+  [[ "$(statistics_field "$folder" FileCompletions)" == 1 ]] || fail "statistics FileCompletions"
+  local seconds
+  seconds="$(statistics_field "$folder" TotalPracticeSeconds)"
+  (( seconds >= 1 && seconds <= 20 )) || fail "statistics TotalPracticeSeconds = $seconds"
+  echo "PASS: success flow"
+}
+
+sigterm_input() {
+  local folder="$1"
+  sleep 1; printf 'y'
+  sleep 1; printf 'seasons\r'
+  sleep 0.5; printf '3\r'
+  sleep 2; printf 'ét'
+  sleep 1; pkill -TERM -f "^$folder/vocabdrill"
+  sleep 2
+}
+
+scenario_sigterm() {
+  local folder
+  folder="$(new_app_folder sigterm)"
+  run_in_pty "$folder" sigterm_input
+
+  pgrep -f "^$folder/vocabdrill" > /dev/null && fail "process still running after SIGTERM"
+  perl -0777 -ne 'exit(/Enter the translation: ét\e\[0m\e\[2J\e\[H/ ? 0 : 1)' "$folder/output.raw" \
+    || fail "exit sequence right after the typed text"
+  grep -q 'End this session?' "$folder/output.txt" && fail "SIGTERM asked to end the session"
+
+  [[ "$(statistics_field "$folder" FileId)" == "$(file_id "$folder")" ]] || fail "statistics FileId"
+  [[ "$(statistics_field "$folder" FileCompletions)" == 1 ]] || fail "statistics FileCompletions"
+  local seconds
+  seconds="$(statistics_field "$folder" TotalPracticeSeconds)"
+  (( seconds >= 1 && seconds <= 20 )) || fail "statistics TotalPracticeSeconds = $seconds"
+  echo "PASS: SIGTERM during a practice"
+}
+
+scenario_success
+scenario_sigterm

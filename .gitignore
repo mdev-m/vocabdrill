@@ -21,3 +21,6 @@ TestResults/
 
 # Stryker.NET reports
 StrykerOutput/
+
+# Local publish output
+publish/

@@ -24,3 +24,4 @@ StrykerOutput/
 
 # Local publish output
 publish/
+dist/

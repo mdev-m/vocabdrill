@@ -1,0 +1,227 @@
+# Reference
+
+- [Folder layout](#folder-layout)
+- [Word list files](#word-list-files)
+- [Menu](#menu)
+- [Answer checking](#answer-checking)
+- [Keys](#keys)
+- [Configuration](#configuration)
+- [Themes](#themes)
+- [Voices](#voices)
+- [Progress](#progress)
+- [Messages](#messages)
+
+## Folder layout
+
+vocabdrill keeps everything in the folder that contains the `vocabdrill` executable, the app folder.
+
+```
+vocabdrill              the executable
+content/                your word lists
+  *.txt                 lists without a category
+  CATEGORY/             a category: its lists and subfolders
+  Archive/              lists hidden from the menu
+configuration/
+  config.json           settings
+  themes/*.json         built-in and custom themes
+.vocabdrill/            hidden; data you don't edit
+  statistics.json       progress
+```
+
+When `content/` is missing, vocabdrill creates it. A missing built-in theme file is recreated.
+
+## Word list files
+
+| Property | Rule |
+|---|---|
+| Location | Any `.txt` file in `content/` or its subfolders (the extension is case-insensitive), except in `content/Archive/` |
+| Name in the menu | The file name without `.txt`; names longer than 52 characters are cut with `…` |
+| Encoding | UTF-8, with or without a BOM |
+| Line endings | LF or CRLF |
+| Exercise line | `original<Tab>translation` |
+| Comment line | First non-blank character is `#` |
+| Blank line | Empty or only spaces; skipped |
+
+An exercise line is split at Tabs. Each part is trimmed, empty parts are dropped, and exactly two parts must remain. Runs of spaces inside a part count as one space. A `#` inside an exercise line is part of the text.
+
+| Line | Result |
+|---|---|
+| `hello⇥bonjour` | `hello` / `bonjour` |
+| `  I have  a dog ⇥⇥ J'ai un  chien  ` | `I have a dog` / `J'ai un chien` |
+| `C# language⇥langage C#` | `C# language` / `langage C#` |
+| `dog chien` | invalid: no Tab |
+| `a⇥b⇥c` | invalid: three parts |
+| `cat⇥` | invalid: one part |
+
+`⇥` is a Tab. A file with an invalid line cannot be practiced until the line is fixed.
+
+### File ID
+
+When the menu is shown, vocabdrill makes sure every listed file has a unique ID, a comment line `# vocabdrill-id: ID`, where `ID` is 8 lowercase hexadecimal characters.
+
+- A file without an ID gets a new ID line as its first line. The rest of the file is not changed.
+- When two files have the same ID, for example after you copy a file, the older file keeps it and the other file gets a new one.
+
+Progress is stored by ID, so it stays with a file when you rename it, move it to another category, or edit it. Deleting the ID line starts the file's progress from zero.
+
+## Menu
+
+The menu lists:
+
+1. Files directly in `content/`, sorted by name.
+2. Each category, sorted by name, under a line with the category name in capital letters. Inside a category: its own files, then each subfolder in order.
+
+Sorting ignores case. Numbers continue across categories. Hidden files and folders (names starting with `.`) are skipped, and so are folders without word lists.
+
+| Column | Content |
+|---|---|
+| No. | The number to type to select the file |
+| File name | The name without `.txt` |
+| Words | Number of exercise lines; 0 when the file cannot be read |
+| Completions | How many times the file was completed |
+
+A row is shown in the Success color when its completions reach `FileCompletionsForSuccess`. The last line shows the total practice time of all files, including archived and deleted ones.
+
+A page holds up to 100 files. With more files, a line under the list shows the page and which arrow keys switch pages.
+
+### Selecting a file
+
+At `Enter a file name or number:` the input is matched in this order:
+
+1. A number from 1 to the number of files selects that file. Leading zeros and signs are not numbers: `02` and `+2` are treated as names.
+2. Otherwise, the input is compared with file names by the rules of [Answer checking](#answer-checking). When several files have that name, vocabdrill lists their numbers and asks for a number.
+
+### Repetitions
+
+At `Enter repetitions per word (N):`, press Enter to use `N`, the value of `WordRepetitionsAmount`, or type a number from 1 to 99.
+
+## Answer checking
+
+An answer is correct when it equals the translation after both are:
+
+1. trimmed, with runs of spaces replaced by one space;
+2. normalized to Unicode NFC, so an accented letter typed in any way matches;
+3. compared without regard to case.
+
+Accents count: `e`, `é`, `è`, and `ê` are different letters, as are `c` and `ç`.
+
+| Translation | Answer | Result |
+|---|---|---|
+| `bonjour` | `Bonjour` | correct |
+| `J'ai un chien` | `  j'ai  un chien ` | correct |
+| `café` | `cafe` | wrong |
+| `garçon` | `garcon` | wrong |
+| `bonjour` | (empty) | the correct answer is shown |
+
+## Keys
+
+| Where | Key | Action |
+|---|---|---|
+| Menu | Enter | Selects the typed file name or number |
+| Menu | ← / → | Previous or next page, when the input is empty |
+| Menu | Esc | Quits vocabdrill |
+| Repetitions | Enter | Accepts the typed or suggested number |
+| Repetitions | Esc | Returns to the file prompt |
+| Practice | Enter | Checks the answer; on empty input, shows the correct answer |
+| Practice | `p` `p` | On empty input: reads the translation aloud (lower-case `p`, twice in a row) |
+| Practice | Esc | Asks `End this session? (y/n)`: `y` saves and returns to the menu, `n` continues with the same word |
+| End of practice | any key | Returns to the menu |
+| Anywhere | Backspace | Deletes the last character |
+| Anywhere | Control-C, or closing the window | Saves the current practice and quits |
+
+Other keys, such as Tab, ↑, and ↓, are ignored.
+
+## Configuration
+
+`configuration/config.json`:
+
+```json
+{
+  "WordRepetitionsAmount": 5,
+  "FileCompletionsForSuccess": 3,
+  "Theme": "Dark",
+  "TargetLanguage": "en_US",
+  "Voice": ""
+}
+```
+
+| Setting | Value | Purpose |
+|---|---|---|
+| `WordRepetitionsAmount` | Integer, 1–99 | Correct answers a word needs before it leaves the practice; suggested before each practice |
+| `FileCompletionsForSuccess` | Integer, 1–99 | Completions after which a menu row is shown in the Success color |
+| `Theme` | A built-in theme name, or the name of a file in `configuration/themes/` without `.json`; case-sensitive | Colors |
+| `TargetLanguage` | A locale such as `fr_FR`: two lower-case letters, `_`, two capital letters | Language of the translations, used to pick a voice |
+| `Voice` | A voice name from `say -v '?'`, or `""` | Voice for `pp`; `""` means the first voice for `TargetLanguage` |
+
+All five settings are required. Numbers must be whole numbers without quotes. Unknown settings are ignored.
+
+vocabdrill reads the file at startup and never changes it, except when you ask it to restore the defaults. The defaults are the values shown above. The install script creates the file with `"TargetLanguage": "fr_FR"`, to match the French demo lists.
+
+## Themes
+
+| Name | Background | Text | Success | Error |
+|---|---|---|---|---|
+| Dark | #1E1E1E | #FFFFFF | #4EC94E | #F14C4C |
+| Light | #FFFFFF | #1E1E1E | #107C10 | #C50F1F |
+| Blue | #012456 | #FFFFFF | #3BD16F | #FF6B6B |
+| SolarizedDark | #002B36 | #93A1A1 | #859900 | #DC322F |
+| Nord | #2E3440 | #ECEFF4 | #A3BE8C | #BF616A |
+| Gruvbox | #282828 | #EBDBB2 | #B8BB26 | #FB4934 |
+| Dracula | #282A36 | #F8F8F2 | #50FA7B | #FF5555 |
+| Monokai | #272822 | #F8F8F2 | #A6E22E | #F92672 |
+
+A theme file `configuration/themes/NAME.json` has four required colors, each a string `#RRGGBB`:
+
+| Color | Used for |
+|---|---|
+| `Background` | The whole screen |
+| `Text` | All regular text |
+| `Success` | `Great!`, `CONGRATULATIONS!!!`, and menu rows of mastered lists |
+| `Error` | `Wrong. The correct answer is: …` |
+
+Built-in theme files are recreated when they are missing or invalid. To use your own colors, create a custom theme rather than editing a built-in one.
+
+vocabdrill uses 24-bit color when the `COLORTERM` environment variable is `truecolor` or `24bit`, as in iTerm2. Otherwise it uses the nearest of the 256 standard terminal colors, as in Terminal.app.
+
+## Voices
+
+vocabdrill speaks with the macOS `say` command. At startup it reads the voices from `say -v '?'`:
+
+- When `Voice` is set, it must match a listed name, ignoring case. Names of newer voices include the language, for example `Eddy (French (France))`.
+- When `Voice` is `""`, the first listed voice for `TargetLanguage` is used.
+- When no voice matches, `pp` is typed as ordinary text and the menu shows `Voice is unavailable: no voice found for NAME.`
+
+Speech runs in the background; you can keep typing.
+
+## Progress
+
+Progress is stored in `.vocabdrill/statistics.json` and updated when a practice ends.
+
+| Value | Meaning |
+|---|---|
+| Completions | Practices in which every word of the list was shown at least once |
+| Total practice time | Time spent in practices, without pauses of 3 minutes or more |
+
+A practice adds a completion when it finishes, or when you end it with Esc after every word was shown. The time is saved in both cases, and also when you press Control-C or close the window.
+
+If the file is damaged, vocabdrill renames it to `statistics.corrupted-DATE.json` and starts with empty progress.
+
+See [How practice works](how-it-works.md) for details.
+
+## Messages
+
+| Message | Meaning |
+|---|---|
+| `File not found.` | No file has that name or number, or the file was moved or deleted after the menu was shown |
+| `Several files are named "NAME": NUMBERS. Enter the file number.` | Type one of the listed numbers |
+| `No files found. Add .txt files to the content folder.` | `content/` has no word lists |
+| `The file is empty.` | The file has no exercise lines |
+| `Invalid file structure on line N. Each line must be: original<Tab>translation.` | Line `N` does not have exactly two Tab-separated parts |
+| `The file must be UTF-8 encoded.` | Save the file as UTF-8 |
+| `Cannot read the file: permission denied.` | You don't have permission to read the file |
+| `Could not read the file: general error.` | Another error occurred while reading the file |
+| `Invalid input. Enter a number from 1 to 99.` | The repetitions must be a number from 1 to 99 |
+| `The config file is invalid. Would you like to restore the default? (y/n)` | `config.json` is missing or invalid; `y` writes the defaults, `n` quits |
+| `Theme file NAME.json is invalid. Using Dark.` | The custom theme has an error; Dark is used until you fix it |
+| `Voice is unavailable: no voice found for NAME.` | No installed voice matches `Voice` or `TargetLanguage` |
+| `Please widen the window to at least 80 columns.` | The window is narrower than the menu |

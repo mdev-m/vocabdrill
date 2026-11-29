@@ -457,7 +457,7 @@ public sealed class AppStartupTests : IDisposable
     {
         Assert.True(app.Start());
         var startLength = terminal.Output.Length;
-        terminal.Press(Keys.Escape);
+        terminal.QuitMenu();
         app.RunMenu();
         return terminal.Output[startLength..];
     }

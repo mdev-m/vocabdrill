@@ -73,6 +73,7 @@ success_input() {
   sleep 0.5; printf 'été\r'
   sleep 0.5; printf 'x'
   sleep 1; printf '\033'
+  sleep 0.5; printf 'y'
   sleep 1
 }
 
@@ -109,10 +110,11 @@ scenario_success() {
     'WELCOME TO VOCABDRILL!' \
     "${menu_row}1" \
     'Total practice time: 0 minutes' \
-    'Enter a file name or number:'
+    'Enter a file name or number:' \
+    'Quit vocabdrill\? \(y/n\) y'
 
-  perl -0777 -ne 'exit(/Enter a file name or number: \e\[0m\e\[2J\e\[H/ ? 0 : 1)' "$folder/output.raw" \
-    || fail "exit sequence after Esc at the menu"
+  perl -0777 -ne 'exit(/Enter a file name or number: \r?\nQuit vocabdrill\? \(y\/n\) y\r?\n\e\[0m\e\[2J\e\[H/ ? 0 : 1)' "$folder/output.raw" \
+    || fail "exit sequence after Esc and y at the menu"
 
   printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "en_US",\n  "Voice": ""\n}\n' > "$work/expected-config.json"
   cmp -s "$work/expected-config.json" "$folder/configuration/config.json" || fail "restored config.json"

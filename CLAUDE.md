@@ -23,8 +23,8 @@ tests/e2e/pty-scenarios.sh publish/vocabdrill        # end-to-end scenarios in a
 
 ## Layout
 
-- `src/VocabDrill` — the application (assembly `vocabdrill`, namespace `VocabDrill`). `InternalsVisibleTo` the test project.
-- `tests/VocabDrill.Tests` — xUnit tests, `<Module>Tests.cs`; shared helpers in `Support/`.
+- `src/VocabDrill` — the application (assembly `vocabdrill`, namespace `VocabDrill`). `InternalsVisibleTo` the test project. `Program.cs` and `App.cs` at the root; one folder per spec §15 module (`Configuration`, `Themes`, `Content` for FileReader and FileIdentity, `Menu`, `Input`, `Practice`, `Voice`, `Statistics`) holding the module and its types; `Shared` for types used by several modules. Every file keeps the single namespace `VocabDrill`.
+- `tests/VocabDrill.Tests` — xUnit tests, `<Module>Tests.cs`, in the same folders as `src` (`App` for App and Program tests); shared helpers in `Support/`.
 - `tests/e2e` — scenarios that drive the published binary in a pseudo-terminal (`script`); run in the CI job `Publish osx-arm64`.
 - `Directory.Build.props` — nullable, warnings as errors, analyzers `latest-recommended`, code style enforced in build.
 - `.claude/` — TDD agents, skill, and hook (see below).

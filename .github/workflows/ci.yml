@@ -103,3 +103,7 @@ jobs:
           printf 'n\r' | script -q smoke.txt ./publish/vocabdrill
           grep -q "Fix configuration/config.json or restore the default" smoke.txt
           grep -q $'\e\\[0m\e\\[2J\e\\[H' smoke.txt
+
+      - name: End-to-end scenarios in a pseudo-terminal
+        timeout-minutes: 3
+        run: tests/e2e/pty-scenarios.sh publish/vocabdrill

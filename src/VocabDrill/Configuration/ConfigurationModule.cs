@@ -51,7 +51,7 @@ internal static partial class ConfigurationModule
             return null;
         }
 
-        return new Config(wordRepetitionsAmount, fileCompletionsForSuccess, theme, targetLanguage, voice);
+        return new Config(wordRepetitionsAmount, fileCompletionsForSuccess, theme, targetLanguage, voice, false);
     }
 
     private static bool IsKnownTheme(string theme, string themesFolder)

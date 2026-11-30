@@ -143,7 +143,8 @@ Accents and diacritics are significant: `e`, `é`, `è`, `ê` are different lett
 
 - The file is valid when it is a JSON object containing all fields except the optional ones, with valid values. Unknown fields are ignored. Integers must be JSON integers (`5.0` is invalid), strings must be JSON strings, booleans must be JSON `true` or `false`, and `null` is invalid. A UTF-8 BOM is accepted.
 - A Theme name is matched case-sensitively; a name containing `/` is invalid.
-- The application reads the file and writes it only during restore.
+- The application reads the file and writes it only during restore and when a valid file lacks optional fields.
+- A valid file that lacks optional fields is rewritten at startup with the missing fields added after the existing ones, in the order of the default content, with their default values. Existing fields, their values and order, and unknown fields are kept. The file is written as UTF-8 without BOM, LF line endings, two-space indentation, one field per line, non-ASCII characters as they are, and a final line break. When it cannot be written, startup continues; the fields are added at a later start. Nothing is printed.
 - The default content above is hard-coded in the application. Restore writes exactly that text (UTF-8 without BOM, LF line endings) and creates `configuration/` when it is missing. When the file cannot be written, startup continues with the default config; the question is asked again at the next start.
 
 ### 6.2 Invalid or missing config
@@ -612,6 +613,8 @@ content/Empty/
 | `AutoPlay: "true"`, `1`, or `null` | invalid |
 | Missing `DisplayVocabularyOnStart` field | valid; DisplayVocabularyOnStart is `true` |
 | `DisplayVocabularyOnStart: "false"`, `0`, or `null` | invalid |
+| The five required fields only (a 1.0.0 file) | valid; rewritten with `"AutoPlay": false` and `"DisplayVocabularyOnStart": true` added at the end |
+| All fields present | valid; the file is not written |
 | Extra field `"Foo": 1` | valid |
 | File absent or not JSON | invalid |
 

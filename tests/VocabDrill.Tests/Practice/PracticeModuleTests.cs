@@ -626,6 +626,198 @@ public sealed class PracticeModuleTests
             screen());
     }
 
+    [Theory]
+    [InlineData("shien", "<E>Wrong. The correct answer is: chien<T>")]
+    [InlineData("", "The correct answer is: chien")]
+    public void Run_AutoPlayWrongOrEmptyAnswer_PrintsNothingUntilContinueKey(string answer, string resultLine)
+    {
+        var terminal = new ScriptedTerminal().Type(answer).Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Enter, Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal(Clear + "Dog\nEnter the translation: " + answer + "\n" + resultLine + "\n\n", screen());
+    }
+
+    [Fact]
+    public void Run_AutoPlayWithoutVoiceWrongAnswer_PrintsNothingUntilContinueKey()
+    {
+        var terminal = new ScriptedTerminal().Type("shien").Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Enter, Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal(Clear + "Dog\nEnter the translation: shien\n<E>Wrong. The correct answer is: chien<T>\n\n", screen());
+    }
+
+    [Theory]
+    [InlineData('\r', ConsoleKey.Enter)]
+    [InlineData(' ', ConsoleKey.Spacebar)]
+    public void Run_AutoPlayWrongAnswerThenContinueKey_PrintsNextExerciseWithEmptyInput(char keyChar, ConsoleKey key)
+    {
+        var terminal = new ScriptedTerminal().Type("shien").Press(Keys.Enter, Keys.Special(keyChar, key));
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear
+            + "Dog\nEnter the translation: shien\n<E>Wrong. The correct answer is: chien<T>\n\n"
+            + "Cat\nEnter the translation: ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_AutoPlayOtherKeysDuringPause_AreIgnored()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("shien").Press(Keys.Enter)
+            .Type("ch").Press(Keys.Backspace, Keys.LeftArrow, Keys.RightArrow, Keys.Special('\t', ConsoleKey.Tab), Keys.Char('n'))
+            .Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear
+            + "Dog\nEnter the translation: shien\n<E>Wrong. The correct answer is: chien<T>\n\n"
+            + "Cat\nEnter the translation: ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_AutoPlayWrongAnswer_SpeaksNextExerciseOnlyAfterContinueKey()
+    {
+        List<string>? spokenBeforeContinue = null;
+        var terminal = new ScriptedTerminal()
+            .Type("shien").Press(Keys.Enter)
+            .Do(() => spokenBeforeContinue = [.. _spoken])
+            .Press(Keys.Enter, Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal(["chien"], spokenBeforeContinue);
+    }
+
+    [Fact]
+    public void Run_AutoPlayWrongAnswerThenContinueKey_SpeaksNextExercise()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("shien").Press(Keys.Enter, Keys.Enter)
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal(["chien", "chat"], _spoken);
+    }
+
+    [Fact]
+    public void Run_AutoPlayEscDuringPause_AsksExitQuestion()
+    {
+        var terminal = new ScriptedTerminal().Type("shien").Press(Keys.Enter, Keys.Escape);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Char('y'));
+        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + "Dog\nEnter the translation: shien\n<E>Wrong. The correct answer is: chien<T>\n\nEnd this session? (y/n) ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_AutoPlayEscThenYesDuringPause_WritesNothingAfterAnswer()
+    {
+        var terminal = new ScriptedTerminal().Type("shien").Press(Keys.Enter, Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + "Dog\nEnter the translation: shien\n<E>Wrong. The correct answer is: chien<T>\n\nEnd this session? (y/n) y\n",
+            terminal.Output);
+    }
+
+    [Fact]
+    public void Run_AutoPlayEscThenYesDuringPause_DoesNotSpeakNextExercise()
+    {
+        var terminal = new ScriptedTerminal().Type("shien").Press(Keys.Enter, Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal(["chien"], _spoken);
+    }
+
+    [Fact]
+    public void Run_AutoPlayEscThenYesDuringPause_RecordsTimeWithoutCompletionOnce()
+    {
+        var terminal = new ScriptedTerminal()
+            .Do(Advance(4)).Type("shien").Press(Keys.Enter)
+            .Do(Advance(6)).Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal([(10L, false)], _records);
+    }
+
+    [Fact]
+    public void Run_AutoPlayKeyPressesDuringPause_CountForPracticeTime()
+    {
+        var terminal = new ScriptedTerminal()
+            .Do(Advance(4)).Type("shien").Press(Keys.Enter)
+            .Do(Advance(100)).Press(Keys.Char('x'))
+            .Do(Advance(100)).Press(Keys.Escape)
+            .Do(Advance(5)).Press(Keys.Char('y'));
+        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal([(209L, false)], _records);
+    }
+
+    [Fact]
+    public void Run_AutoPlayEscThenNoDuringPause_PrintsNextExerciseWithoutReprintingResult()
+    {
+        var terminal = new ScriptedTerminal().Type("shien").Press(Keys.Enter, Keys.Escape, Keys.Char('n'));
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear
+            + "Dog\nEnter the translation: shien\n<E>Wrong. The correct answer is: chien<T>\n\n"
+            + "End this session? (y/n) n\nCat\nEnter the translation: ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_AutoPlayEscThenNoDuringPause_SpeaksNextExercise()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("shien").Press(Keys.Enter, Keys.Escape, Keys.Char('n'))
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal(["chien", "chat"], _spoken);
+    }
+
     private static Exercise Hello() => new("Hello", "bonjour");
 
     private static Exercise Dog() => new("Dog", "chien");

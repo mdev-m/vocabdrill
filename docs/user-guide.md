@@ -109,6 +109,8 @@ To practice spelling from sound, let vocabdrill speak the translation as soon as
 
 2. Restart vocabdrill.
 
+After a wrong or empty answer, read the correct answer, then press Enter or Space for the next word.
+
 Set `"AutoPlay": false`, or remove the line, to go back to recalling words without hearing them first. `pp` works in both modes.
 
 ## Change the theme

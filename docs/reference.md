@@ -125,6 +125,7 @@ Accents count: `e`, `é`, `è`, and `ê` are different letters, as are `c` and `
 | Practice | Enter | Checks the answer; on empty input, shows the correct answer |
 | Practice | `p` `p` | On empty input: reads the translation aloud (lower-case `p`, twice in a row) |
 | Practice | Esc | Asks `End this session? (y/n)`: `y` saves and returns to the menu, `n` continues with the same word |
+| After a wrong or empty answer, with `AutoPlay` | Enter or Space | Shows the next word; Esc asks `End this session? (y/n)`, and `n` shows the next word |
 | End of practice | any key | Returns to the menu |
 | Anywhere | Backspace | Deletes the last character |
 | Anywhere | Control-C, or closing the window | Saves the current practice and quits without asking |
@@ -153,7 +154,7 @@ Other keys, such as Tab, ↑, and ↓, are ignored.
 | `Theme` | A built-in theme name, or the name of a file in `configuration/themes/` without `.json`; case-sensitive | Colors |
 | `TargetLanguage` | A locale such as `fr_FR`: two lower-case letters, `_`, two capital letters | Language of the translations, used to pick a voice |
 | `Voice` | A voice name from `say -v '?'`, or `""` | Voice for `pp` and `AutoPlay`; `""` means the first voice for `TargetLanguage` |
-| `AutoPlay` | `true` or `false`, without quotes; optional, `false` when missing | Speak each translation when its word appears |
+| `AutoPlay` | `true` or `false`, without quotes; optional, `false` when missing | Speak each translation when its word appears, and wait for Enter or Space after a wrong or empty answer |
 
 `AutoPlay` is optional; the other five settings are required. Numbers must be whole numbers without quotes. Unknown settings are ignored.
 
@@ -193,7 +194,7 @@ vocabdrill speaks with the macOS `say` command. At startup it reads the voices f
 - When `Voice` is `""`, the first listed voice for `TargetLanguage` is used.
 - When no voice matches, `pp` is typed as ordinary text, `AutoPlay` speaks nothing, and the menu shows `Voice is unavailable: no voice found for NAME.`
 
-With `"AutoPlay": true`, the translation is spoken each time a word appears at `Enter the translation:`, including when it is shown again after Esc → `n`. `pp` still works.
+With `"AutoPlay": true`, the translation is spoken each time a word appears at `Enter the translation:`, including when it is shown again after Esc → `n`. `pp` still works. After a wrong or empty answer, the next word waits until you press Enter or Space, so it is not spoken while you read the correct answer. No hint is shown.
 
 Speech runs in the background; you can keep typing.
 

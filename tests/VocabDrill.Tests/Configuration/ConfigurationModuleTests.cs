@@ -14,6 +14,8 @@ public sealed class ConfigurationModuleTests : IDisposable
 
     private const string ThemesFolderName = "configuration/themes";
 
+    private const string TemporaryFileName = "configuration/.config.json.vocabdrill-tmp";
+
     private const string DefaultContent =
         "{\n" +
         "  \"WordRepetitionsAmount\": 5,\n" +
@@ -931,6 +933,186 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         Assert.Equal(new Config(5, 3, "Dark", "fr_FR", "Amélie (French (Canada))", false, true), ConfigurationModule.Load(_folder.Path));
     }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void CompleteOptionalFields_ReadOnlyFileInWritableFolder_LeavesBytesUnchanged()
+    {
+        WriteConfig(OneZeroZeroContent);
+        _folder.MakeFileReadOnly(ConfigFileName);
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(OneZeroZeroContent), ReadConfigBytes());
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void CompleteOptionalFields_ReadOnlyFileInWritableFolder_LeavesOnlyConfigFileInFolder()
+    {
+        WriteConfig(OneZeroZeroContent);
+        _folder.MakeFileReadOnly(ConfigFileName);
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal([ConfigPath()], Directory.GetFileSystemEntries(ConfigFolderPath()));
+    }
+
+    [Fact]
+    public void CompleteOptionalFields_LeftoverTemporaryFile_WritesCompletedContent()
+    {
+        WriteConfig(OneZeroZeroContent);
+        _folder.CreateFile([0x00, 0xFF, 0xC3, 0x0A, 0x7A], TemporaryFileName);
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(CompletedContent), ReadConfigBytes());
+    }
+
+    [Fact]
+    public void CompleteOptionalFields_LeftoverTemporaryFile_LeavesOnlyConfigFileInFolder()
+    {
+        WriteConfig(OneZeroZeroContent);
+        _folder.CreateFile([0x00, 0xFF, 0xC3, 0x0A, 0x7A], TemporaryFileName);
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal([ConfigPath()], Directory.GetFileSystemEntries(ConfigFolderPath()));
+    }
+
+    [Fact]
+    public void CompleteOptionalFields_OneZeroZeroFile_LeavesOnlyConfigFileInFolder()
+    {
+        WriteConfig(OneZeroZeroContent);
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal([ConfigPath()], Directory.GetFileSystemEntries(ConfigFolderPath()));
+    }
+
+    [Theory]
+    [InlineData(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead)]
+    [InlineData(UnixFileMode.UserRead | UnixFileMode.UserWrite)]
+    [InlineData(UnixFileMode.UserRead | UnixFileMode.UserWrite | UnixFileMode.GroupRead | UnixFileMode.GroupWrite | UnixFileMode.OtherRead | UnixFileMode.OtherWrite)]
+    [UnsupportedOSPlatform("windows")]
+    public void CompleteOptionalFields_OneZeroZeroFile_KeepsUnixFileMode(UnixFileMode mode)
+    {
+        WriteConfig(OneZeroZeroContent);
+        File.SetUnixFileMode(ConfigPath(), mode);
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal(mode, File.GetUnixFileMode(ConfigPath()));
+    }
+
+    [Fact]
+    public void CompleteOptionalFields_FileOpenBeforeCompletion_OpenHandleStillReadsOriginalBytes()
+    {
+        WriteConfig(OneZeroZeroContent);
+        using var handle = new FileStream(ConfigPath(), FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        using var content = new MemoryStream();
+        handle.CopyTo(content);
+        Assert.Equal(Encoding.UTF8.GetBytes(OneZeroZeroContent), content.ToArray());
+    }
+
+    [Fact]
+    public void CompleteOptionalFields_UnknownFieldWithEmoji_WritesEmojiAsEscapesAndAccentsAsTheyAre()
+    {
+        WriteConfig(
+            "{\n" +
+            "  \"WordRepetitionsAmount\": 5,\n" +
+            "  \"FileCompletionsForSuccess\": 3,\n" +
+            "  \"Theme\": \"Dark\",\n" +
+            "  \"TargetLanguage\": \"fr_FR\",\n" +
+            "  \"Voice\": \"\",\n" +
+            "  \"Note\": \"chat 😺 été\"\n" +
+            "}\n");
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal(
+            Encoding.UTF8.GetBytes(
+                "{\n" +
+                "  \"WordRepetitionsAmount\": 5,\n" +
+                "  \"FileCompletionsForSuccess\": 3,\n" +
+                "  \"Theme\": \"Dark\",\n" +
+                "  \"TargetLanguage\": \"fr_FR\",\n" +
+                "  \"Voice\": \"\",\n" +
+                "  \"Note\": \"chat \\uD83D\\uDE3A été\",\n" +
+                "  \"AutoPlay\": false,\n" +
+                "  \"DisplayVocabularyOnStart\": true\n" +
+                "}\n"),
+            ReadConfigBytes());
+    }
+
+    [Fact]
+    public void CompleteOptionalFields_AutoPlayInWrongCase_KeepsItAsUnknownAndAppendsAutoPlay()
+    {
+        WriteConfig(
+            "{\n" +
+            "  \"WordRepetitionsAmount\": 5,\n" +
+            "  \"FileCompletionsForSuccess\": 3,\n" +
+            "  \"Theme\": \"Dark\",\n" +
+            "  \"TargetLanguage\": \"fr_FR\",\n" +
+            "  \"Voice\": \"\",\n" +
+            "  \"autoplay\": true,\n" +
+            "  \"DisplayVocabularyOnStart\": true\n" +
+            "}\n");
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal(
+            Encoding.UTF8.GetBytes(
+                "{\n" +
+                "  \"WordRepetitionsAmount\": 5,\n" +
+                "  \"FileCompletionsForSuccess\": 3,\n" +
+                "  \"Theme\": \"Dark\",\n" +
+                "  \"TargetLanguage\": \"fr_FR\",\n" +
+                "  \"Voice\": \"\",\n" +
+                "  \"autoplay\": true,\n" +
+                "  \"DisplayVocabularyOnStart\": true,\n" +
+                "  \"AutoPlay\": false\n" +
+                "}\n"),
+            ReadConfigBytes());
+    }
+
+    [Fact]
+    public void CompleteOptionalFields_DuplicateAutoPlayLastValid_KeepsBothEntriesAndAppendsMissingField()
+    {
+        WriteConfig(
+            "{\n" +
+            "  \"WordRepetitionsAmount\": 5,\n" +
+            "  \"FileCompletionsForSuccess\": 3,\n" +
+            "  \"Theme\": \"Dark\",\n" +
+            "  \"TargetLanguage\": \"fr_FR\",\n" +
+            "  \"Voice\": \"\",\n" +
+            "  \"AutoPlay\": \"x\",\n" +
+            "  \"AutoPlay\": true\n" +
+            "}\n");
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal(
+            Encoding.UTF8.GetBytes(
+                "{\n" +
+                "  \"WordRepetitionsAmount\": 5,\n" +
+                "  \"FileCompletionsForSuccess\": 3,\n" +
+                "  \"Theme\": \"Dark\",\n" +
+                "  \"TargetLanguage\": \"fr_FR\",\n" +
+                "  \"Voice\": \"\",\n" +
+                "  \"AutoPlay\": \"x\",\n" +
+                "  \"AutoPlay\": true,\n" +
+                "  \"DisplayVocabularyOnStart\": true\n" +
+                "}\n"),
+            ReadConfigBytes());
+    }
+
+    private string ConfigPath() => Path.Combine(_folder.Path, ConfigFileName);
+
+    private string ConfigFolderPath() => Path.Combine(_folder.Path, ConfigFolderName);
 
     private byte[] ReadConfigBytes() => File.ReadAllBytes(Path.Combine(_folder.Path, ConfigFileName));
 

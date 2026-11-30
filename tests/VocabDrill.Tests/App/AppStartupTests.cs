@@ -466,6 +466,20 @@ public sealed class AppStartupTests : IDisposable
     }
 
     [Fact]
+    public void Start_CompleteConfigInOwnFormatting_LeavesBytesUnchanged()
+    {
+        const string content =
+            "{\"Voice\":\"Thomas\",\"WordRepetitionsAmount\":7,\"FileCompletionsForSuccess\":2,\r\n" +
+            "\"Theme\":\"Nord\",\"TargetLanguage\":\"fr_FR\",\"Note\":\"chat 😺 été\",\"AutoPlay\":true,\"DisplayVocabularyOnStart\":false}";
+        WriteRawConfig(content);
+        var app = CreateApp(new ScriptedTerminal());
+
+        app.Start();
+
+        Assert.Equal(Encoding.UTF8.GetBytes(content), File.ReadAllBytes(PathOf(ConfigPath)));
+    }
+
+    [Fact]
     [UnsupportedOSPlatform("windows")]
     public void Start_ConfigWithoutOptionalFieldsInReadOnlyFolder_ExposesUserValues()
     {

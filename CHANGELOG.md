@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-11-30
+
 ### Added
 
 - `AutoPlay` setting: speaks the translation when a word appears, to practice spelling from sound. Off by default; existing configuration files stay valid.
@@ -28,5 +30,6 @@ First release.
 - Confirmation questions before ending a practice (`End this session? (y/n)`) and before quitting from the menu (`Quit vocabdrill? (y/n)`).
 - Install script for macOS on Apple silicon, with 15 English–French demo word lists.
 
-[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.0.0...HEAD
+[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/mdev-m/vocabdrill/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/mdev-m/vocabdrill/releases/tag/v1.0.0

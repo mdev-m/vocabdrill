@@ -8,7 +8,7 @@ internal sealed class PracticeModule
     private readonly PracticeTimer _timer;
     private readonly PracticeColors _colors;
     private readonly Action<string>? _speak;
-    private readonly IReadOnlyList<Exercise> _exercises;
+    private readonly string? _vocabulary;
     private readonly PracticeOptions _options;
     private readonly Action<long, bool> _record;
     private readonly Lock _gate = new();
@@ -32,7 +32,7 @@ internal sealed class PracticeModule
         _random = random;
         _colors = colors;
         _speak = speak;
-        _exercises = exercises;
+        _vocabulary = options.DisplayVocabularyOnStart ? VocabularyTable.Text(exercises) : null;
         _options = options;
         _record = record;
     }
@@ -40,9 +40,9 @@ internal sealed class PracticeModule
     public void Run()
     {
         _terminal.Write(ThemeModule.ClearScreen);
-        if (_options.DisplayVocabularyOnStart)
+        if (_vocabulary is not null)
         {
-            WriteVocabulary();
+            _terminal.Write(_vocabulary);
         }
 
         _timer.Start();
@@ -87,9 +87,6 @@ internal sealed class PracticeModule
     }
 
     public void Interrupt() => StopAndRecord();
-
-    private void WriteVocabulary() =>
-        _terminal.Write(string.Concat(VocabularyTable.Render(_exercises).Select(line => line + "\n")));
 
     private bool Continue()
     {

@@ -41,19 +41,26 @@ internal static partial class ConfigurationModule
 
     private static Config? ConfigFrom(JsonElement root)
     {
-        if (!JsonFields.TryGetInt32InRange(root, "WordRepetitionsAmount", MinimumCount, MaximumCount, out var wordRepetitionsAmount)
-            || !JsonFields.TryGetInt32InRange(root, "FileCompletionsForSuccess", MinimumCount, MaximumCount, out var fileCompletionsForSuccess)
-            || !JsonFields.TryGetString(root, "Theme", out var theme)
-            || !JsonFields.TryGetString(root, "TargetLanguage", out var targetLanguage)
-            || !JsonFields.TryGetString(root, "Voice", out var voice)
-            || !JsonFields.TryGetOptionalBoolean(root, "AutoPlay", false, out var autoPlay)
-            || !JsonFields.TryGetOptionalBoolean(root, "DisplayVocabularyOnStart", true, out var displayVocabularyOnStart)
+        if (!JsonFields.TryGetInt32InRange(root, nameof(Config.WordRepetitionsAmount), MinimumCount, MaximumCount, out var wordRepetitionsAmount)
+            || !JsonFields.TryGetInt32InRange(root, nameof(Config.FileCompletionsForSuccess), MinimumCount, MaximumCount, out var fileCompletionsForSuccess)
+            || !JsonFields.TryGetString(root, nameof(Config.Theme), out var theme)
+            || !JsonFields.TryGetString(root, nameof(Config.TargetLanguage), out var targetLanguage)
+            || !JsonFields.TryGetString(root, nameof(Config.Voice), out var voice)
+            || !JsonFields.TryGetOptionalBoolean(root, nameof(Config.AutoPlay), Defaults.DefaultConfig.AutoPlay, out var autoPlay)
+            || !JsonFields.TryGetOptionalBoolean(root, nameof(Config.DisplayVocabularyOnStart), Defaults.DefaultConfig.DisplayVocabularyOnStart, out var displayVocabularyOnStart)
             || !TargetLanguagePattern().IsMatch(targetLanguage))
         {
             return null;
         }
 
-        return new Config(wordRepetitionsAmount, fileCompletionsForSuccess, theme, targetLanguage, voice, autoPlay, displayVocabularyOnStart);
+        return new Config(
+            wordRepetitionsAmount,
+            fileCompletionsForSuccess,
+            theme,
+            targetLanguage,
+            voice,
+            AutoPlay: autoPlay,
+            DisplayVocabularyOnStart: displayVocabularyOnStart);
     }
 
     private static bool IsKnownTheme(string theme, string themesFolder)

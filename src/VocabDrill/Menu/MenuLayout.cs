@@ -48,8 +48,6 @@ internal static class MenuLayout
             Number(row.Words),
             Number(row.Completions));
 
-    internal static string SeparatorLine(string category) => TextLayout.SeparatorLine(category);
-
     private static void AddList(List<MenuLine> lines, IReadOnlyList<MenuRow> rows, int page, int fileCompletionsForSuccess)
     {
         if (rows.Count == 0)
@@ -64,7 +62,7 @@ internal static class MenuLayout
             var category = row.File.Category;
             if (category is not null && category != previousCategory)
             {
-                lines.Add(Plain(SeparatorLine(category)));
+                lines.Add(Plain(TextLayout.SeparatorLine(category)));
             }
 
             lines.Add(new MenuLine(RowLine(row), row.Completions >= fileCompletionsForSuccess));

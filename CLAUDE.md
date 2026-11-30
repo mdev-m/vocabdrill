@@ -64,7 +64,7 @@ The user has authorized the main session to implement the spec module by module 
 
 Per cycle: `test-writer` (red) → verify red → commit → `implementer` (green) → verify green → commit → `reviewer` → refactor (`implementer` / `test-writer`) → commit → coverage hardening → mutation testing (Stryker.NET); surviving mutants go back to `test-writer`.
 
-- **Mutation testing:** Stryker.NET (`tests/VocabDrill.Tests/stryker-config.json`) breaks below 80 %. Surviving mutants go to `test-writer`; equivalent mutants (no observable difference) are listed in the PR instead.
+- **Mutation testing:** Stryker.NET (`tests/VocabDrill.Tests/stryker-config.json`) breaks below 80 %. In CI it runs only when a PR changes `*.cs`, `stryker-config.json`, or `dotnet-tools.json` (otherwise the required job passes without running), and not on pushes to `main`; the PR label `mutation` or a manual run of the CI workflow forces it. Surviving mutants go to `test-writer`; equivalent mutants (no observable difference) are listed in the PR instead.
 - **Verify, don't trust:** after every agent run, the main session runs `dotnet test` itself and checks the diff (scope, no comments, en ↔ fr data).
 - **Spec gaps:** decide the most conservative option, edit the spec pointwise in a `docs(spec):` commit, add an entry to `docs/decisions.md` marked *(decided by agent, pending review)*, and list it in the PR description. Do not stop.
 - **Stop and ask the user only** when CI stays red after two fix attempts, an action is blocked by permissions, or a change would rewrite `main` history or weaken protections.

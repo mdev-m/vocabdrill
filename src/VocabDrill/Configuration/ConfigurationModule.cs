@@ -43,8 +43,13 @@ internal static partial class ConfigurationModule
             return;
         }
 
-        var completed = Completed(root, missing);
-        WriteIgnoringFailures(() => File.WriteAllBytes(ConfigPath(appFolder), completed));
+        var path = ConfigPath(appFolder);
+        if (IsWriteProtected(path))
+        {
+            return;
+        }
+
+        AtomicFile.TryReplace(path, Completed(root, missing));
     }
 
     internal static Config Restore(string appFolder)
@@ -113,6 +118,9 @@ internal static partial class ConfigurationModule
         {
         }
     }
+
+    private static bool IsWriteProtected(string path) =>
+        !OperatingSystem.IsWindows() && !File.GetUnixFileMode(path).HasFlag(UnixFileMode.UserWrite);
 
     private static Config? Parse(ReadOnlyMemory<byte> bytes) => JsonFields.ParseObject(bytes, ConfigFrom);
 

@@ -160,5 +160,43 @@ scenario_sigterm() {
   echo "PASS: SIGTERM during a practice"
 }
 
+autoplay_pause_input() {
+  sleep 1; printf 'seasons\r'
+  sleep 0.5; printf '1\r'
+  sleep 0.5; printf 'ete\r'
+  sleep 0.5; printf 'x'
+  sleep 0.5; printf ' '
+  sleep 0.5; printf 'été\r'
+  sleep 0.5; printf 'x'
+  sleep 1; printf '\033'
+  sleep 0.5; printf 'y'
+  sleep 1
+}
+
+scenario_autoplay_pause() {
+  local folder
+  folder="$(new_app_folder autoplay)"
+  mkdir -p "$folder/configuration"
+  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "xx_XX",\n  "Voice": "",\n  "AutoPlay": true\n}\n' > "$folder/configuration/config.json"
+  run_in_pty "$folder" autoplay_pause_input
+
+  expect_lines_in_order "$folder/output.txt" \
+    'Voice is unavailable: no voice found for xx_XX\.' \
+    'Enter a file name or number: seasons' \
+    'Enter repetitions per word \(5\): 1' \
+    'summer' \
+    'Enter the translation: ete' \
+    'Wrong\. The correct answer is: été' \
+    '' \
+    'summer' \
+    'Enter the translation: été' \
+    'Great!' \
+    'CONGRATULATIONS!!!' \
+    'Quit vocabdrill\? \(y/n\) y'
+  [[ "$(statistics_field "$folder" FileCompletions)" == 1 ]] || fail "statistics FileCompletions"
+  echo "PASS: AutoPlay pause after a wrong answer"
+}
+
 scenario_success
 scenario_sigterm
+scenario_autoplay_pause

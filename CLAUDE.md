@@ -31,7 +31,7 @@ tests/e2e/pty-scenarios.sh publish/vocabdrill        # end-to-end scenarios in a
 - `install.sh` — the install script published with each release; `.github/scripts/package-release.sh` builds the archive and `SHA256SUMS`.
 - User documentation: `README.md`, `docs/getting-started.md` (tutorial), `docs/user-guide.md` (how-to), `docs/reference.md` (reference), `docs/how-it-works.md` (explanation), `CHANGELOG.md` (Keep a Changelog). A change of behavior updates them with the spec.
 - `Directory.Build.props` — nullable, warnings as errors, analyzers `latest-recommended`, code style enforced in build.
-- `.claude/` — TDD agents, skill, and hook (see below).
+- `.claude/` — TDD agents, skill, and hook (see below); skill `word-lists` creates user word lists (from words, from another dictionary, from PDF pages) and checks them with `scripts/check-list.sh`.
 
 ## Code conventions
 

@@ -322,7 +322,8 @@ The screen is cleared. The timer starts when the first exercise appears.
 | Non-empty, different | `Wrong. The correct answer is: {translation}` (Error color) | — |
 | Empty | `The correct answer is: {translation}` | — |
 
-5. When the collection is empty, finish (§10.4). Otherwise go to step 1.
+5. When AutoPlay is `true` (§6.1) and the result is not `Great!`, wait after the empty line for Enter or Space; nothing is printed, and other keys are ignored. Esc prints `End this session? (y/n)`: `y` as in §10.3; `n` continues with step 6.
+6. When the collection is empty, finish (§10.4). Otherwise go to step 1.
 
 The user's input appears on the prompt line; the result goes on the next line, followed by an empty line that separates it from the next exercise:
 
@@ -418,7 +419,7 @@ Total practice time = sum of TotalPracticeSeconds of all records, including reco
 
 At `Enter the translation:`, when the input is empty, typing lower-case `p` and then `p` as two consecutive key presses (any other key in between breaks the pair) erases both characters and speaks the current exercise's translation: `/usr/bin/say` runs directly, without a shell, with the arguments `-v`, `{voice}`, `{translation}`. Speech runs in the background; input stays available. Each `pp` starts a new `say`; a failure to start it is ignored. While voice is disabled, `pp` is ordinary input.
 
-When AutoPlay is `true`, the translation is also spoken the same way each time an exercise is printed (§10.2 step 3, and again after Esc → `n`), right after `Enter the translation:` appears. While voice is disabled, nothing is spoken. `pp` works as above.
+When AutoPlay is `true`, the translation is also spoken the same way each time an exercise is printed (§10.2 step 3, and again after Esc → `n`), right after `Enter the translation:` appears. While voice is disabled, nothing is spoken. `pp` works as above. After a wrong or empty answer the next exercise waits for Enter or Space (§10.2 step 5), so its speech does not start while the correct answer is being read.
 
 ## 13. Signals and hard exit
 

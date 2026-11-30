@@ -667,7 +667,7 @@ public sealed class AppMenuTests : IDisposable
     [Fact]
     public void RunMenu_DisplayVocabularyOnStartMissing_PrintsVocabularyBeforeFirstExercise()
     {
-        WriteConfig(displayVocabulary: null);
+        WriteConfig(displayVocabularyOnStart: null);
         AddFile("furniture.txt", "7f3a9c2e", "a sofa\tun canapé", "a chair\tune chaise");
         _random.WithPicks(0);
         var app = StartApp();
@@ -689,7 +689,7 @@ public sealed class AppMenuTests : IDisposable
     [Fact]
     public void RunMenu_DisplayVocabularyOnStartFalse_PrintsFirstExerciseRightAfterClear()
     {
-        WriteConfig(displayVocabulary: "false");
+        WriteConfig(displayVocabularyOnStart: "false");
         AddFile("furniture.txt", "7f3a9c2e", "a sofa\tun canapé", "a chair\tune chaise");
         _random.WithPicks(0);
         var app = StartApp();
@@ -1070,7 +1070,7 @@ public sealed class AppMenuTests : IDisposable
         return app;
     }
 
-    private void WriteConfig(int repetitions = 5, int completionsForSuccess = 3, string theme = "Dark", string voice = "Thomas", string? autoPlay = null, string? displayVocabulary = "false")
+    private void WriteConfig(int repetitions = 5, int completionsForSuccess = 3, string theme = "Dark", string voice = "Thomas", string? autoPlay = null, string? displayVocabularyOnStart = "false")
     {
         _folder.CreateFolder("configuration");
         _folder.CreateFile(
@@ -1081,7 +1081,7 @@ public sealed class AppMenuTests : IDisposable
             "  \"TargetLanguage\": \"fr_FR\",\n" +
             $"  \"Voice\": \"{voice}\"" +
             (autoPlay is null ? string.Empty : $",\n  \"AutoPlay\": {autoPlay}") +
-            (displayVocabulary is null ? string.Empty : $",\n  \"DisplayVocabularyOnStart\": {displayVocabulary}") +
+            (displayVocabularyOnStart is null ? string.Empty : $",\n  \"DisplayVocabularyOnStart\": {displayVocabularyOnStart}") +
             "\n}\n",
             "configuration/config.json");
     }

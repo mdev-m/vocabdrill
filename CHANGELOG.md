@@ -12,6 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
+- At startup, vocabdrill adds settings that are missing from a valid `configuration/config.json` (for example `AutoPlay` and `DisplayVocabularyOnStart` after an update from 1.0.0), with their default values. Your settings are kept.
 - With `AutoPlay` on, a wrong or empty answer waits for Enter or Space before the next word, so its speech does not start while you read the correct answer.
 
 ## [1.1.0] - 2026-11-30

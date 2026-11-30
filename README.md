@@ -100,7 +100,7 @@ gh attestation verify vocabdrill-osx-arm64.tar.gz --repo mdev-m/vocabdrill
 
 ### Update
 
-Run the quick install command again. It replaces the executable and the license file. Your word lists, configuration, and progress stay as they are.
+Run the quick install command again. It replaces the executable and the license file. Your word lists, configuration, and progress stay as they are. At its next start, vocabdrill adds settings introduced by the new version to your configuration, with their default values.
 
 ### Uninstall
 

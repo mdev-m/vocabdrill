@@ -106,7 +106,7 @@ To practice spelling from sound, let vocabdrill speak the translation as soon as
    "AutoPlay": true
    ```
 
-   A file created by vocabdrill 1.0.0 has no `AutoPlay` line: add it after `Voice`, and put a comma at the end of the `Voice` line.
+   If your file has no `AutoPlay` line, start vocabdrill once: it adds the line with `false`.
 
 2. Restart vocabdrill.
 

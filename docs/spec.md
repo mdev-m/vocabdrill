@@ -126,7 +126,8 @@ Accents and diacritics are significant: `e`, `é`, `è`, `ê` are different lett
   "Theme": "Dark",
   "TargetLanguage": "en_US",
   "Voice": "",
-  "AutoPlay": false
+  "AutoPlay": false,
+  "DisplayVocabularyOnStart": true
 }
 ```
 
@@ -138,6 +139,7 @@ Accents and diacritics are significant: `e`, `é`, `è`, `ê` are different lett
 | TargetLanguage | string matching `^[a-z]{2}_[A-Z]{2}$` | Locale of translations, used to pick a voice |
 | Voice | string, may be empty | Name of a macOS voice; empty means the first listed voice for TargetLanguage (§12.1) |
 | AutoPlay | `true` or `false`; optional, a missing field means `false` | Speak the translation when an exercise appears (§12.2) |
+| DisplayVocabularyOnStart | `true` or `false`; optional, a missing field means `true` | Print the file's originals and translations before the first exercise (§10.2) |
 
 - The file is valid when it is a JSON object containing all fields except the optional ones, with valid values. Unknown fields are ignored. Integers must be JSON integers (`5.0` is invalid), strings must be JSON strings, booleans must be JSON `true` or `false`, and `null` is invalid. A UTF-8 BOM is accepted.
 - A Theme name is matched case-sensitively; a name containing `/` is invalid.
@@ -309,7 +311,13 @@ A practice is recorded under the file's ID read when the practice starts; a file
 
 ### 10.2 Loop
 
-The screen is cleared. The timer starts when the first exercise appears.
+The screen is cleared. When DisplayVocabularyOnStart is `true`, the vocabulary is printed first:
+
+- the separator line of §9.2 with the title `VOCABULARY` (§16 Vocabulary);
+- one line per exercise, in file order: the `Original`, padded with spaces to the length of the longest `Original` plus two, then the `Translation`. Lengths are counted as in §9.2; nothing is cut; lines have no trailing spaces;
+- an empty line.
+
+The timer starts when the first exercise appears.
 
 1. Pick a random exercise from the remaining collection with uniform probability. When the collection has more than one exercise, repeat the pick until it differs from the last shown exercise.
 2. Print the exercise's `Original`.
@@ -467,6 +475,7 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | FileInvalidEncoding | `The file must be UTF-8 encoded.` |
 | FileAccessDenied | `Cannot read the file: permission denied.` |
 | FileReadFailed | `Could not read the file: general error.` |
+| Vocabulary | `VOCABULARY` |
 | TranslationPrompt | `Enter the translation:` |
 | Correct | `Great!` |
 | Wrong | `Wrong. The correct answer is: {translation}` |
@@ -601,5 +610,17 @@ content/Empty/
 | Missing `Voice` field | invalid |
 | Missing `AutoPlay` field | valid; AutoPlay is `false` |
 | `AutoPlay: "true"`, `1`, or `null` | invalid |
+| Missing `DisplayVocabularyOnStart` field | valid; DisplayVocabularyOnStart is `true` |
 | Extra field `"Foo": 1` | valid |
 | File absent or not JSON | invalid |
+
+### 17.12 Vocabulary (W = 80)
+
+`a sofa` → `un canapé`, `a chair` → `une chaise`:
+
+```
+================================== VOCABULARY ==================================
+a sofa   un canapé
+a chair  une chaise
+
+```

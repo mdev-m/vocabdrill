@@ -347,7 +347,7 @@ Every shown exercise counts as practiced, including exercises answered with empt
 ### 10.3 Exit with Esc
 
 - Esc at any moment of input discards the typed text and prints `End this session? (y/n)`.
-- `n` — print the same exercise again and continue. SuccessAmount values and the collection stay unchanged.
+- `n` — print the same exercise again and continue (in the pause of §10.2 step 5, continue with the next exercise instead). SuccessAmount values and the collection stay unchanged.
 - `y` — stop the timer and update statistics: add the practice time; add 1 file completion when every exercise of the file was shown at least once. Clear the screen and show the menu.
 - The question is printed on a new line after the discarded input.
 - Keys other than `y` and `n` (case-insensitive) are ignored.

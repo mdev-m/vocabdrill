@@ -98,12 +98,14 @@ To install more voices, open **System Settings > Accessibility > Spoken Content*
 
 To practice spelling from sound, let vocabdrill speak the translation as soon as a word appears, then type what you hear:
 
-1. In `configuration/config.json`, add `AutoPlay` after `Voice`:
+1. In `configuration/config.json`, set `AutoPlay` to `true`:
 
    ```json
    "Voice": "",
    "AutoPlay": true
    ```
+
+   A file created by vocabdrill 1.0.0 has no `AutoPlay` line: add it after `Voice`, and put a comma at the end of the `Voice` line.
 
 2. Restart vocabdrill.
 

@@ -8,6 +8,7 @@ internal sealed class PracticeModule
     private readonly PracticeTimer _timer;
     private readonly PracticeColors _colors;
     private readonly Action<string>? _speak;
+    private readonly bool _autoPlay;
     private readonly Action<long, bool> _record;
     private readonly Lock _gate = new();
     private long? _stoppedSeconds;
@@ -30,6 +31,7 @@ internal sealed class PracticeModule
         _random = random;
         _colors = colors;
         _speak = speak;
+        _autoPlay = autoPlay;
         _record = record;
     }
 
@@ -41,6 +43,11 @@ internal sealed class PracticeModule
         while (true)
         {
             _terminal.Write($"{_session.Current.Original}\n{Messages.TranslationPrompt} ");
+            if (_autoPlay && _speak is not null)
+            {
+                _speak(_session.Current.Translation);
+            }
+
             var input = InputReader.ReadLine(_terminal, false, Play());
             if (input is InputLine.Entered entered)
             {

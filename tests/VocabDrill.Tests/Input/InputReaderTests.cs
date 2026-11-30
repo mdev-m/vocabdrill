@@ -696,6 +696,65 @@ public sealed class InputReaderTests
         Assert.Equal("", terminal.Output);
     }
 
+    [Theory]
+    [InlineData('\r', ConsoleKey.Enter)]
+    [InlineData(' ', ConsoleKey.Spacebar)]
+    public void WaitForContinue_EnterOrSpace_ReturnsTrue(char keyChar, ConsoleKey key)
+    {
+        var terminal = new ScriptedTerminal(Keys.Special(keyChar, key));
+
+        var result = InputReader.WaitForContinue(terminal);
+
+        Assert.True(result);
+    }
+
+    [Fact]
+    public void WaitForContinue_Escape_ReturnsFalse()
+    {
+        var terminal = new ScriptedTerminal(Keys.Escape);
+
+        var result = InputReader.WaitForContinue(terminal);
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void WaitForContinue_OtherKeysBeforeSpace_ReadsUpToSpace()
+    {
+        var terminal = new ScriptedTerminal(
+            Keys.Char('c'), Keys.Char('y'), Keys.Char('n'), Keys.Char('é'), Keys.Backspace, Keys.LeftArrow, Keys.RightArrow,
+            Keys.Special('\t', ConsoleKey.Tab), Keys.Char(' '), Keys.Char('a'));
+
+        var result = InputReader.WaitForContinue(terminal);
+
+        Assert.True(result);
+        Assert.Equal(1, terminal.RemainingKeys);
+    }
+
+    [Fact]
+    public void WaitForContinue_OtherKeysBeforeEscape_ReturnsFalse()
+    {
+        var terminal = new ScriptedTerminal(Keys.Char('c'), Keys.Backspace, Keys.RightArrow, Keys.Escape, Keys.Char('a'));
+
+        var result = InputReader.WaitForContinue(terminal);
+
+        Assert.False(result);
+        Assert.Equal(1, terminal.RemainingKeys);
+    }
+
+    [Theory]
+    [InlineData('\r', ConsoleKey.Enter)]
+    [InlineData(' ', ConsoleKey.Spacebar)]
+    [InlineData('\u001b', ConsoleKey.Escape)]
+    public void WaitForContinue_AnyKeys_EchoesNothing(char keyChar, ConsoleKey key)
+    {
+        var terminal = new ScriptedTerminal(Keys.Char('c'), Keys.Char('h'), Keys.Backspace, Keys.Special(keyChar, key));
+
+        InputReader.WaitForContinue(terminal);
+
+        Assert.Equal("", terminal.Output);
+    }
+
     private void Play()
     {
         _plays++;

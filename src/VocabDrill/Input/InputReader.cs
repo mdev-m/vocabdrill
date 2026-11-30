@@ -63,6 +63,11 @@ internal static class InputReader
         }
     }
 
+    internal static bool WaitForContinue(ITerminal terminal)
+    {
+        throw new NotImplementedException();
+    }
+
     internal static void WaitForAnyKey(ITerminal terminal)
     {
         terminal.ReadKey();

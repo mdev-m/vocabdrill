@@ -21,6 +21,7 @@ internal sealed class PracticeModule
         TimeProvider timeProvider,
         PracticeColors colors,
         Action<string>? speak,
+        bool autoPlay,
         Action<long, bool> record)
     {
         _timer = new PracticeTimer(timeProvider);

@@ -42,13 +42,14 @@ internal sealed class PracticeModule
         _session.Next(_random);
         while (true)
         {
+            var play = Play();
             _terminal.Write($"{_session.Current.Original}\n{Messages.TranslationPrompt} ");
-            if (_autoPlay && _speak is not null)
+            if (_autoPlay)
             {
-                _speak(_session.Current.Translation);
+                play?.Invoke();
             }
 
-            var input = InputReader.ReadLine(_terminal, false, Play());
+            var input = InputReader.ReadLine(_terminal, false, play);
             if (input is InputLine.Entered entered)
             {
                 ShowResult(_session.Answer(entered.Text));

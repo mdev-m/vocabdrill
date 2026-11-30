@@ -141,7 +141,8 @@ Other keys, such as Tab, ↑, and ↓, are ignored.
   "FileCompletionsForSuccess": 3,
   "Theme": "Dark",
   "TargetLanguage": "en_US",
-  "Voice": ""
+  "Voice": "",
+  "AutoPlay": false
 }
 ```
 
@@ -151,9 +152,10 @@ Other keys, such as Tab, ↑, and ↓, are ignored.
 | `FileCompletionsForSuccess` | Integer, 1–99 | Completions after which a menu row is shown in the Success color |
 | `Theme` | A built-in theme name, or the name of a file in `configuration/themes/` without `.json`; case-sensitive | Colors |
 | `TargetLanguage` | A locale such as `fr_FR`: two lower-case letters, `_`, two capital letters | Language of the translations, used to pick a voice |
-| `Voice` | A voice name from `say -v '?'`, or `""` | Voice for `pp`; `""` means the first voice for `TargetLanguage` |
+| `Voice` | A voice name from `say -v '?'`, or `""` | Voice for `pp` and `AutoPlay`; `""` means the first voice for `TargetLanguage` |
+| `AutoPlay` | `true` or `false`, without quotes; optional, `false` when missing | Speak each translation when its word appears |
 
-All five settings are required. Numbers must be whole numbers without quotes. Unknown settings are ignored.
+`AutoPlay` is optional; the other five settings are required. Numbers must be whole numbers without quotes. Unknown settings are ignored.
 
 vocabdrill reads the file at startup and never changes it, except when you ask it to restore the defaults. The defaults are the values shown above. The install script creates the file with `"TargetLanguage": "fr_FR"`, to match the French demo lists.
 
@@ -189,7 +191,9 @@ vocabdrill speaks with the macOS `say` command. At startup it reads the voices f
 
 - When `Voice` is set, it must match a listed name, ignoring case. Names of newer voices include the language, for example `Eddy (French (France))`.
 - When `Voice` is `""`, the first listed voice for `TargetLanguage` is used.
-- When no voice matches, `pp` is typed as ordinary text and the menu shows `Voice is unavailable: no voice found for NAME.`
+- When no voice matches, `pp` is typed as ordinary text, `AutoPlay` speaks nothing, and the menu shows `Voice is unavailable: no voice found for NAME.`
+
+With `"AutoPlay": true`, the translation is spoken each time a word appears at `Enter the translation:`, including when it is shown again after Esc → `n`. `pp` still works.
 
 Speech runs in the background; you can keep typing.
 

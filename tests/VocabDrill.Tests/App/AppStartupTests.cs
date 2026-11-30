@@ -443,6 +443,54 @@ public sealed class AppStartupTests : IDisposable
         Assert.StartsWith("Voice is unavailable: no voice found for Thomas.\n" + Welcome, output, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Start_ConfigWithoutOptionalFields_AppendsOptionalFieldsToFile()
+    {
+        WriteConfig("Nord", "fr_FR", "Amélie (French (Canada))");
+        var app = CreateApp(new ScriptedTerminal());
+
+        app.Start();
+
+        Assert.Equal(
+            Encoding.UTF8.GetBytes(
+                "{\n" +
+                "  \"WordRepetitionsAmount\": 7,\n" +
+                "  \"FileCompletionsForSuccess\": 2,\n" +
+                "  \"Theme\": \"Nord\",\n" +
+                "  \"TargetLanguage\": \"fr_FR\",\n" +
+                "  \"Voice\": \"Amélie (French (Canada))\",\n" +
+                "  \"AutoPlay\": false,\n" +
+                "  \"DisplayVocabularyOnStart\": true\n" +
+                "}\n"),
+            File.ReadAllBytes(PathOf(ConfigPath)));
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Start_ConfigWithoutOptionalFieldsInReadOnlyFolder_ExposesUserValues()
+    {
+        WriteReadOnlyRawConfig(ConfigText("Nord", "fr_FR", "Thomas"));
+        var app = CreateApp(new ScriptedTerminal());
+
+        var started = app.Start();
+
+        Assert.True(started);
+        Assert.Equal(new Config(7, 2, "Nord", "fr_FR", "Thomas", false, true), app.Config);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Start_ConfigWithoutOptionalFieldsInReadOnlyFolder_PrintsOnlyScreenFill()
+    {
+        WriteReadOnlyRawConfig(ConfigText("Nord", "fr_FR", "Thomas"));
+        var terminal = new ScriptedTerminal();
+        var app = CreateApp(terminal);
+
+        app.Start();
+
+        Assert.Equal(NordTrueColor + Clear, terminal.Output);
+    }
+
     public static TheoryData<string?> InvalidConfigs() =>
         new(null, "not json", "{\"WordRepetitionsAmount\": 0, \"FileCompletionsForSuccess\": 3, \"Theme\": \"Dark\", \"TargetLanguage\": \"en_US\", \"Voice\": \"\"}");
 
@@ -465,14 +513,16 @@ public sealed class AppStartupTests : IDisposable
     }
 
     private void WriteConfig(string theme, string targetLanguage, string voice) =>
-        WriteRawConfig(
-            "{\n" +
-            "  \"WordRepetitionsAmount\": 7,\n" +
-            "  \"FileCompletionsForSuccess\": 2,\n" +
-            $"  \"Theme\": \"{theme}\",\n" +
-            $"  \"TargetLanguage\": \"{targetLanguage}\",\n" +
-            $"  \"Voice\": \"{voice}\"\n" +
-            "}\n");
+        WriteRawConfig(ConfigText(theme, targetLanguage, voice));
+
+    private static string ConfigText(string theme, string targetLanguage, string voice) =>
+        "{\n" +
+        "  \"WordRepetitionsAmount\": 7,\n" +
+        "  \"FileCompletionsForSuccess\": 2,\n" +
+        $"  \"Theme\": \"{theme}\",\n" +
+        $"  \"TargetLanguage\": \"{targetLanguage}\",\n" +
+        $"  \"Voice\": \"{voice}\"\n" +
+        "}\n";
 
     private void WriteRawConfig(string? content)
     {

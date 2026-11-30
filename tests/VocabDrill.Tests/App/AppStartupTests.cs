@@ -27,7 +27,8 @@ public sealed class AppStartupTests : IDisposable
         "  \"FileCompletionsForSuccess\": 3,\n" +
         "  \"Theme\": \"Dark\",\n" +
         "  \"TargetLanguage\": \"en_US\",\n" +
-        "  \"Voice\": \"\"\n" +
+        "  \"Voice\": \"\",\n" +
+        "  \"AutoPlay\": false\n" +
         "}\n";
 
     private const string Voices =
@@ -62,7 +63,7 @@ public sealed class AppStartupTests : IDisposable
 
         app.Start();
 
-        Assert.Equal(new Config(7, 2, "Nord", "fr_FR", "Thomas"), app.Config);
+        Assert.Equal(new Config(7, 2, "Nord", "fr_FR", "Thomas", false), app.Config);
     }
 
     [Fact]
@@ -170,7 +171,7 @@ public sealed class AppStartupTests : IDisposable
 
         app.Start();
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", ""), app.Config);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false), app.Config);
     }
 
     [Theory]
@@ -206,7 +207,7 @@ public sealed class AppStartupTests : IDisposable
 
         app.Start();
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", ""), app.Config);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false), app.Config);
     }
 
     [Fact]

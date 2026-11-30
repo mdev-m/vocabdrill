@@ -95,6 +95,9 @@ scenario_success() {
     'File not found\.' \
     'Enter a file name or number: seasons' \
     'Enter repetitions per word \(5\): 1' \
+    '={34} VOCABULARY ={34}' \
+    'summer  été' \
+    '' \
     'summer' \
     'Enter the translation: ete' \
     'Wrong\. The correct answer is: été' \
@@ -116,7 +119,7 @@ scenario_success() {
   perl -0777 -ne 'exit(/Enter a file name or number: \r?\nQuit vocabdrill\? \(y\/n\) y\r?\n\e\[0m\e\[2J\e\[H/ ? 0 : 1)' "$folder/output.raw" \
     || fail "exit sequence after Esc and y at the menu"
 
-  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "en_US",\n  "Voice": "",\n  "AutoPlay": false\n}\n' > "$work/expected-config.json"
+  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "en_US",\n  "Voice": "",\n  "AutoPlay": false,\n  "DisplayVocabularyOnStart": true\n}\n' > "$work/expected-config.json"
   cmp -s "$work/expected-config.json" "$folder/configuration/config.json" || fail "restored config.json"
   [[ -f "$folder/configuration/themes/Dark.json" ]] || fail "Dark.json recreated"
 

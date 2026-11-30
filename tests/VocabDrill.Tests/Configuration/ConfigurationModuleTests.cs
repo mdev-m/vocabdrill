@@ -20,12 +20,13 @@ public sealed class ConfigurationModuleTests : IDisposable
         "  \"Theme\": \"Dark\",\n" +
         "  \"TargetLanguage\": \"en_US\",\n" +
         "  \"Voice\": \"\",\n" +
-        "  \"AutoPlay\": false\n" +
+        "  \"AutoPlay\": false,\n" +
+        "  \"DisplayVocabularyOnStart\": true\n" +
         "}\n";
 
     private static readonly byte[] DefaultBytes = Encoding.UTF8.GetBytes(DefaultContent);
 
-    private static readonly (string Name, string Value)[] DefaultFields =
+    private static readonly (string Name, string Value)[] ValidFields =
     [
         ("WordRepetitionsAmount", "5"),
         ("FileCompletionsForSuccess", "3"),
@@ -33,6 +34,7 @@ public sealed class ConfigurationModuleTests : IDisposable
         ("TargetLanguage", "\"en_US\""),
         ("Voice", "\"\""),
         ("AutoPlay", "false"),
+        ("DisplayVocabularyOnStart", "false"),
     ];
 
     private readonly TemporaryFolder _folder = new();
@@ -46,7 +48,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true), result);
     }
 
     [Fact]
@@ -57,7 +59,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true), result);
     }
 
     [Fact]
@@ -67,7 +69,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true), result);
     }
 
     [Theory]
@@ -79,7 +81,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(value, 3, "Dark", "en_US", "", false), result);
+        Assert.Equal(new Config(value, 3, "Dark", "en_US", "", false, false), result);
     }
 
     [Theory]
@@ -91,7 +93,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, value, "Dark", "en_US", "", false), result);
+        Assert.Equal(new Config(5, value, "Dark", "en_US", "", false, false), result);
     }
 
     [Theory]
@@ -163,7 +165,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true), result);
     }
 
     [Theory]
@@ -181,7 +183,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, theme, "en_US", "", false), result);
+        Assert.Equal(new Config(5, 3, theme, "en_US", "", false, false), result);
     }
 
     [Fact]
@@ -214,7 +216,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Custom", "en_US", "", false), result);
+        Assert.Equal(new Config(5, 3, "Custom", "en_US", "", false, false), result);
     }
 
     [Fact]
@@ -297,7 +299,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "fr_FR", "", false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "fr_FR", "", false, false), result);
     }
 
     [Theory]
@@ -327,7 +329,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", voice, false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", voice, false, false), result);
     }
 
     [Fact]
@@ -337,7 +339,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", true), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", true, false), result);
     }
 
     [Fact]
@@ -347,7 +349,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, false), result);
     }
 
     [Fact]
@@ -357,7 +359,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, false), result);
     }
 
     [Theory]
@@ -370,6 +372,52 @@ public sealed class ConfigurationModuleTests : IDisposable
     public void Load_AutoPlayNotBoolean_ReturnsNull(string value)
     {
         WriteConfig(ConfigJsonWith("AutoPlay", value));
+
+        var result = ConfigurationModule.Load(_folder.Path);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public void Load_DisplayVocabularyOnStartTrue_ReturnsConfigWithDisplayVocabularyOnStartTrue()
+    {
+        WriteConfig(ConfigJsonWith("DisplayVocabularyOnStart", "true"));
+
+        var result = ConfigurationModule.Load(_folder.Path);
+
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true), result);
+    }
+
+    [Fact]
+    public void Load_DisplayVocabularyOnStartFalse_ReturnsConfigWithDisplayVocabularyOnStartFalse()
+    {
+        WriteConfig(ConfigJsonWith("DisplayVocabularyOnStart", "false"));
+
+        var result = ConfigurationModule.Load(_folder.Path);
+
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, false), result);
+    }
+
+    [Fact]
+    public void Load_MissingDisplayVocabularyOnStart_ReturnsConfigWithDisplayVocabularyOnStartTrue()
+    {
+        WriteConfig(ConfigJsonWith("DisplayVocabularyOnStart", null));
+
+        var result = ConfigurationModule.Load(_folder.Path);
+
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true), result);
+    }
+
+    [Theory]
+    [InlineData("\"true\"")]
+    [InlineData("1")]
+    [InlineData("null")]
+    [InlineData("\"false\"")]
+    [InlineData("0")]
+    [InlineData("[]")]
+    public void Load_DisplayVocabularyOnStartNotBoolean_ReturnsNull(string value)
+    {
+        WriteConfig(ConfigJsonWith("DisplayVocabularyOnStart", value));
 
         var result = ConfigurationModule.Load(_folder.Path);
 
@@ -481,7 +529,7 @@ public sealed class ConfigurationModuleTests : IDisposable
     {
         var result = ConfigurationModule.Restore(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true), result);
     }
 
     [Fact]
@@ -521,7 +569,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Restore(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true), result);
     }
 
     [Fact]
@@ -532,7 +580,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true), result);
     }
 
     [Fact]
@@ -543,7 +591,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Restore(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true), result);
     }
 
     [Fact]
@@ -564,7 +612,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Restore(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true), result);
     }
 
     [Fact]
@@ -586,7 +634,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Restore(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true), result);
     }
 
     [Fact]
@@ -605,7 +653,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
     private static string ConfigJsonWith(string field, string? value)
     {
-        var members = DefaultFields
+        var members = ValidFields
             .Where(pair => pair.Name != field || value is not null)
             .Select(pair => $"  \"{pair.Name}\": {(pair.Name == field ? value : pair.Value)}");
         return "{\n" + string.Join(",\n", members) + "\n}\n";

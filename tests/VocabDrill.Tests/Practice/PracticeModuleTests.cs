@@ -6,6 +6,12 @@ public sealed class PracticeModuleTests
 {
     private const string Clear = "\u001b[2J\u001b[H";
 
+    private const string Vocabulary =
+        "================================== VOCABULARY ==================================\n"
+        + "a sofa   un canapé\n"
+        + "a chair  une chaise\n"
+        + "\n";
+
     private const string DogWrongAnswer = "Dog\nEnter the translation: shien\n<E>Wrong. The correct answer is: chien<T>\n\n";
 
     private static readonly PracticeColors Colors = new("<T>", "<S>", "<E>");
@@ -865,6 +871,99 @@ public sealed class PracticeModuleTests
         Assert.Equal([(10L, false)], _records);
     }
 
+    [Fact]
+    public void Run_DisplayVocabulary_PrintsVocabularyAfterClearBeforeFirstExercise()
+    {
+        var terminal = new ScriptedTerminal();
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Sofa(), Chair()], 1, new ScriptedRandom(2, 1), displayVocabulary: true);
+
+        module.Run();
+
+        Assert.Equal(Clear + Vocabulary + "a chair\nEnter the translation: ", screen());
+    }
+
+    [Fact]
+    public void Run_DisplayVocabularyAnswerThenNextExercise_PrintsVocabularyOnlyOnce()
+    {
+        var terminal = new ScriptedTerminal().Type("un canapé").Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Sofa(), Chair()], 2, new ScriptedRandom(2, 0, 1), displayVocabulary: true);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + Vocabulary
+            + "a sofa\nEnter the translation: un canapé\n<S>Great!<T>\n\n"
+            + "a chair\nEnter the translation: ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_DisplayVocabularyEscThenNo_ReprintsExerciseWithoutVocabulary()
+    {
+        var terminal = new ScriptedTerminal().Type("un can").Press(Keys.Escape, Keys.Char('n'));
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Sofa(), Chair()], 2, new ScriptedRandom(2, 0), displayVocabulary: true);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + Vocabulary
+            + "a sofa\nEnter the translation: un can\nEnd this session? (y/n) n\n"
+            + "a sofa\nEnter the translation: ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_DisplayVocabularyAutoPlayPauseThenSpace_PrintsNextExerciseWithoutVocabulary()
+    {
+        var terminal = new ScriptedTerminal().Type("une chose").Press(Keys.Enter, Keys.Char(' '));
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Sofa(), Chair()], 2, new ScriptedRandom(2, 1, 0), autoPlay: true, displayVocabulary: true);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + Vocabulary
+            + "a chair\nEnter the translation: une chose\n<E>Wrong. The correct answer is: une chaise<T>\n\n"
+            + "a sofa\nEnter the translation: ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_DisplayVocabularyWithAutoPlay_SpeaksAfterVocabularyAndFirstPrompt()
+    {
+        var terminal = new ScriptedTerminal().Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Sofa(), Chair()], 2, new ScriptedRandom(2, 0), SpeakAndCapture(terminal), autoPlay: true, displayVocabulary: true);
+
+        module.Run();
+
+        var output = Assert.Single(_outputsAtSpeak);
+        Assert.Equal(Clear + Vocabulary + "a sofa\nEnter the translation: ", output);
+    }
+
+    [Fact]
+    public void Run_DisplayVocabularyTimeBeforeFirstExercise_IsNotPracticeTime()
+    {
+        var terminal = new ScriptedTerminal()
+            .AfterWriting("VOCABULARY", Advance(100))
+            .Do(Advance(5)).Type("chat").Press(Keys.Enter, Keys.Char('x'));
+        var module = Create(terminal, [Cat()], 1, new ScriptedRandom(1, 0), displayVocabulary: true);
+
+        module.Run();
+
+        Assert.Equal([(5L, true)], _records);
+    }
+
+    private static Exercise Sofa() => new("a sofa", "un canapé");
+
+    private static Exercise Chair() => new("a chair", "une chaise");
+
     private static Exercise Hello() => new("Hello", "bonjour");
 
     private static Exercise Dog() => new("Dog", "chien");
@@ -895,7 +994,8 @@ public sealed class PracticeModuleTests
         int repetitions,
         Random random,
         Action<string>? speak = null,
-        bool autoPlay = false)
+        bool autoPlay = false,
+        bool displayVocabulary = false)
     {
         return new PracticeModule(
             terminal,
@@ -905,7 +1005,7 @@ public sealed class PracticeModuleTests
             _clock,
             Colors,
             speak,
-            autoPlay,
+            new PracticeOptions(autoPlay, displayVocabulary),
             (seconds, completed) =>
             {
                 _records.Add((seconds, completed));

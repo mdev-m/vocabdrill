@@ -52,7 +52,14 @@ internal sealed class PracticeModule
             var input = InputReader.ReadLine(_terminal, false, play);
             if (input is InputLine.Entered entered)
             {
-                ShowResult(_session.Answer(entered.Text));
+                var result = _session.Answer(entered.Text);
+                ShowResult(result);
+                if (_autoPlay && result is not AnswerResult.Correct && !Continue())
+                {
+                    StopAndRecord();
+                    return;
+                }
+
                 if (_session.IsFinished)
                 {
                     Finish();
@@ -74,6 +81,17 @@ internal sealed class PracticeModule
     }
 
     public void Interrupt() => StopAndRecord();
+
+    private bool Continue()
+    {
+        if (InputReader.WaitForContinue(_terminal))
+        {
+            return true;
+        }
+
+        _terminal.Write($"{Messages.ExitSession} ");
+        return !InputReader.ReadYesNo(_terminal);
+    }
 
     private Action? Play()
     {

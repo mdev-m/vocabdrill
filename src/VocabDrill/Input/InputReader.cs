@@ -65,7 +65,16 @@ internal static class InputReader
 
     internal static bool WaitForContinue(ITerminal terminal)
     {
-        throw new NotImplementedException();
+        while (true)
+        {
+            switch (terminal.ReadKey().Key)
+            {
+                case ConsoleKey.Enter or ConsoleKey.Spacebar:
+                    return true;
+                case ConsoleKey.Escape:
+                    return false;
+            }
+        }
     }
 
     internal static void WaitForAnyKey(ITerminal terminal)

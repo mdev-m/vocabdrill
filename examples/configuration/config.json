@@ -3,5 +3,6 @@
   "FileCompletionsForSuccess": 3,
   "Theme": "Dark",
   "TargetLanguage": "fr_FR",
-  "Voice": ""
+  "Voice": "",
+  "AutoPlay": false
 }

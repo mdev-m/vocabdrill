@@ -9,6 +9,7 @@ All paths are relative to the vocabdrill folder, `~/vocabdrill` after a [quick i
 - [Archive a word list](#archive-a-word-list)
 - [Practice another language](#practice-another-language)
 - [Choose a voice](#choose-a-voice)
+- [Hear each word as it appears](#hear-each-word-as-it-appears)
 - [Change the theme](#change-the-theme)
 - [Create your own theme](#create-your-own-theme)
 - [Change the default number of repetitions](#change-the-default-number-of-repetitions)
@@ -92,6 +93,21 @@ Move the file into `content/Archive/`. Files in `Archive/` are not shown in the 
 With `"Voice": ""`, vocabdrill uses the first listed voice for `TargetLanguage`.
 
 To install more voices, open **System Settings > Accessibility > Spoken Content**, click the info button next to **System voice**, and download the voices you want.
+
+## Hear each word as it appears
+
+To practice spelling from sound, let vocabdrill speak the translation as soon as a word appears, then type what you hear:
+
+1. In `configuration/config.json`, add `AutoPlay` after `Voice`:
+
+   ```json
+   "Voice": "",
+   "AutoPlay": true
+   ```
+
+2. Restart vocabdrill.
+
+Set `"AutoPlay": false`, or remove the line, to go back to recalling words without hearing them first. `pp` works in both modes.
 
 ## Change the theme
 

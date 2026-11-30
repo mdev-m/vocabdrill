@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `AutoPlay` setting: speaks the translation when a word appears, to practice spelling from sound. Off by default; existing configuration files stay valid.
+
 ## [1.0.0] - 2026-11-29
 
 First release.

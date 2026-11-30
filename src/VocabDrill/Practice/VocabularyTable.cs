@@ -12,4 +12,7 @@ internal static class VocabularyTable
         lines.Add(string.Empty);
         return lines;
     }
+
+    internal static string Text(IReadOnlyList<Exercise> exercises) =>
+        string.Concat(Render(exercises).Select(line => line + "\n"));
 }

@@ -59,7 +59,9 @@ internal static class FileIdentity
         var bytes = file.Result is IdResult.Missing
             ? WithIdLine(file.Bytes, id)
             : WithReplacedId(file.Bytes, file.IdOffset, id);
-        return TryReplace(file.Path, bytes) ? new IdResult.Found(id) : file.Result;
+        return AtomicFile.TryReplace(file.Path, bytes, KeptMetadata.UnixFileMode | KeptMetadata.CreationTime)
+            ? new IdResult.Found(id)
+            : file.Result;
     }
 
     private static string UniqueId(Func<string> newId, HashSet<string> taken)
@@ -126,43 +128,9 @@ internal static class FileIdentity
         return newline > 0 && bytes[newline - 1] == (byte)'\r' ? "\r\n" : "\n";
     }
 
-    private static bool TryReplace(string path, byte[] bytes)
-    {
-        var temporaryPath = Path.Combine(Path.GetDirectoryName(Path.GetFullPath(path))!, $".{Path.GetFileName(path)}.vocabdrill-tmp");
-        var temporaryCreated = false;
-        try
-        {
-            var creationTime = File.GetCreationTimeUtc(path);
-            using (var stream = new FileStream(temporaryPath, FileMode.Create, FileAccess.Write))
-            {
-                temporaryCreated = true;
-                stream.Write(bytes);
-            }
-
-            if (!OperatingSystem.IsWindows())
-            {
-                File.SetUnixFileMode(temporaryPath, File.GetUnixFileMode(path));
-            }
-
-            File.SetCreationTimeUtc(temporaryPath, creationTime);
-            File.Move(temporaryPath, path, overwrite: true);
-            temporaryCreated = false;
-            return true;
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            if (temporaryCreated)
-            {
-                File.Delete(temporaryPath);
-            }
-
-            return false;
-        }
-    }
-
     private static bool IsWriteProtected(string path) =>
         new FileInfo(path).LinkTarget is not null
-        || (!OperatingSystem.IsWindows() && !File.GetUnixFileMode(path).HasFlag(UnixFileMode.UserWrite));
+        || AtomicFile.LacksUserWrite(path);
 
     private static bool IsIdLine(string line) =>
         line.StartsWith(IdPrefix, StringComparison.Ordinal) && IsId(line[IdPrefix.Length..]);

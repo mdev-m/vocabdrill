@@ -265,6 +265,7 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
         var config = ConfigurationModule.Load(_appFolder);
         if (config is not null)
         {
+            ConfigurationModule.CompleteOptionalFields(_appFolder);
             return config;
         }
 

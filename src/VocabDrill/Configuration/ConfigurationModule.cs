@@ -1,3 +1,6 @@
+using System.Buffers;
+using System.Diagnostics.CodeAnalysis;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
@@ -8,35 +11,107 @@ internal static partial class ConfigurationModule
     private const int MinimumCount = 1;
     private const int MaximumCount = 99;
 
-    internal static Config? Load(string appFolder)
+    private static readonly OptionalField AutoPlayField = new(nameof(Config.AutoPlay), Defaults.DefaultConfig.AutoPlay);
+
+    private static readonly OptionalField DisplayVocabularyOnStartField =
+        new(nameof(Config.DisplayVocabularyOnStart), Defaults.DefaultConfig.DisplayVocabularyOnStart);
+
+    private static readonly OptionalField[] OptionalFields = [AutoPlayField, DisplayVocabularyOnStartField];
+
+    private static readonly JsonWriterOptions CompletedFileFormat = new()
     {
-        var configFolder = Path.Combine(appFolder, AppPaths.ConfigFolder);
-        if (!ContentFile.TryReadBytes(Path.Combine(configFolder, AppPaths.ConfigFile), File.ReadAllBytes, out var bytes, out _))
+        Indented = true,
+        IndentSize = 2,
+        NewLine = "\n",
+        Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,
+    };
+
+    internal static Config? Load(string appFolder) => TryReadValid(appFolder, out _, out var config) ? config : null;
+
+    internal static void CompleteOptionalFields(string appFolder)
+    {
+        if (!TryReadValid(appFolder, out var json, out _))
         {
-            return null;
+            return;
         }
 
-        var config = Parse(ContentFile.WithoutBom(bytes));
-        return config is not null && IsKnownTheme(config.Theme, Path.Combine(configFolder, AppPaths.ThemesFolder))
-            ? config
-            : null;
-    }
+        using var document = JsonDocument.Parse(json);
+        var root = document.RootElement;
+        var missing = OptionalFields.Where(field => !root.TryGetProperty(field.Name, out _)).ToList();
+        if (missing.Count == 0)
+        {
+            return;
+        }
 
-    internal static void CompleteOptionalFields(string appFolder) => throw new NotImplementedException();
+        var completed = Completed(root, missing);
+        WriteIgnoringFailures(() => File.WriteAllBytes(ConfigPath(appFolder), completed));
+    }
 
     internal static Config Restore(string appFolder)
     {
-        var configFolder = Path.Combine(appFolder, AppPaths.ConfigFolder);
+        WriteIgnoringFailures(() =>
+        {
+            Directory.CreateDirectory(Path.Combine(appFolder, AppPaths.ConfigFolder));
+            File.WriteAllText(ConfigPath(appFolder), Defaults.ConfigText);
+        });
+
+        return Defaults.DefaultConfig;
+    }
+
+    private static string ConfigPath(string appFolder) => Path.Combine(appFolder, AppPaths.ConfigFolder, AppPaths.ConfigFile);
+
+    private static bool TryReadValid(string appFolder, out ReadOnlyMemory<byte> json, [NotNullWhen(true)] out Config? config)
+    {
+        json = default;
+        config = null;
+        if (!ContentFile.TryReadBytes(ConfigPath(appFolder), File.ReadAllBytes, out var bytes, out _))
+        {
+            return false;
+        }
+
+        json = ContentFile.WithoutBom(bytes);
+        var parsed = Parse(json);
+        if (parsed is null || !IsKnownTheme(parsed.Theme, Path.Combine(appFolder, AppPaths.ConfigFolder, AppPaths.ThemesFolder)))
+        {
+            return false;
+        }
+
+        config = parsed;
+        return true;
+    }
+
+    private static byte[] Completed(JsonElement root, IEnumerable<OptionalField> missing)
+    {
+        var buffer = new ArrayBufferWriter<byte>();
+        using (var writer = new Utf8JsonWriter(buffer, CompletedFileFormat))
+        {
+            writer.WriteStartObject();
+            foreach (var property in root.EnumerateObject())
+            {
+                property.WriteTo(writer);
+            }
+
+            foreach (var field in missing)
+            {
+                writer.WriteBoolean(field.Name, field.Default);
+            }
+
+            writer.WriteEndObject();
+        }
+
+        buffer.Write("\n"u8);
+        return buffer.WrittenSpan.ToArray();
+    }
+
+    private static void WriteIgnoringFailures(Action write)
+    {
         try
         {
-            Directory.CreateDirectory(configFolder);
-            File.WriteAllText(Path.Combine(configFolder, AppPaths.ConfigFile), Defaults.ConfigText);
+            write();
         }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
         }
-
-        return Defaults.DefaultConfig;
     }
 
     private static Config? Parse(ReadOnlyMemory<byte> bytes) => JsonFields.ParseObject(bytes, ConfigFrom);
@@ -48,8 +123,8 @@ internal static partial class ConfigurationModule
             || !JsonFields.TryGetString(root, nameof(Config.Theme), out var theme)
             || !JsonFields.TryGetString(root, nameof(Config.TargetLanguage), out var targetLanguage)
             || !JsonFields.TryGetString(root, nameof(Config.Voice), out var voice)
-            || !JsonFields.TryGetOptionalBoolean(root, nameof(Config.AutoPlay), Defaults.DefaultConfig.AutoPlay, out var autoPlay)
-            || !JsonFields.TryGetOptionalBoolean(root, nameof(Config.DisplayVocabularyOnStart), Defaults.DefaultConfig.DisplayVocabularyOnStart, out var displayVocabularyOnStart)
+            || !TryGetOptional(root, AutoPlayField, out var autoPlay)
+            || !TryGetOptional(root, DisplayVocabularyOnStartField, out var displayVocabularyOnStart)
             || !TargetLanguagePattern().IsMatch(targetLanguage))
         {
             return null;
@@ -64,6 +139,9 @@ internal static partial class ConfigurationModule
             AutoPlay: autoPlay,
             DisplayVocabularyOnStart: displayVocabularyOnStart);
     }
+
+    private static bool TryGetOptional(JsonElement root, OptionalField field, out bool value) =>
+        JsonFields.TryGetOptionalBoolean(root, field.Name, field.Default, out value);
 
     private static bool IsKnownTheme(string theme, string themesFolder)
     {
@@ -91,4 +169,6 @@ internal static partial class ConfigurationModule
 
     [GeneratedRegex(@"^[a-z]{2}_[A-Z]{2}\z")]
     private static partial Regex TargetLanguagePattern();
+
+    private sealed record OptionalField(string Name, bool Default);
 }

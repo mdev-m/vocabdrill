@@ -36,7 +36,7 @@ run_in_pty() {
   local folder="$1" input="$2"
   ( sleep 30; pkill -KILL -f "^$folder/vocabdrill" 2>/dev/null || true ) &
   local watchdog=$!
-  (cd "$folder" && "$input" "$folder" | script -q output.raw "$folder/vocabdrill" > /dev/null) || true
+  (cd "$folder" && "$input" "$folder" | script -q -F output.raw "$folder/vocabdrill" > /dev/null) || true
   { kill "$watchdog" && wait "$watchdog"; } 2>/dev/null || true
   perl -pe 's/\e\[[0-9;]*[A-Za-z]//g; s/\r//g; s/[ \t]+$//' "$folder/output.raw" > "$folder/output.txt"
   current_output="$folder/output.txt"

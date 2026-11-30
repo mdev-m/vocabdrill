@@ -877,7 +877,7 @@ public sealed class PracticeModuleTests
         var terminal = new ScriptedTerminal();
         var screen = Capture(terminal);
         terminal.Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [Sofa(), Chair()], 1, new ScriptedRandom(2, 1), displayVocabulary: true);
+        var module = Create(terminal, [Sofa(), Chair()], 1, new ScriptedRandom(2, 1), displayVocabularyOnStart: true);
 
         module.Run();
 
@@ -890,7 +890,7 @@ public sealed class PracticeModuleTests
         var terminal = new ScriptedTerminal().Type("un canapé").Press(Keys.Enter);
         var screen = Capture(terminal);
         terminal.Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [Sofa(), Chair()], 2, new ScriptedRandom(2, 0, 1), displayVocabulary: true);
+        var module = Create(terminal, [Sofa(), Chair()], 2, new ScriptedRandom(2, 0, 1), displayVocabularyOnStart: true);
 
         module.Run();
 
@@ -907,7 +907,7 @@ public sealed class PracticeModuleTests
         var terminal = new ScriptedTerminal().Type("un can").Press(Keys.Escape, Keys.Char('n'));
         var screen = Capture(terminal);
         terminal.Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [Sofa(), Chair()], 2, new ScriptedRandom(2, 0), displayVocabulary: true);
+        var module = Create(terminal, [Sofa(), Chair()], 2, new ScriptedRandom(2, 0), displayVocabularyOnStart: true);
 
         module.Run();
 
@@ -924,7 +924,7 @@ public sealed class PracticeModuleTests
         var terminal = new ScriptedTerminal().Type("une chose").Press(Keys.Enter, Keys.Char(' '));
         var screen = Capture(terminal);
         terminal.Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [Sofa(), Chair()], 2, new ScriptedRandom(2, 1, 0), autoPlay: true, displayVocabulary: true);
+        var module = Create(terminal, [Sofa(), Chair()], 2, new ScriptedRandom(2, 1, 0), autoPlay: true, displayVocabularyOnStart: true);
 
         module.Run();
 
@@ -939,7 +939,7 @@ public sealed class PracticeModuleTests
     public void Run_DisplayVocabularyWithAutoPlay_SpeaksAfterVocabularyAndFirstPrompt()
     {
         var terminal = new ScriptedTerminal().Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [Sofa(), Chair()], 2, new ScriptedRandom(2, 0), SpeakAndCapture(terminal), autoPlay: true, displayVocabulary: true);
+        var module = Create(terminal, [Sofa(), Chair()], 2, new ScriptedRandom(2, 0), SpeakAndCapture(terminal), autoPlay: true, displayVocabularyOnStart: true);
 
         module.Run();
 
@@ -953,7 +953,7 @@ public sealed class PracticeModuleTests
         var terminal = new ScriptedTerminal()
             .AfterWriting("VOCABULARY", Advance(100))
             .Do(Advance(5)).Type("chat").Press(Keys.Enter, Keys.Char('x'));
-        var module = Create(terminal, [Cat()], 1, new ScriptedRandom(1, 0), displayVocabulary: true);
+        var module = Create(terminal, [Cat()], 1, new ScriptedRandom(1, 0), displayVocabularyOnStart: true);
 
         module.Run();
 
@@ -995,7 +995,7 @@ public sealed class PracticeModuleTests
         Random random,
         Action<string>? speak = null,
         bool autoPlay = false,
-        bool displayVocabulary = false)
+        bool displayVocabularyOnStart = false)
     {
         return new PracticeModule(
             terminal,
@@ -1005,7 +1005,7 @@ public sealed class PracticeModuleTests
             _clock,
             Colors,
             speak,
-            new PracticeOptions(autoPlay, displayVocabulary),
+            new PracticeOptions(autoPlay, displayVocabularyOnStart),
             (seconds, completed) =>
             {
                 _records.Add((seconds, completed));

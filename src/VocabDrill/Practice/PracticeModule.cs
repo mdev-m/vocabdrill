@@ -40,7 +40,7 @@ internal sealed class PracticeModule
     public void Run()
     {
         _terminal.Write(ThemeModule.ClearScreen);
-        if (_options.DisplayVocabulary)
+        if (_options.DisplayVocabularyOnStart)
         {
             WriteVocabulary();
         }

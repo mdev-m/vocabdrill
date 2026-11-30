@@ -125,7 +125,8 @@ Accents and diacritics are significant: `e`, `é`, `è`, `ê` are different lett
   "FileCompletionsForSuccess": 3,
   "Theme": "Dark",
   "TargetLanguage": "en_US",
-  "Voice": ""
+  "Voice": "",
+  "AutoPlay": false
 }
 ```
 
@@ -136,8 +137,9 @@ Accents and diacritics are significant: `e`, `é`, `è`, `ê` are different lett
 | Theme | non-empty string; a built-in theme name or the name of an existing file in `configuration/themes/` | Active theme |
 | TargetLanguage | string matching `^[a-z]{2}_[A-Z]{2}$` | Locale of translations, used to pick a voice |
 | Voice | string, may be empty | Name of a macOS voice; empty means the first listed voice for TargetLanguage (§12.1) |
+| AutoPlay | `true` or `false`; optional, a missing field means `false` | Speak the translation when an exercise appears (§12.2) |
 
-- The file is valid when it is a JSON object containing all fields with valid values. Unknown fields are ignored. Integers must be JSON integers (`5.0` is invalid), strings must be JSON strings, and `null` is invalid. A UTF-8 BOM is accepted.
+- The file is valid when it is a JSON object containing all fields except the optional ones, with valid values. Unknown fields are ignored. Integers must be JSON integers (`5.0` is invalid), strings must be JSON strings, booleans must be JSON `true` or `false`, and `null` is invalid. A UTF-8 BOM is accepted.
 - A Theme name is matched case-sensitively; a name containing `/` is invalid.
 - The application reads the file and writes it only during restore.
 - The default content above is hard-coded in the application. Restore writes exactly that text (UTF-8 without BOM, LF line endings) and creates `configuration/` when it is missing. When the file cannot be written, startup continues with the default config; the question is asked again at the next start.
@@ -416,6 +418,8 @@ Total practice time = sum of TotalPracticeSeconds of all records, including reco
 
 At `Enter the translation:`, when the input is empty, typing lower-case `p` and then `p` as two consecutive key presses (any other key in between breaks the pair) erases both characters and speaks the current exercise's translation: `/usr/bin/say` runs directly, without a shell, with the arguments `-v`, `{voice}`, `{translation}`. Speech runs in the background; input stays available. Each `pp` starts a new `say`; a failure to start it is ignored. While voice is disabled, `pp` is ordinary input.
 
+When AutoPlay is `true`, the translation is also spoken the same way each time an exercise is printed (§10.2 step 3, and again after Esc → `n`), right after `Enter the translation:` appears. While voice is disabled, nothing is spoken. `pp` works as above.
+
 ## 13. Signals and hard exit
 
 - SIGINT (Ctrl+C), SIGTERM, SIGHUP (closing the terminal window, Cmd+Q): during a practice, save statistics as for Esc → y first (a practice is saved at most once); then reset terminal colors and clear the screen, ignoring output errors; then exit.
@@ -594,5 +598,7 @@ content/Empty/
 | `Theme: "Custom"`, `themes/Custom.json` absent | invalid |
 | `TargetLanguage: "french"` | invalid |
 | Missing `Voice` field | invalid |
+| Missing `AutoPlay` field | valid; AutoPlay is `false` |
+| `AutoPlay: "true"`, `1`, or `null` | invalid |
 | Extra field `"Foo": 1` | valid |
 | File absent or not JSON | invalid |

@@ -70,8 +70,7 @@ internal sealed class PracticeModule
             }
             else
             {
-                _terminal.Write($"\n{Messages.ExitSession} ");
-                if (InputReader.ReadYesNo(_terminal))
+                if (ConfirmExit("\n"))
                 {
                     StopAndRecord();
                     return;
@@ -89,8 +88,13 @@ internal sealed class PracticeModule
             return true;
         }
 
-        _terminal.Write($"{Messages.ExitSession} ");
-        return !InputReader.ReadYesNo(_terminal);
+        return !ConfirmExit(string.Empty);
+    }
+
+    private bool ConfirmExit(string prefix)
+    {
+        _terminal.Write($"{prefix}{Messages.ExitSession} ");
+        return InputReader.ReadYesNo(_terminal);
     }
 
     private Action? Play()

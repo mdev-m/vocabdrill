@@ -10,6 +10,7 @@ All paths are relative to the vocabdrill folder, `~/vocabdrill` after a [quick i
 - [Practice another language](#practice-another-language)
 - [Choose a voice](#choose-a-voice)
 - [Hear each word as it appears](#hear-each-word-as-it-appears)
+- [Hide the word list before a practice](#hide-the-word-list-before-a-practice)
 - [Change the theme](#change-the-theme)
 - [Create your own theme](#create-your-own-theme)
 - [Change the default number of repetitions](#change-the-default-number-of-repetitions)
@@ -112,6 +113,13 @@ To practice spelling from sound, let vocabdrill speak the translation as soon as
 After a wrong or empty answer, read the correct answer, then press Enter or Space for the next word.
 
 Set `"AutoPlay": false`, or remove the line, to go back to recalling words without hearing them first. `pp` works in both modes.
+
+## Hide the word list before a practice
+
+When a practice starts, vocabdrill first shows every word of the list with its translation under a `VOCABULARY` line, then the first word. To start with the first word right away:
+
+1. In `configuration/config.json`, set `"DisplayVocabularyOnStart": false`.
+2. Restart vocabdrill.
 
 ## Change the theme
 

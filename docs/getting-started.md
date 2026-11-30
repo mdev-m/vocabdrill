@@ -45,7 +45,7 @@ ________________________________________________________________________________
 
    Each word now has to be answered correctly 5 times before it leaves the practice.
 
-3. vocabdrill shows an English word, for example `an apple`. Type `une pomme` and press Enter. vocabdrill shows:
+3. vocabdrill lists every word of `fruit` with its translation under a `VOCABULARY` line, then shows an English word, for example `an apple`. Type `une pomme` and press Enter. vocabdrill shows:
 
    ```
    an apple

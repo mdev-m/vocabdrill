@@ -143,7 +143,8 @@ Other keys, such as Tab, ↑, and ↓, are ignored.
   "Theme": "Dark",
   "TargetLanguage": "en_US",
   "Voice": "",
-  "AutoPlay": false
+  "AutoPlay": false,
+  "DisplayVocabularyOnStart": true
 }
 ```
 
@@ -155,8 +156,9 @@ Other keys, such as Tab, ↑, and ↓, are ignored.
 | `TargetLanguage` | A locale such as `fr_FR`: two lower-case letters, `_`, two capital letters | Language of the translations, used to pick a voice |
 | `Voice` | A voice name from `say -v '?'`, or `""` | Voice for `pp` and `AutoPlay`; `""` means the first voice for `TargetLanguage` |
 | `AutoPlay` | `true` or `false`, without quotes; optional, `false` when missing | Speak each translation when its word appears, and wait for Enter or Space after a wrong or empty answer |
+| `DisplayVocabularyOnStart` | `true` or `false`, without quotes; optional, `true` when missing | Show every word of the list with its translation before the first word |
 
-`AutoPlay` is optional; the other five settings are required. Numbers must be whole numbers without quotes. Unknown settings are ignored.
+`AutoPlay` and `DisplayVocabularyOnStart` are optional; the other five settings are required. Numbers must be whole numbers without quotes. Unknown settings are ignored.
 
 vocabdrill reads the file at startup and never changes it, except when you ask it to restore the defaults. The defaults are the values shown above. The install script creates the file with `"TargetLanguage": "fr_FR"`, to match the French demo lists.
 

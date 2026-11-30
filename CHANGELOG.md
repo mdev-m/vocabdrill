@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `DisplayVocabularyOnStart` setting, on by default: a practice starts with the list of words and translations under a `VOCABULARY` line.
+
 ### Changed
 
 - With `AutoPlay` on, a wrong or empty answer waits for Enter or Space before the next word, so its speech does not start while you read the correct answer.

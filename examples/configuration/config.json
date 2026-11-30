@@ -4,5 +4,6 @@
   "Theme": "Dark",
   "TargetLanguage": "fr_FR",
   "Voice": "",
-  "AutoPlay": false
+  "AutoPlay": false,
+  "DisplayVocabularyOnStart": true
 }

@@ -160,7 +160,7 @@ Other keys, such as Tab, ↑, and ↓, are ignored.
 
 `AutoPlay` and `DisplayVocabularyOnStart` are optional; the other five settings are required. Numbers must be whole numbers without quotes. Unknown settings are ignored.
 
-vocabdrill reads the file at startup and never changes it, except when you ask it to restore the defaults. The defaults are the values shown above. The install script creates the file with `"TargetLanguage": "fr_FR"`, to match the French demo lists.
+vocabdrill reads the file at startup. It changes the file only when you ask it to restore the defaults, or when the file is valid but lacks optional settings: then it adds them at the end with their default values, keeps your settings, their order, and any settings it does not know, and rewrites the file with two-space indentation. The defaults are the values shown above. The install script creates the file with `"TargetLanguage": "fr_FR"`, to match the French demo lists.
 
 ## Themes
 

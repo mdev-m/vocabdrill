@@ -7,7 +7,6 @@ namespace VocabDrill;
 internal static class StatisticsModule
 {
     private const string StatisticsFileName = "statistics.json";
-    private const string TemporaryFileName = ".statistics.json.vocabdrill-tmp";
 
     internal static string FormatPracticeTime(long seconds) =>
         $"{Quantity(seconds / 60, "minute")}, {Quantity(seconds % 60, "second")}";
@@ -62,7 +61,7 @@ internal static class StatisticsModule
         }
 
         AddPractice(records, fileId, seconds, completed ? 1 : 0);
-        Write(dataFolder, path, records);
+        Write(path, records);
     }
 
     internal static long TotalPracticeSeconds(IEnumerable<StatisticsRecord> records) =>
@@ -113,27 +112,11 @@ internal static class StatisticsModule
         };
     }
 
-    private static void Write(string dataFolder, string path, List<StatisticsRecord> records)
+    private static void Write(string path, List<StatisticsRecord> records)
     {
-        var temporaryPath = Path.Combine(dataFolder, TemporaryFileName);
-        var created = false;
-        try
-        {
-            using (var stream = new FileStream(temporaryPath, FileMode.Create, FileAccess.Write))
-            {
-                created = true;
-                WriteRecords(stream, records);
-            }
-
-            File.Move(temporaryPath, path, overwrite: true);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-            if (created)
-            {
-                TryDelete(temporaryPath);
-            }
-        }
+        using var content = new MemoryStream();
+        WriteRecords(content, records);
+        AtomicFile.TryReplace(path, content.ToArray(), KeptMetadata.None);
     }
 
     private static void WriteRecords(Stream stream, List<StatisticsRecord> records)
@@ -150,17 +133,6 @@ internal static class StatisticsModule
         }
 
         writer.WriteEndArray();
-    }
-
-    private static void TryDelete(string path)
-    {
-        try
-        {
-            File.Delete(path);
-        }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
-        {
-        }
     }
 
     private static bool TryParse(ReadOnlyMemory<byte> bytes, [NotNullWhen(true)] out List<StatisticsRecord>? records)

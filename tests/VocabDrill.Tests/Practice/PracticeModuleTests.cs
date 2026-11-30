@@ -6,6 +6,8 @@ public sealed class PracticeModuleTests
 {
     private const string Clear = "\u001b[2J\u001b[H";
 
+    private const string DogWrongAnswer = "Dog\nEnter the translation: shien\n<E>Wrong. The correct answer is: chien<T>\n\n";
+
     private static readonly PracticeColors Colors = new("<T>", "<S>", "<E>");
 
     private readonly ManualTimeProvider _clock = new();
@@ -634,7 +636,7 @@ public sealed class PracticeModuleTests
         var terminal = new ScriptedTerminal().Type(answer).Press(Keys.Enter);
         var screen = Capture(terminal);
         terminal.Press(Keys.Enter, Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+        var module = CreateAutoPlayDogThenCat(terminal);
 
         module.Run();
 
@@ -651,7 +653,7 @@ public sealed class PracticeModuleTests
 
         module.Run();
 
-        Assert.Equal(Clear + "Dog\nEnter the translation: shien\n<E>Wrong. The correct answer is: chien<T>\n\n", screen());
+        Assert.Equal(Clear + DogWrongAnswer, screen());
     }
 
     [Theory]
@@ -662,13 +664,13 @@ public sealed class PracticeModuleTests
         var terminal = new ScriptedTerminal().Type("shien").Press(Keys.Enter, Keys.Special(keyChar, key));
         var screen = Capture(terminal);
         terminal.Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+        var module = CreateAutoPlayDogThenCat(terminal);
 
         module.Run();
 
         Assert.Equal(
             Clear
-            + "Dog\nEnter the translation: shien\n<E>Wrong. The correct answer is: chien<T>\n\n"
+            + DogWrongAnswer
             + "Cat\nEnter the translation: ",
             screen());
     }
@@ -682,13 +684,13 @@ public sealed class PracticeModuleTests
             .Press(Keys.Enter);
         var screen = Capture(terminal);
         terminal.Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+        var module = CreateAutoPlayDogThenCat(terminal);
 
         module.Run();
 
         Assert.Equal(
             Clear
-            + "Dog\nEnter the translation: shien\n<E>Wrong. The correct answer is: chien<T>\n\n"
+            + DogWrongAnswer
             + "Cat\nEnter the translation: ",
             screen());
     }
@@ -701,7 +703,7 @@ public sealed class PracticeModuleTests
             .Type("shien").Press(Keys.Enter)
             .Do(() => spokenBeforeContinue = [.. _spoken])
             .Press(Keys.Enter, Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+        var module = CreateAutoPlayDogThenCat(terminal);
 
         module.Run();
 
@@ -714,7 +716,7 @@ public sealed class PracticeModuleTests
         var terminal = new ScriptedTerminal()
             .Type("shien").Press(Keys.Enter, Keys.Enter)
             .Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+        var module = CreateAutoPlayDogThenCat(terminal);
 
         module.Run();
 
@@ -727,12 +729,12 @@ public sealed class PracticeModuleTests
         var terminal = new ScriptedTerminal().Type("shien").Press(Keys.Enter, Keys.Escape);
         var screen = Capture(terminal);
         terminal.Press(Keys.Char('y'));
-        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+        var module = CreateAutoPlayDogThenCat(terminal);
 
         module.Run();
 
         Assert.Equal(
-            Clear + "Dog\nEnter the translation: shien\n<E>Wrong. The correct answer is: chien<T>\n\nEnd this session? (y/n) ",
+            Clear + DogWrongAnswer + "End this session? (y/n) ",
             screen());
     }
 
@@ -740,12 +742,12 @@ public sealed class PracticeModuleTests
     public void Run_AutoPlayEscThenYesDuringPause_WritesNothingAfterAnswer()
     {
         var terminal = new ScriptedTerminal().Type("shien").Press(Keys.Enter, Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+        var module = CreateAutoPlayDogThenCat(terminal);
 
         module.Run();
 
         Assert.Equal(
-            Clear + "Dog\nEnter the translation: shien\n<E>Wrong. The correct answer is: chien<T>\n\nEnd this session? (y/n) y\n",
+            Clear + DogWrongAnswer + "End this session? (y/n) y\n",
             terminal.Output);
     }
 
@@ -753,7 +755,7 @@ public sealed class PracticeModuleTests
     public void Run_AutoPlayEscThenYesDuringPause_DoesNotSpeakNextExercise()
     {
         var terminal = new ScriptedTerminal().Type("shien").Press(Keys.Enter, Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+        var module = CreateAutoPlayDogThenCat(terminal);
 
         module.Run();
 
@@ -766,7 +768,7 @@ public sealed class PracticeModuleTests
         var terminal = new ScriptedTerminal()
             .Do(Advance(4)).Type("shien").Press(Keys.Enter)
             .Do(Advance(6)).Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+        var module = CreateAutoPlayDogThenCat(terminal);
 
         module.Run();
 
@@ -781,7 +783,7 @@ public sealed class PracticeModuleTests
             .Do(Advance(100)).Press(Keys.Char('x'))
             .Do(Advance(100)).Press(Keys.Escape)
             .Do(Advance(5)).Press(Keys.Char('y'));
-        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+        var module = CreateAutoPlayDogThenCat(terminal);
 
         module.Run();
 
@@ -794,13 +796,13 @@ public sealed class PracticeModuleTests
         var terminal = new ScriptedTerminal().Type("shien").Press(Keys.Enter, Keys.Escape, Keys.Char('n'));
         var screen = Capture(terminal);
         terminal.Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+        var module = CreateAutoPlayDogThenCat(terminal);
 
         module.Run();
 
         Assert.Equal(
             Clear
-            + "Dog\nEnter the translation: shien\n<E>Wrong. The correct answer is: chien<T>\n\n"
+            + DogWrongAnswer
             + "End this session? (y/n) n\nCat\nEnter the translation: ",
             screen());
     }
@@ -811,11 +813,56 @@ public sealed class PracticeModuleTests
         var terminal = new ScriptedTerminal()
             .Type("shien").Press(Keys.Enter, Keys.Escape, Keys.Char('n'))
             .Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
+        var module = CreateAutoPlayDogThenCat(terminal);
 
         module.Run();
 
         Assert.Equal(["chien", "chat"], _spoken);
+    }
+
+    [Fact]
+    public void Run_AutoPlayEmptyAnswerEscThenNoDuringPause_PrintsNextExerciseWithoutReprintingResult()
+    {
+        var terminal = new ScriptedTerminal().Press(Keys.Enter, Keys.Escape, Keys.Char('n'));
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = CreateAutoPlayDogThenCat(terminal);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear
+            + "Dog\nEnter the translation: \nThe correct answer is: chien\n\n"
+            + "End this session? (y/n) n\nCat\nEnter the translation: ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_AutoPlayEscThenYesDuringPauseAfterEveryExerciseShown_RecordsTimeWithCompletion()
+    {
+        var terminal = new ScriptedTerminal()
+            .Do(Advance(4)).Type("shat").Press(Keys.Enter)
+            .Do(Advance(6)).Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat()], 1, new ScriptedRandom(1, 0), _spoken.Add, autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal([(10L, true)], _records);
+    }
+
+    [Fact]
+    public void Interrupt_DuringAutoPlayPause_RecordsTimeAtInterruptOnce()
+    {
+        PracticeModule? module = null;
+        var terminal = new ScriptedTerminal()
+            .Do(Advance(4)).Type("shien").Press(Keys.Enter)
+            .Do(Advance(6)).Do(() => module!.Interrupt())
+            .Do(Advance(50)).Press(Keys.Escape, Keys.Char('y'));
+        module = CreateAutoPlayDogThenCat(terminal);
+
+        module.Run();
+
+        Assert.Equal([(10L, false)], _records);
     }
 
     private static Exercise Hello() => new("Hello", "bonjour");
@@ -838,6 +885,9 @@ public sealed class PracticeModuleTests
     };
 
     private Action Advance(int seconds) => () => _clock.Advance(TimeSpan.FromSeconds(seconds));
+
+    private PracticeModule CreateAutoPlayDogThenCat(ScriptedTerminal terminal) =>
+        Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
 
     private PracticeModule Create(
         ScriptedTerminal terminal,

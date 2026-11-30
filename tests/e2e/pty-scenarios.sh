@@ -202,6 +202,30 @@ scenario_autoplay_pause() {
   echo "PASS: AutoPlay pause after a wrong answer"
 }
 
+quit_input() {
+  sleep 1; printf '\033'
+  sleep 0.5; printf 'y'
+  sleep 1
+}
+
+scenario_config_upgrade() {
+  local folder
+  folder="$(new_app_folder upgrade)"
+  mkdir -p "$folder/configuration"
+  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "fr_FR",\n  "Voice": ""\n}\n' > "$folder/configuration/config.json"
+  run_in_pty "$folder" quit_input
+
+  expect_lines_in_order "$folder/output.txt" \
+    'WELCOME TO VOCABDRILL!' \
+    'Quit vocabdrill\? \(y/n\) y'
+  grep -q 'The config file is invalid' "$folder/output.txt" && fail "1.0.0 config treated as invalid"
+
+  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "fr_FR",\n  "Voice": "",\n  "AutoPlay": false,\n  "DisplayVocabularyOnStart": true\n}\n' > "$work/expected-upgraded-config.json"
+  cmp -s "$work/expected-upgraded-config.json" "$folder/configuration/config.json" || fail "1.0.0 config.json completed with optional fields"
+  echo "PASS: 1.0.0 config completed at startup"
+}
+
 scenario_success
 scenario_sigterm
 scenario_autoplay_pause
+scenario_config_upgrade

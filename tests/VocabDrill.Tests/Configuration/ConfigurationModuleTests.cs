@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Runtime.Versioning;
 using System.Text;
+using System.Text.Json;
 using VocabDrill.Tests.Support;
 
 namespace VocabDrill.Tests;
@@ -22,6 +23,37 @@ public sealed class ConfigurationModuleTests : IDisposable
         "  \"Voice\": \"\",\n" +
         "  \"AutoPlay\": false,\n" +
         "  \"DisplayVocabularyOnStart\": true\n" +
+        "}\n";
+
+    private const string OneZeroZeroContent =
+        "{\n" +
+        "  \"WordRepetitionsAmount\": 5,\n" +
+        "  \"FileCompletionsForSuccess\": 3,\n" +
+        "  \"Theme\": \"Dark\",\n" +
+        "  \"TargetLanguage\": \"fr_FR\",\n" +
+        "  \"Voice\": \"Amélie (French (Canada))\"\n" +
+        "}\n";
+
+    private const string CompletedContent =
+        "{\n" +
+        "  \"WordRepetitionsAmount\": 5,\n" +
+        "  \"FileCompletionsForSuccess\": 3,\n" +
+        "  \"Theme\": \"Dark\",\n" +
+        "  \"TargetLanguage\": \"fr_FR\",\n" +
+        "  \"Voice\": \"Amélie (French (Canada))\",\n" +
+        "  \"AutoPlay\": false,\n" +
+        "  \"DisplayVocabularyOnStart\": true\n" +
+        "}\n";
+
+    private const string NestedUnknownFieldsContent =
+        "{\n" +
+        "  \"WordRepetitionsAmount\": 5,\n" +
+        "  \"Notes\": { \"cat\": \"chat\", \"seasons\": [\"été\", \"hiver\"] },\n" +
+        "  \"FileCompletionsForSuccess\": 3,\n" +
+        "  \"Theme\": \"Dark\",\n" +
+        "  \"TargetLanguage\": \"fr_FR\",\n" +
+        "  \"Tags\": [\"chat\", 1, { \"summer\": \"été\" }, []],\n" +
+        "  \"Voice\": \"\"\n" +
         "}\n";
 
     private static readonly byte[] DefaultBytes = Encoding.UTF8.GetBytes(DefaultContent);
@@ -649,7 +681,266 @@ public sealed class ConfigurationModuleTests : IDisposable
         Assert.Equal("not json"u8.ToArray(), ReadConfigBytes());
     }
 
+    [Fact]
+    public void CompleteOptionalFields_OneZeroZeroFile_AppendsBothOptionalFieldsWithDefaultValues()
+    {
+        WriteConfig(OneZeroZeroContent);
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(CompletedContent), ReadConfigBytes());
+    }
+
+    [Fact]
+    public void CompleteOptionalFields_OnlyDisplayVocabularyOnStartMissing_AppendsItAndKeepsAutoPlay()
+    {
+        WriteConfig(
+            "{\n" +
+            "  \"WordRepetitionsAmount\": 7,\n" +
+            "  \"FileCompletionsForSuccess\": 2,\n" +
+            "  \"Theme\": \"Dark\",\n" +
+            "  \"TargetLanguage\": \"fr_FR\",\n" +
+            "  \"Voice\": \"Thomas\",\n" +
+            "  \"AutoPlay\": true\n" +
+            "}\n");
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal(
+            Encoding.UTF8.GetBytes(
+                "{\n" +
+                "  \"WordRepetitionsAmount\": 7,\n" +
+                "  \"FileCompletionsForSuccess\": 2,\n" +
+                "  \"Theme\": \"Dark\",\n" +
+                "  \"TargetLanguage\": \"fr_FR\",\n" +
+                "  \"Voice\": \"Thomas\",\n" +
+                "  \"AutoPlay\": true,\n" +
+                "  \"DisplayVocabularyOnStart\": true\n" +
+                "}\n"),
+            ReadConfigBytes());
+    }
+
+    [Fact]
+    public void CompleteOptionalFields_OnlyAutoPlayMissingAndOwnFieldOrder_KeepsOrderAndAppendsAutoPlayAtEnd()
+    {
+        WriteConfig(
+            "{\n" +
+            "  \"DisplayVocabularyOnStart\": false,\n" +
+            "  \"Voice\": \"\",\n" +
+            "  \"TargetLanguage\": \"fr_FR\",\n" +
+            "  \"Theme\": \"Nord\",\n" +
+            "  \"FileCompletionsForSuccess\": 2,\n" +
+            "  \"WordRepetitionsAmount\": 7\n" +
+            "}\n");
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal(
+            Encoding.UTF8.GetBytes(
+                "{\n" +
+                "  \"DisplayVocabularyOnStart\": false,\n" +
+                "  \"Voice\": \"\",\n" +
+                "  \"TargetLanguage\": \"fr_FR\",\n" +
+                "  \"Theme\": \"Nord\",\n" +
+                "  \"FileCompletionsForSuccess\": 2,\n" +
+                "  \"WordRepetitionsAmount\": 7,\n" +
+                "  \"AutoPlay\": false\n" +
+                "}\n"),
+            ReadConfigBytes());
+    }
+
+    [Fact]
+    public void CompleteOptionalFields_UnknownScalarFields_KeepsThemInPlace()
+    {
+        WriteConfig(
+            "{\n" +
+            "  \"WordRepetitionsAmount\": 7,\n" +
+            "  \"Foo\": 1,\n" +
+            "  \"FileCompletionsForSuccess\": 2,\n" +
+            "  \"Theme\": \"Dark\",\n" +
+            "  \"Note\": \"chat, été\",\n" +
+            "  \"TargetLanguage\": \"fr_FR\",\n" +
+            "  \"Voice\": \"\",\n" +
+            "  \"Enabled\": null\n" +
+            "}\n");
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal(
+            Encoding.UTF8.GetBytes(
+                "{\n" +
+                "  \"WordRepetitionsAmount\": 7,\n" +
+                "  \"Foo\": 1,\n" +
+                "  \"FileCompletionsForSuccess\": 2,\n" +
+                "  \"Theme\": \"Dark\",\n" +
+                "  \"Note\": \"chat, été\",\n" +
+                "  \"TargetLanguage\": \"fr_FR\",\n" +
+                "  \"Voice\": \"\",\n" +
+                "  \"Enabled\": null,\n" +
+                "  \"AutoPlay\": false,\n" +
+                "  \"DisplayVocabularyOnStart\": true\n" +
+                "}\n"),
+            ReadConfigBytes());
+    }
+
+    [Fact]
+    public void CompleteOptionalFields_UnknownNestedFields_KeepsFieldOrder()
+    {
+        WriteConfig(NestedUnknownFieldsContent);
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        using var document = JsonDocument.Parse(ReadConfigBytes());
+        Assert.Equal(
+            [
+                "WordRepetitionsAmount", "Notes", "FileCompletionsForSuccess", "Theme", "TargetLanguage", "Tags", "Voice",
+                "AutoPlay", "DisplayVocabularyOnStart",
+            ],
+            document.RootElement.EnumerateObject().Select(property => property.Name));
+    }
+
+    [Theory]
+    [InlineData("Notes")]
+    [InlineData("Tags")]
+    public void CompleteOptionalFields_UnknownNestedField_KeepsItsValue(string field)
+    {
+        WriteConfig(NestedUnknownFieldsContent);
+        using var original = JsonDocument.Parse(NestedUnknownFieldsContent);
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        using var document = JsonDocument.Parse(ReadConfigBytes());
+        Assert.True(JsonElement.DeepEquals(original.RootElement.GetProperty(field), document.RootElement.GetProperty(field)));
+    }
+
+    [Fact]
+    public void CompleteOptionalFields_CompactOneZeroZeroFile_WritesDefaultFormatting()
+    {
+        WriteConfig(
+            "{\"WordRepetitionsAmount\":5,\"FileCompletionsForSuccess\":3,\"Theme\":\"Dark\"," +
+            "\"TargetLanguage\":\"fr_FR\",\"Voice\":\"Amélie (French (Canada))\"}");
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(CompletedContent), ReadConfigBytes());
+    }
+
+    [Fact]
+    public void CompleteOptionalFields_OneZeroZeroFileWithCrlf_WritesLfLineEndings()
+    {
+        WriteConfig(OneZeroZeroContent.Replace("\n", "\r\n", StringComparison.Ordinal));
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(CompletedContent), ReadConfigBytes());
+    }
+
+    [Fact]
+    public void CompleteOptionalFields_OneZeroZeroFileWithBom_WritesWithoutBom()
+    {
+        _folder.CreateFolder(ConfigFolderName);
+        _folder.CreateFileWithBom(OneZeroZeroContent, ConfigFileName);
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(CompletedContent), ReadConfigBytes());
+    }
+
+    [Fact]
+    public void CompleteOptionalFields_AllFieldsPresentInOwnFormatting_LeavesBytesUnchanged()
+    {
+        const string content =
+            "{\"Voice\":\"Amélie (French (Canada))\",\"WordRepetitionsAmount\":7,\"FileCompletionsForSuccess\":2,\r\n" +
+            "\"Theme\":\"Dark\",\"TargetLanguage\":\"fr_FR\",\"Foo\":1,\"AutoPlay\":true,\"DisplayVocabularyOnStart\":false}";
+        WriteConfig(content);
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(content), ReadConfigBytes());
+    }
+
+    [Fact]
+    public void CompleteOptionalFields_DefaultContent_DoesNotWriteFile()
+    {
+        WriteConfig(DefaultContent);
+        var path = Path.Combine(_folder.Path, ConfigFileName);
+        var lastWrite = new DateTime(2026, 1, 15, 8, 30, 0, DateTimeKind.Utc);
+        File.SetLastWriteTimeUtc(path, lastWrite);
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal(lastWrite, File.GetLastWriteTimeUtc(path));
+    }
+
+    [Theory]
+    [InlineData("not json")]
+    [InlineData("[]")]
+    [InlineData("{\n  \"WordRepetitionsAmount\": 0,\n  \"FileCompletionsForSuccess\": 3,\n  \"Theme\": \"Dark\",\n  \"TargetLanguage\": \"fr_FR\",\n  \"Voice\": \"\"\n}\n")]
+    [InlineData("{\n  \"WordRepetitionsAmount\": 5,\n  \"FileCompletionsForSuccess\": 3,\n  \"Theme\": \"Dark\",\n  \"TargetLanguage\": \"fr_FR\"\n}\n")]
+    [InlineData("{\n  \"WordRepetitionsAmount\": 5,\n  \"FileCompletionsForSuccess\": 3,\n  \"Theme\": \"Dark\",\n  \"TargetLanguage\": \"french\",\n  \"Voice\": \"\"\n}\n")]
+    [InlineData("{\n  \"WordRepetitionsAmount\": 5,\n  \"FileCompletionsForSuccess\": 3,\n  \"Theme\": \"Custom\",\n  \"TargetLanguage\": \"fr_FR\",\n  \"Voice\": \"\"\n}\n")]
+    [InlineData("{\n  \"WordRepetitionsAmount\": 5,\n  \"FileCompletionsForSuccess\": 3,\n  \"Theme\": \"Dark\",\n  \"TargetLanguage\": \"fr_FR\",\n  \"Voice\": \"\",\n  \"AutoPlay\": \"true\"\n}\n")]
+    [InlineData("{\n  \"WordRepetitionsAmount\": 5,\n  \"FileCompletionsForSuccess\": 3,\n  \"Theme\": \"Dark\",\n  \"TargetLanguage\": \"fr_FR\",\n  \"Voice\": \"\",\n  \"DisplayVocabularyOnStart\": null\n}\n")]
+    public void CompleteOptionalFields_InvalidFile_LeavesBytesUnchanged(string content)
+    {
+        WriteConfig(content);
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(content), ReadConfigBytes());
+    }
+
+    [Fact]
+    public void CompleteOptionalFields_FileAbsent_CreatesNoFile()
+    {
+        _folder.CreateFolder(ConfigFolderName);
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.False(File.Exists(Path.Combine(_folder.Path, ConfigFileName)));
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void CompleteOptionalFields_ReadOnlyFileAndFolder_DoesNotThrow()
+    {
+        WriteReadOnlyConfig(OneZeroZeroContent);
+
+        var exception = Record.Exception(() => ConfigurationModule.CompleteOptionalFields(_folder.Path));
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void CompleteOptionalFields_ReadOnlyFileAndFolder_LeavesFileUnchanged()
+    {
+        WriteReadOnlyConfig(OneZeroZeroContent);
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(OneZeroZeroContent), ReadConfigBytes());
+    }
+
+    [Fact]
+    public void CompleteOptionalFields_ThenLoad_ReturnsUserValuesWithDefaultOptionalValues()
+    {
+        WriteConfig(OneZeroZeroContent);
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal(new Config(5, 3, "Dark", "fr_FR", "Amélie (French (Canada))", false, true), ConfigurationModule.Load(_folder.Path));
+    }
+
     private byte[] ReadConfigBytes() => File.ReadAllBytes(Path.Combine(_folder.Path, ConfigFileName));
+
+    [UnsupportedOSPlatform("windows")]
+    private void WriteReadOnlyConfig(string content)
+    {
+        WriteConfig(content);
+        _folder.MakeFileReadOnly(ConfigFileName);
+        _folder.MakeFolderReadOnly(Path.Combine(_folder.Path, ConfigFolderName));
+    }
 
     private static string ConfigJsonWith(string field, string? value)
     {

@@ -22,6 +22,8 @@ internal static partial class ConfigurationModule
             : null;
     }
 
+    internal static void CompleteOptionalFields(string appFolder) => throw new NotImplementedException();
+
     internal static Config Restore(string appFolder)
     {
         var configFolder = Path.Combine(appFolder, AppPaths.ConfigFolder);

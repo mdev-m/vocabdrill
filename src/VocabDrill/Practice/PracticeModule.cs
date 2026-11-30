@@ -8,7 +8,8 @@ internal sealed class PracticeModule
     private readonly PracticeTimer _timer;
     private readonly PracticeColors _colors;
     private readonly Action<string>? _speak;
-    private readonly bool _autoPlay;
+    private readonly IReadOnlyList<Exercise> _exercises;
+    private readonly PracticeOptions _options;
     private readonly Action<long, bool> _record;
     private readonly Lock _gate = new();
     private long? _stoppedSeconds;
@@ -31,20 +32,26 @@ internal sealed class PracticeModule
         _random = random;
         _colors = colors;
         _speak = speak;
-        _autoPlay = options.AutoPlay;
+        _exercises = exercises;
+        _options = options;
         _record = record;
     }
 
     public void Run()
     {
         _terminal.Write(ThemeModule.ClearScreen);
+        if (_options.DisplayVocabulary)
+        {
+            WriteVocabulary();
+        }
+
         _timer.Start();
         _session.Next(_random);
         while (true)
         {
             var play = Play();
             _terminal.Write($"{_session.Current.Original}\n{Messages.TranslationPrompt} ");
-            if (_autoPlay)
+            if (_options.AutoPlay)
             {
                 play?.Invoke();
             }
@@ -54,7 +61,7 @@ internal sealed class PracticeModule
             {
                 var result = _session.Answer(entered.Text);
                 ShowResult(result);
-                if (_autoPlay && result is not AnswerResult.Correct && !Continue())
+                if (_options.AutoPlay && result is not AnswerResult.Correct && !Continue())
                 {
                     StopAndRecord();
                     return;
@@ -80,6 +87,9 @@ internal sealed class PracticeModule
     }
 
     public void Interrupt() => StopAndRecord();
+
+    private void WriteVocabulary() =>
+        _terminal.Write(string.Concat(VocabularyTable.Render(_exercises).Select(line => line + "\n")));
 
     private bool Continue()
     {

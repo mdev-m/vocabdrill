@@ -2,7 +2,7 @@ namespace VocabDrill;
 
 internal static class Defaults
 {
-    internal static Config DefaultConfig { get; } = new(5, 3, "Dark", "en_US", "", false, false);
+    internal static Config DefaultConfig { get; } = new(5, 3, "Dark", "en_US", "", false, true);
 
     internal const string ConfigText =
         "{\n" +
@@ -11,7 +11,8 @@ internal static class Defaults
         "  \"Theme\": \"Dark\",\n" +
         "  \"TargetLanguage\": \"en_US\",\n" +
         "  \"Voice\": \"\",\n" +
-        "  \"AutoPlay\": false\n" +
+        "  \"AutoPlay\": false,\n" +
+        "  \"DisplayVocabularyOnStart\": true\n" +
         "}\n";
 
     internal static Theme Dark { get; } = new("#1E1E1E", "#FFFFFF", "#4EC94E", "#F14C4C");

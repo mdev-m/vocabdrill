@@ -39,9 +39,9 @@ internal static class JsonFields
         return true;
     }
 
-    internal static bool TryGetOptionalBoolean(JsonElement element, string name, out bool value)
+    internal static bool TryGetOptionalBoolean(JsonElement element, string name, bool valueWhenMissing, out bool value)
     {
-        value = false;
+        value = valueWhenMissing;
         if (!element.TryGetProperty(name, out var property))
         {
             return true;

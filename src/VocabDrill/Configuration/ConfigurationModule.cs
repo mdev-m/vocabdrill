@@ -46,12 +46,13 @@ internal static partial class ConfigurationModule
             || !JsonFields.TryGetString(root, "Theme", out var theme)
             || !JsonFields.TryGetString(root, "TargetLanguage", out var targetLanguage)
             || !JsonFields.TryGetString(root, "Voice", out var voice)
+            || !JsonFields.TryGetOptionalBoolean(root, "AutoPlay", out var autoPlay)
             || !TargetLanguagePattern().IsMatch(targetLanguage))
         {
             return null;
         }
 
-        return new Config(wordRepetitionsAmount, fileCompletionsForSuccess, theme, targetLanguage, voice, false);
+        return new Config(wordRepetitionsAmount, fileCompletionsForSuccess, theme, targetLanguage, voice, autoPlay);
     }
 
     private static bool IsKnownTheme(string theme, string themesFolder)

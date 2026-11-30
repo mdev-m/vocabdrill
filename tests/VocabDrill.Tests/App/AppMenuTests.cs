@@ -665,6 +665,45 @@ public sealed class AppMenuTests : IDisposable
     }
 
     [Fact]
+    public void RunMenu_DisplayVocabularyOnStartMissing_PrintsVocabularyBeforeFirstExercise()
+    {
+        WriteConfig(displayVocabulary: null);
+        AddFile("furniture.txt", "7f3a9c2e", "a sofa\tun canapé", "a chair\tune chaise");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Escape, Keys.Char('y')).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Contains(
+            "Enter repetitions per word (5): 1\n" + ClearScreen
+            + "================================== VOCABULARY ==================================\n"
+            + "a sofa   un canapé\n"
+            + "a chair  une chaise\n"
+            + "\n"
+            + "a sofa\nEnter the translation: ",
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_DisplayVocabularyOnStartFalse_PrintsFirstExerciseRightAfterClear()
+    {
+        WriteConfig(displayVocabulary: "false");
+        AddFile("furniture.txt", "7f3a9c2e", "a sofa\tun canapé", "a chair\tune chaise");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Escape, Keys.Char('y')).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Contains(
+            "Enter repetitions per word (5): 1\n" + ClearScreen + "a sofa\nEnter the translation: ",
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void RunMenu_VoiceUnavailableAndDoublePDuringPractice_AnswersPpAsWrong()
     {
         WriteConfig(voice: "Amélie");
@@ -1031,7 +1070,7 @@ public sealed class AppMenuTests : IDisposable
         return app;
     }
 
-    private void WriteConfig(int repetitions = 5, int completionsForSuccess = 3, string theme = "Dark", string voice = "Thomas", string? autoPlay = null)
+    private void WriteConfig(int repetitions = 5, int completionsForSuccess = 3, string theme = "Dark", string voice = "Thomas", string? autoPlay = null, string? displayVocabulary = "false")
     {
         _folder.CreateFolder("configuration");
         _folder.CreateFile(
@@ -1042,6 +1081,7 @@ public sealed class AppMenuTests : IDisposable
             "  \"TargetLanguage\": \"fr_FR\",\n" +
             $"  \"Voice\": \"{voice}\"" +
             (autoPlay is null ? string.Empty : $",\n  \"AutoPlay\": {autoPlay}") +
+            (displayVocabulary is null ? string.Empty : $",\n  \"DisplayVocabularyOnStart\": {displayVocabulary}") +
             "\n}\n",
             "configuration/config.json");
     }

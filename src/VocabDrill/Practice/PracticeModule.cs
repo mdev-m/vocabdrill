@@ -22,7 +22,7 @@ internal sealed class PracticeModule
         TimeProvider timeProvider,
         PracticeColors colors,
         Action<string>? speak,
-        bool autoPlay,
+        PracticeOptions options,
         Action<long, bool> record)
     {
         _timer = new PracticeTimer(timeProvider);
@@ -31,7 +31,7 @@ internal sealed class PracticeModule
         _random = random;
         _colors = colors;
         _speak = speak;
-        _autoPlay = autoPlay;
+        _autoPlay = options.AutoPlay;
         _record = record;
     }
 

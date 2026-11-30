@@ -9,6 +9,7 @@ The agent and skill definitions in `.claude/` are adapted from the following pro
 | `agents/test-writer.md` | [wshobson/agents](https://github.com/wshobson/agents) `plugins/tdd-workflows/commands/tdd-red.md` | `c96b5f6` | MIT, Copyright (c) 2024 Seth Hobson — [`licenses/wshobson-agents-MIT.txt`](licenses/wshobson-agents-MIT.txt) |
 | `agents/implementer.md` | [wshobson/agents](https://github.com/wshobson/agents) `plugins/tdd-workflows/commands/tdd-green.md`, `tdd-refactor.md` | `c96b5f6` | MIT, as above |
 | `agents/reviewer.md` | [anthropics/claude-plugins-official](https://github.com/anthropics/claude-plugins-official) `plugins/pr-review-toolkit/agents/code-reviewer.md`, `pr-test-analyzer.md` | `0fbfda5` | Apache License 2.0 — [`licenses/claude-plugins-official-Apache-2.0.txt`](licenses/claude-plugins-official-Apache-2.0.txt) |
+| `skills/word-lists/` (layout: `SKILL.md`, `references/`, `scripts/`) | [anthropics/skills](https://github.com/anthropics/skills) `skills/skill-creator/SKILL.md`, sections "Anatomy of a Skill" and "Domain organization" | `e4bb5d9` | Apache License 2.0 — [`licenses/anthropic-skills-Apache-2.0.txt`](licenses/anthropic-skills-Apache-2.0.txt) |
 
 ## Modifications
 

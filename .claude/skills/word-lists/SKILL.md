@@ -1,0 +1,92 @@
+---
+name: word-lists
+description: Create vocabdrill word lists (content .txt files with original<Tab>translation lines) and write them into the app's content folder. Use when the user wants a new word list from (a) a plain list of words to translate, (b) an existing dictionary or vocabulary export from another source to convert, or (c) pages of a PDF (text or scanned) to extract words from.
+---
+
+<!-- Layout follows anthropics/skills skills/skill-creator/SKILL.md, "Anatomy of a Skill" and
+     "Domain organization" (Apache-2.0). Content written for vocabdrill from docs/spec.md §5.
+     See .claude/THIRD_PARTY_NOTICES.md -->
+
+# Word lists for vocabdrill
+
+A word list is a `.txt` file in the app's `content/` folder. vocabdrill shows the **original** and the user types the **translation**, which must match exactly (accents count, case does not). The translation is in the configured `TargetLanguage` and is also what the macOS voice reads aloud. Every rule below exists so that the typed answer is unambiguous and the file opens without errors.
+
+## Workflow
+
+1. **Find the app folder and target language.**
+   - App folder: the directory of `readlink ~/.local/bin/vocabdrill`; if there is no link, `~/vocabdrill`; if neither has `configuration/config.json`, ask the user.
+   - Target language: `TargetLanguage` in `configuration/config.json` (for example `fr_FR` → French).
+2. **Pick the mode and read its reference file.** Only that one.
+
+   | Source | Mode | Read |
+   |---|---|---|
+   | Words or phrases without translations | a | [references/from-words.md](references/from-words.md) |
+   | Pairs with translations from another app, book, or file (CSV, Anki, Quizlet, a table, a pasted glossary) | b | [references/convert.md](references/convert.md) |
+   | Pages of a PDF, text or scanned | c | [references/from-pdf.md](references/from-pdf.md) |
+
+3. **Detect the original language** (see below) and build the raw pairs as the mode file describes.
+4. **Normalize** every pair with the rules in [Pair rules](#pair-rules).
+5. **Choose the category and file name** with the user (see [Where to write](#where-to-write)).
+6. **Write** the file and run the check:
+
+   ```bash
+   .claude/skills/word-lists/scripts/check-list.sh "<app folder>/content/<Category>/<name>.txt"
+   ```
+
+   Fix every error it reports and run it again until it prints `OK`.
+7. **Report**: the path, the number of pairs, and a short list of pairs you were unsure about (unusual meaning, regional word, a choice between synonyms), so the user can edit them.
+
+## Language detection
+
+The target language is fixed by the config. Detect the language of the input from articles, spelling, and diacritics (`un`/`une`/`le`/`la`, `é`, `ç`, `œ` → French; `a`/`an`/`the`, no diacritics → English).
+
+- Input not in the target language → it is the original side; translate it into the target language.
+- Input in the target language → it is the translation side. The original language is the one the user already uses: take it from the original column of the existing files in `content/` (most common language there). If `content/` has no files, ask.
+- Input mixes two languages per line (modes b and c) → the side in the target language is the translation, the other side is the original.
+
+State the detected direction in one line before writing, for example `English → French (fr_FR)`.
+
+## Pair rules
+
+**Translation (what the user types)**
+
+- Exactly one answer. Pick the most common, neutral word for the meaning. No synonyms (`chat, matou`), no slashes, no parentheses, no notes, no abbreviations like `qch`, `m.`, `f.`.
+- Correct spelling with all diacritics and ligatures (`été`, `garçon`, `sœur`).
+- Plain ASCII apostrophe `'`, never `’`: the user types `'` and the comparison is exact.
+- No final `.`, `!`, `?` (and no space before them, as French writes it): the user would have to type them exactly.
+
+**Original (what the user sees)**
+
+- May carry a short hint in parentheses when one word has several meanings that translate differently: `a glass (for drinking)`, `a glass (material)`. Use a hint only when the same file needs it or the meaning would otherwise be a guess.
+- Original strings are unique within a file. If two pairs share an original, add hints or keep one pair.
+
+**Both sides**
+
+- Nouns take the indefinite article when the language has one, so gender is learned with the word: `a cat` → `un chat`, `an apple` → `une pomme`. Use the plural article for plural-only nouns (`des lunettes`).
+- Verbs in the infinitive: `to eat` → `manger`.
+- Phrases and sentences keep sentence case; the original may keep its final punctuation.
+- Lower case otherwise, except proper nouns and languages that capitalize nouns (German).
+- No Tab inside a side; whitespace runs become one space.
+
+**File**
+
+- UTF-8 without BOM, LF line endings, one `original<Tab>translation` per line, no header.
+- Do not write a `# vocabdrill-id:` line; vocabdrill adds it.
+- Keep the source order. 10–25 pairs per file practice well; for a longer list propose splitting it into several files in one category (`food 1`, `food 2` or by topic).
+
+Example (English → French):
+
+```
+a head	une tête
+an eye	un œil
+to eat	manger
+a tree	un arbre
+See you tomorrow!	À demain
+```
+
+## Where to write
+
+- Categories are the first-level folders of `content/`. List the existing ones (skip `Archive` and names starting with `.`).
+- Suggest a category from the topic of the words: an existing one when it fits, otherwise a new short name in the user's language of the existing categories. Suggest a file name the same way.
+- Ask once with AskUserQuestion: the suggested category first, then up to two existing ones and "No category" (file directly in `content/`); the user can type their own name through "Other". Ask the file name in the same call.
+- Never overwrite. If `<name>.txt` exists, ask whether to append the new pairs (skipping originals already in the file) or use another name.

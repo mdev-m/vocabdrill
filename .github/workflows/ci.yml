@@ -4,6 +4,8 @@ on:
   push:
     branches: [main]
   pull_request:
+    types: [opened, synchronize, reopened, labeled]
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -53,26 +55,41 @@ jobs:
 
   mutation-testing:
     name: Mutation testing
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: build-and-test
 
     steps:
       - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Decide whether C# code changed
+        id: scope
+        env:
+          FORCED: ${{ github.event_name == 'workflow_dispatch' || contains(github.event.pull_request.labels.*.name, 'mutation') }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          .github/scripts/mutation-scope.sh "$FORCED" "$BASE_SHA" >> "$GITHUB_OUTPUT"
+          grep -q 'run=true' "$GITHUB_OUTPUT" || echo "No C# changes: mutation testing skipped. Add the label 'mutation' to run it."
 
       - uses: actions/setup-dotnet@v6
+        if: steps.scope.outputs.run == 'true'
         with:
           global-json-file: global.json
 
       - name: Restore tools
+        if: steps.scope.outputs.run == 'true'
         run: dotnet tool restore
 
       - name: Run Stryker.NET
+        if: steps.scope.outputs.run == 'true'
         working-directory: tests/VocabDrill.Tests
         run: dotnet stryker
 
       - name: Upload report
-        if: always()
+        if: always() && steps.scope.outputs.run == 'true'
         uses: actions/upload-artifact@v7
         with:
           name: mutation-report

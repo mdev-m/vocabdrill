@@ -24,6 +24,14 @@ new_app_folder() {
   echo "$folder"
 }
 
+wait_for_text() {
+  local file="$1" text="$2" tries=200
+  until [[ -f "$file" ]] && grep -q "$text" "$file"; do
+    (( tries-- > 0 )) || return 1
+    sleep 0.1
+  done
+}
+
 run_in_pty() {
   local folder="$1" input="$2"
   ( sleep 30; pkill -KILL -f "^$folder/vocabdrill" 2>/dev/null || true ) &
@@ -64,7 +72,7 @@ file_id() {
 }
 
 success_input() {
-  sleep 1; printf 'y'
+  wait_for_text "$1/output.raw" "restore the default" || true; printf 'y'
   sleep 1; printf 'winter\r'
   sleep 0.5; printf 'seasons\r'
   sleep 0.5; printf '1\r'
@@ -139,7 +147,7 @@ scenario_success() {
 
 sigterm_input() {
   local folder="$1"
-  sleep 1; printf 'y'
+  wait_for_text "$folder/output.raw" "restore the default" || true; printf 'y'
   sleep 1; printf 'seasons\r'
   sleep 0.5; printf '3\r'
   sleep 2; printf 'ét'
@@ -166,7 +174,7 @@ scenario_sigterm() {
 }
 
 autoplay_pause_input() {
-  sleep 1; printf 'seasons\r'
+  wait_for_text "$1/output.raw" "Enter a file name or number:" || true; printf 'seasons\r'
   sleep 0.5; printf '1\r'
   sleep 0.5; printf 'ete\r'
   sleep 0.5; printf 'x'
@@ -203,7 +211,7 @@ scenario_autoplay_pause() {
 }
 
 quit_input() {
-  sleep 1; printf '\033'
+  wait_for_text "$1/output.raw" "Enter a file name or number:" || true; printf '\033'
   sleep 0.5; printf 'y'
   sleep 1
 }

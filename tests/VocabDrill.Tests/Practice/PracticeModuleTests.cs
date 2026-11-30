@@ -12,6 +12,7 @@ public sealed class PracticeModuleTests
     private readonly List<(long Seconds, bool Completed)> _records = [];
     private readonly List<string> _outputsAtRecord = [];
     private readonly List<string> _spoken = [];
+    private readonly List<string> _outputsAtSpeak = [];
 
     [Fact]
     public void Run_ExampleTranscript_WritesPromptsInputsAndResults()
@@ -474,6 +475,157 @@ public sealed class PracticeModuleTests
         Assert.Equal([(65L, true)], _records);
     }
 
+    [Fact]
+    public void Run_AutoPlayWithVoice_SpeaksCurrentTranslationWithoutPlayKeys()
+    {
+        var terminal = new ScriptedTerminal().Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 1), _spoken.Add, autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal(["chien"], _spoken);
+    }
+
+    [Fact]
+    public void Run_AutoPlayWithVoice_SpeaksAfterPromptAndBeforeReadingInput()
+    {
+        var terminal = new ScriptedTerminal().Type("ch").Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 1), SpeakAndCapture(terminal), autoPlay: true);
+
+        module.Run();
+
+        var output = Assert.Single(_outputsAtSpeak);
+        Assert.Equal(Clear + "Dog\nEnter the translation: ", output);
+    }
+
+    [Fact]
+    public void Run_AutoPlayWithVoice_SpeaksEachPrintedExercise()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("chat").Press(Keys.Enter)
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 0, 1), _spoken.Add, autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal(["chat", "chien"], _spoken);
+    }
+
+    [Fact]
+    public void Run_AutoPlayWithVoice_SpeaksNextExerciseAfterItsPrompt()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("chat").Press(Keys.Enter)
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 0, 1), SpeakAndCapture(terminal), autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal(
+            [
+                Clear + "Cat\nEnter the translation: ",
+                Clear + "Cat\nEnter the translation: chat\n<S>Great!<T>\n\nDog\nEnter the translation: ",
+            ],
+            _outputsAtSpeak);
+    }
+
+    [Fact]
+    public void Run_AutoPlayEscThenNo_SpeaksReprintedExerciseAgain()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("bonj").Press(Keys.Escape, Keys.Char('n'))
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Hello(), Dog()], 2, new ScriptedRandom(2, 0), _spoken.Add, autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal(["bonjour", "bonjour"], _spoken);
+    }
+
+    [Fact]
+    public void Run_AutoPlayEscThenNo_SpeaksAfterReprintedPrompt()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("bonj").Press(Keys.Escape, Keys.Char('n'))
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Hello(), Dog()], 2, new ScriptedRandom(2, 0), SpeakAndCapture(terminal), autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal(
+            [
+                Clear + "Hello\nEnter the translation: ",
+                Clear + "Hello\nEnter the translation: bonj\nEnd this session? (y/n) n\nHello\nEnter the translation: ",
+            ],
+            _outputsAtSpeak);
+    }
+
+    [Fact]
+    public void Run_AutoPlayEscThenYes_DoesNotSpeakAgain()
+    {
+        var terminal = new ScriptedTerminal().Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Hello(), Dog()], 2, new ScriptedRandom(2, 0), _spoken.Add, autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal(["bonjour"], _spoken);
+    }
+
+    [Fact]
+    public void Run_AutoPlayLastExerciseRemoved_DoesNotSpeakAfterFinish()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("chat").Press(Keys.Enter)
+            .Press(Keys.Char('x'));
+        var module = Create(terminal, [Cat()], 1, new ScriptedRandom(1, 0), _spoken.Add, autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal(["chat"], _spoken);
+    }
+
+    [Fact]
+    public void Run_AutoPlayAndPlayKeys_SpeaksAgainOnPlayKeys()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("pp")
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 1), _spoken.Add, autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal(["chien", "chien"], _spoken);
+    }
+
+    [Fact]
+    public void Run_AutoPlayOffWithVoice_SpeaksNothingWithoutPlayKeys()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("chat").Press(Keys.Enter)
+            .Press(Keys.Escape, Keys.Char('n'))
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 0, 1), _spoken.Add, autoPlay: false);
+
+        module.Run();
+
+        Assert.Empty(_spoken);
+    }
+
+    [Fact]
+    public void Run_AutoPlayWithoutVoice_PrintsExercisesAndAnswersNormally()
+    {
+        var terminal = new ScriptedTerminal().Type("chat").Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 0, 1), autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + "Cat\nEnter the translation: chat\n<S>Great!<T>\n\nDog\nEnter the translation: ",
+            screen());
+    }
+
     private static Exercise Hello() => new("Hello", "bonjour");
 
     private static Exercise Dog() => new("Dog", "chien");
@@ -487,6 +639,12 @@ public sealed class PracticeModuleTests
         return () => output ?? throw new InvalidOperationException("The screen was not captured.");
     }
 
+    private Action<string> SpeakAndCapture(ScriptedTerminal terminal) => translation =>
+    {
+        _spoken.Add(translation);
+        _outputsAtSpeak.Add(terminal.Output);
+    };
+
     private Action Advance(int seconds) => () => _clock.Advance(TimeSpan.FromSeconds(seconds));
 
     private PracticeModule Create(
@@ -494,7 +652,8 @@ public sealed class PracticeModuleTests
         IReadOnlyList<Exercise> exercises,
         int repetitions,
         Random random,
-        Action<string>? speak = null)
+        Action<string>? speak = null,
+        bool autoPlay = false)
     {
         return new PracticeModule(
             terminal,
@@ -504,6 +663,7 @@ public sealed class PracticeModuleTests
             _clock,
             Colors,
             speak,
+            autoPlay,
             (seconds, completed) =>
             {
                 _records.Add((seconds, completed));

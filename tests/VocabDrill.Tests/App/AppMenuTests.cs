@@ -629,6 +629,42 @@ public sealed class AppMenuTests : IDisposable
     }
 
     [Fact]
+    public void RunMenu_AutoPlayTrueAndVoiceAvailable_SpeaksTranslationWithoutDoubleP()
+    {
+        WriteConfig(voice: "Thomas", autoPlay: "true");
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+
+        app.RunMenu();
+
+        var call = Assert.Single(_processes.StartCalls);
+        Assert.Equal("/usr/bin/say", call.FileName);
+        Assert.Equal(["-v", "Thomas", "chat"], call.Arguments);
+    }
+
+    [Theory]
+    [InlineData("false")]
+    [InlineData(null)]
+    public void RunMenu_AutoPlayFalseOrMissingAndVoiceAvailable_SpeaksNothingWithoutDoubleP(string? autoPlay)
+    {
+        WriteConfig(voice: "Thomas", autoPlay: autoPlay);
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Empty(_processes.StartCalls);
+    }
+
+    [Fact]
     public void RunMenu_VoiceUnavailableAndDoublePDuringPractice_AnswersPpAsWrong()
     {
         WriteConfig(voice: "Amélie");
@@ -995,7 +1031,7 @@ public sealed class AppMenuTests : IDisposable
         return app;
     }
 
-    private void WriteConfig(int repetitions = 5, int completionsForSuccess = 3, string theme = "Dark", string voice = "Thomas")
+    private void WriteConfig(int repetitions = 5, int completionsForSuccess = 3, string theme = "Dark", string voice = "Thomas", string? autoPlay = null)
     {
         _folder.CreateFolder("configuration");
         _folder.CreateFile(
@@ -1004,8 +1040,9 @@ public sealed class AppMenuTests : IDisposable
             $"  \"FileCompletionsForSuccess\": {completionsForSuccess},\n" +
             $"  \"Theme\": \"{theme}\",\n" +
             "  \"TargetLanguage\": \"fr_FR\",\n" +
-            $"  \"Voice\": \"{voice}\"\n" +
-            "}\n",
+            $"  \"Voice\": \"{voice}\"" +
+            (autoPlay is null ? string.Empty : $",\n  \"AutoPlay\": {autoPlay}") +
+            "\n}\n",
             "configuration/config.json");
     }
 

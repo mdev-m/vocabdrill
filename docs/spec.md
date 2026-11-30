@@ -611,6 +611,7 @@ content/Empty/
 | Missing `AutoPlay` field | valid; AutoPlay is `false` |
 | `AutoPlay: "true"`, `1`, or `null` | invalid |
 | Missing `DisplayVocabularyOnStart` field | valid; DisplayVocabularyOnStart is `true` |
+| `DisplayVocabularyOnStart: "false"`, `0`, or `null` | invalid |
 | Extra field `"Foo": 1` | valid |
 | File absent or not JSON | invalid |
 

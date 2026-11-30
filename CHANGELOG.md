@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.2.0] - 2026-11-30
+
 ### Added
 
 - `DisplayVocabularyOnStart` setting, on by default: a practice starts with the list of words and translations under a `VOCABULARY` line. This also applies to existing configuration files without the setting; set it to `false` to turn it off.
@@ -39,6 +41,7 @@ First release.
 - Confirmation questions before ending a practice (`End this session? (y/n)`) and before quitting from the menu (`Quit vocabdrill? (y/n)`).
 - Install script for macOS on Apple silicon, with 15 English–French demo word lists.
 
-[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.1.0...HEAD
+[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.2.0...HEAD
+[1.2.0]: https://github.com/mdev-m/vocabdrill/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/mdev-m/vocabdrill/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/mdev-m/vocabdrill/releases/tag/v1.0.0

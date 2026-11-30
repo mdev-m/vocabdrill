@@ -97,7 +97,6 @@ scenario_success() {
     'Enter repetitions per word \(5\): 1' \
     '={34} VOCABULARY ={34}' \
     'summer  été' \
-    '' \
     'summer' \
     'Enter the translation: ete' \
     'Wrong\. The correct answer is: été' \
@@ -115,6 +114,9 @@ scenario_success() {
     'Total practice time: 0 minutes' \
     'Enter a file name or number:' \
     'Quit vocabdrill\? \(y/n\) y'
+
+  perl -0777 -ne 'exit(/^={34} VOCABULARY ={34}\nsummer  été\n\nsummer\n/m ? 0 : 1)' "$folder/output.txt" \
+    || fail "vocabulary table and empty line right before the first exercise"
 
   perl -0777 -ne 'exit(/Enter a file name or number: \r?\nQuit vocabdrill\? \(y\/n\) y\r?\n\e\[0m\e\[2J\e\[H/ ? 0 : 1)' "$folder/output.raw" \
     || fail "exit sequence after Esc and y at the menu"

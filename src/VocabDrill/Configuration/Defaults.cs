@@ -10,7 +10,8 @@ internal static class Defaults
         "  \"FileCompletionsForSuccess\": 3,\n" +
         "  \"Theme\": \"Dark\",\n" +
         "  \"TargetLanguage\": \"en_US\",\n" +
-        "  \"Voice\": \"\"\n" +
+        "  \"Voice\": \"\",\n" +
+        "  \"AutoPlay\": false\n" +
         "}\n";
 
     internal static Theme Dark { get; } = new("#1E1E1E", "#FFFFFF", "#4EC94E", "#F14C4C");

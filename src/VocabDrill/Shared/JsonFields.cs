@@ -39,6 +39,18 @@ internal static class JsonFields
         return true;
     }
 
+    internal static bool TryGetOptionalBoolean(JsonElement element, string name, out bool value)
+    {
+        value = false;
+        if (!element.TryGetProperty(name, out var property))
+        {
+            return true;
+        }
+
+        value = property.ValueKind == JsonValueKind.True;
+        return property.ValueKind is JsonValueKind.True or JsonValueKind.False;
+    }
+
     internal static bool TryGetInt32InRange(JsonElement element, string name, int minimum, int maximum, out int value)
     {
         value = 0;

@@ -320,7 +320,7 @@ A practice is recorded under the file's ID read when the practice starts; a file
 - Keys not listed for a prompt (for example Tab, Delete, ↑, ↓) are ignored. Esc echoes nothing; the caller prints what follows on a new line.
 - At a `(y/n)` question the accepted key is echoed, followed by a new line.
 - A prompt or a `(y/n)` question is followed by one space, and the input appears after it (as in the example of §10.2).
-- Clearing the screen writes `ESC[2J` and `ESC[H` while the theme colors are active. Text in another color or style (Success, Error, Notes, Muted, italic) switches back to the Text color and normal style right after it.
+- Clearing the screen writes `ESC[2J` and `ESC[H` while the theme colors are active. Clearing a line writes `\r` and `ESC[2K`. Text in another color or style (Success, Error, Notes, Muted, italic) switches back to the Text color and normal style right after it.
 
 ## 10. Practice
 

@@ -79,7 +79,7 @@ Window in a house
 
 ### File ID
 
-When the menu is shown, vocabdrill makes sure every listed file has a unique ID, a comment line `# vocabdrill-id: ID`, where `ID` is 8 lowercase hexadecimal characters.
+When the menu is shown, vocabdrill makes sure every listed file has a unique ID, a comment line `# vocabdrill-id: ID` on the first line of the file, where `ID` is 8 lowercase hexadecimal characters. The same text on another line, for example inside notes, is not an ID.
 
 - A file without an ID gets a new ID line as its first line. The rest of the file is not changed.
 - When two files have the same ID, for example after you copy a file, the older file keeps it and the other file gets a new one.

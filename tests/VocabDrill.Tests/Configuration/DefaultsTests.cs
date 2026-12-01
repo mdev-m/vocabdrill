@@ -30,19 +30,19 @@ public sealed class DefaultsTests
     }
 
     [Theory]
-    [InlineData("Dark", "#1E1E1E", "#FFFFFF", "#4EC94E", "#F14C4C")]
-    [InlineData("Light", "#FFFFFF", "#1E1E1E", "#107C10", "#C50F1F")]
-    [InlineData("Blue", "#012456", "#FFFFFF", "#3BD16F", "#FF6B6B")]
-    [InlineData("SolarizedDark", "#002B36", "#93A1A1", "#859900", "#DC322F")]
-    [InlineData("Nord", "#2E3440", "#ECEFF4", "#A3BE8C", "#BF616A")]
-    [InlineData("Gruvbox", "#282828", "#EBDBB2", "#B8BB26", "#FB4934")]
-    [InlineData("Dracula", "#282A36", "#F8F8F2", "#50FA7B", "#FF5555")]
-    [InlineData("Monokai", "#272822", "#F8F8F2", "#A6E22E", "#F92672")]
-    public void BuiltInThemes_ThemeName_HasSpecColors(string name, string background, string text, string success, string error)
+    [InlineData("Dark", "#1E1E1E", "#FFFFFF", "#4EC94E", "#F14C4C", "#FFD700")]
+    [InlineData("Light", "#FFFFFF", "#1E1E1E", "#107C10", "#C50F1F", "#986801")]
+    [InlineData("Blue", "#012456", "#FFFFFF", "#3BD16F", "#FF6B6B", "#FFD700")]
+    [InlineData("SolarizedDark", "#002B36", "#93A1A1", "#859900", "#DC322F", "#B58900")]
+    [InlineData("Nord", "#2E3440", "#ECEFF4", "#A3BE8C", "#BF616A", "#EBCB8B")]
+    [InlineData("Gruvbox", "#282828", "#EBDBB2", "#B8BB26", "#FB4934", "#FABD2F")]
+    [InlineData("Dracula", "#282A36", "#F8F8F2", "#50FA7B", "#FF5555", "#F1FA8C")]
+    [InlineData("Monokai", "#272822", "#F8F8F2", "#A6E22E", "#F92672", "#E6DB74")]
+    public void BuiltInThemes_ThemeName_HasSpecColors(string name, string background, string text, string success, string error, string notes)
     {
         var theme = Assert.Single(Defaults.BuiltInThemes, pair => pair.Key == name).Value;
 
-        Assert.Equal(new Theme(background, text, success, error), theme);
+        Assert.Equal(new Theme(background, text, success, error, notes), theme);
     }
 
     [Fact]

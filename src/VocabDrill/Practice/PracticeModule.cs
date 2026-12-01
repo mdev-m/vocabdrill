@@ -18,6 +18,7 @@ internal sealed class PracticeModule
     public PracticeModule(
         ITerminal terminal,
         IReadOnlyList<Exercise> exercises,
+        string notes,
         int repetitions,
         Random random,
         TimeProvider timeProvider,
@@ -26,6 +27,7 @@ internal sealed class PracticeModule
         PracticeOptions options,
         Action<long, bool> record)
     {
+        _ = notes;
         _timer = new PracticeTimer(timeProvider);
         _terminal = new TimedTerminal(terminal, this);
         _session = new PracticeSession(exercises, repetitions);

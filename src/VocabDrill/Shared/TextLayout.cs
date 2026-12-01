@@ -27,5 +27,7 @@ internal static class TextLayout
             : info.SubstringByTextElements(0, width - 1) + Ellipsis;
     }
 
+    internal static IReadOnlyList<string> Wrap(string line, int width) => throw new NotImplementedException();
+
     internal static int Length(string text) => new StringInfo(text).LengthInTextElements;
 }

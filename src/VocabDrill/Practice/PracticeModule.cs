@@ -3,6 +3,7 @@ namespace VocabDrill;
 internal sealed class PracticeModule
 {
     private const string TipIndent = "  ";
+    private const string ClearLine = "\r\u001b[2K";
 
     private readonly TimedTerminal _terminal;
     private readonly PracticeSession _session;
@@ -60,13 +61,13 @@ internal sealed class PracticeModule
         while (true)
         {
             var play = Play();
-            _terminal.Write($"{_session.Current.Original}\n{ExerciseTip()}{_colors.Muted}{Messages.TranslationPrompt}{_colors.Text} ");
+            _terminal.Write($"{_session.Current.Original}\n{ExerciseTip()}{Prompt()}");
             if (_options.AutoPlay)
             {
                 play?.Invoke();
             }
 
-            var input = InputReader.ReadLine(_terminal, false, play);
+            var input = InputReader.ReadLine(_terminal, false, play, TipOnRequest());
             if (input is InputLine.Entered entered)
             {
                 var result = _session.Answer(entered.Text);
@@ -119,6 +120,14 @@ internal sealed class PracticeModule
         var tip = _session.Current.Tip;
         return !_options.AutoTips || tip.Length == 0 ? string.Empty : TipBlock(tip);
     }
+
+    private Action? TipOnRequest()
+    {
+        var tip = _session.Current.Tip;
+        return _options.AutoTips || tip.Length == 0 ? null : () => _terminal.Write($"{ClearLine}{TipBlock(tip)}{Prompt()}");
+    }
+
+    private string Prompt() => $"{_colors.Muted}{Messages.TranslationPrompt}{_colors.Text} ";
 
     private string NotesBlock(string notes) =>
         Block(_colors.Notes, WrappedLines(notes, TextLayout.Width), string.Empty);

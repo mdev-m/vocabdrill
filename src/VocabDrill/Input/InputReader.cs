@@ -7,16 +7,18 @@ internal static class InputReader
 {
     private const string Erase = "\b \b";
     private const char PlayKey = 'p';
+    private const char TipKey = 't';
 
     internal static InputLine ReadLine(ITerminal terminal, bool pagesEnabled, Action? play, Action? tip = null)
     {
         var text = new StringBuilder();
-        var playPending = false;
+        KeyPair[] pairs = [new(PlayKey, play, false), new(TipKey, tip, true)];
+        KeyPair? pending = null;
         while (true)
         {
             var key = terminal.ReadKey();
-            var wasPlayPending = playPending;
-            playPending = false;
+            var wasPending = pending;
+            pending = null;
             switch (key.Key)
             {
                 case ConsoleKey.Enter:
@@ -34,7 +36,7 @@ internal static class InputReader
                 default:
                     if (IsPrintable(key.KeyChar))
                     {
-                        playPending = AppendOrPlay(terminal, text, key.KeyChar, wasPlayPending, play);
+                        pending = AppendOrRunPair(terminal, text, key.KeyChar, wasPending, pairs);
                     }
 
                     break;
@@ -82,20 +84,20 @@ internal static class InputReader
         terminal.ReadKey();
     }
 
-    private static bool AppendOrPlay(ITerminal terminal, StringBuilder text, char keyChar, bool playPending, Action? play)
+    private static KeyPair? AppendOrRunPair(ITerminal terminal, StringBuilder text, char keyChar, KeyPair? pending, KeyPair[] pairs)
     {
-        if (playPending && keyChar == PlayKey && play is not null)
+        if (pending is not null && pending.Key == keyChar)
         {
             terminal.Write(Erase);
             text.Clear();
-            play();
-            return false;
+            pending.Run();
+            return null;
         }
 
-        var startsPlay = text.Length == 0 && keyChar == PlayKey && play is not null;
+        var starting = text.Length == 0 ? Array.Find(pairs, pair => pair.CanStart(keyChar)) : null;
         text.Append(keyChar);
         terminal.Write(keyChar.ToString());
-        return startsPlay;
+        return starting;
     }
 
     private static void RemoveLastTextElement(ITerminal terminal, StringBuilder text)
@@ -113,5 +115,20 @@ internal static class InputReader
     private static bool IsPrintable(char keyChar)
     {
         return !char.IsControl(keyChar);
+    }
+
+    private sealed class KeyPair(char key, Action? action, bool once)
+    {
+        private bool _used;
+
+        public char Key => key;
+
+        public bool CanStart(char keyChar) => action is not null && !_used && keyChar == key;
+
+        public void Run()
+        {
+            _used = once;
+            action?.Invoke();
+        }
     }
 }

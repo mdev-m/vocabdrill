@@ -68,6 +68,14 @@ public sealed class MessagesTests
         Assert.Equal(expected, Messages.VoiceUnavailable(voice));
     }
 
+    [Theory]
+    [InlineData(2, "Notes are not closed: \"----\" on line 2 has no closing \"----\".")]
+    [InlineData(15, "Notes are not closed: \"----\" on line 15 has no closing \"----\".")]
+    public void NotesNotClosed_Line_ReturnsSpecText(int line, string expected)
+    {
+        Assert.Equal(expected, Messages.NotesNotClosed(line));
+    }
+
     [Fact]
     public void ConfigInvalid_Always_ReturnsSpecText()
     {

@@ -55,7 +55,7 @@ internal static class FileReader
             return new ReadResult.Empty();
         }
 
-        return new ReadResult.Exercises(exercises);
+        return new ReadResult.Exercises(exercises, string.Empty);
     }
 
     private static bool TryParseExercise(string line, [NotNullWhen(true)] out Exercise? exercise)

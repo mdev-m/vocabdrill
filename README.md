@@ -8,7 +8,7 @@ Memorize foreign words and phrases in the macOS terminal by typing their transla
 
 vocabdrill drills words and phrases from your own plain-text word lists. It shows a word, you type the translation, and it tells you right away whether you got it. Each word repeats until you answer it correctly a set number of times. The menu tracks how often you finished each list and how much time you practiced, and it can read each translation aloud with a macOS voice, on request or as soon as a word appears.
 
-Word lists are `.txt` files with one `word<Tab>translation` pair per line, grouped into folders as categories. The app runs offline, with no account. Your word lists and progress stay in one folder on your Mac.
+Word lists are `.txt` files with one `word<Tab>translation` pair per line, grouped into folders as categories. Notes between `----` lines add theory or hints, shown during the practice in a contrasting color. The app runs offline, with no account. Your word lists and progress stay in one folder on your Mac.
 
 The start of the menu with the demo word lists looks like this:
 

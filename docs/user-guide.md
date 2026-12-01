@@ -37,6 +37,23 @@ The file name, without `.txt`, is the name shown in the menu. The menu reads `co
 
 vocabdrill adds a line such as `# vocabdrill-id: 7f3a9c2e` at the top of each file. Keep it: it links your progress to the file, even after you rename or move it.
 
+## Add notes to a word list
+
+Put theory or hints between two `----` lines. Notes above the first word are shown once when the practice starts; notes below a word are shown under that word each time it appears.
+
+```
+----
+French nouns are masculine (un) or feminine (une).
+----
+a cat	un chat
+a window	une fenêtre
+----
+Window in a house
+----
+```
+
+Notes appear in a contrasting color and are not part of the drill: they are not spoken or checked. If vocabdrill shows `Notes are not closed: "----" on line N has no closing "----".`, add the missing `----` below the notes that start on line `N`. See [Notes](reference.md#notes) for all rules.
+
 ## Organize word lists into categories
 
 Each folder directly inside `content/` is a category. The menu shows its files under a line with the folder name in capital letters. For example, with these files:
@@ -137,11 +154,12 @@ Theme names are case-sensitive.
      "Background": "#0B2239",
      "Text": "#E6F1FF",
      "Success": "#5FD38D",
-     "Error": "#FF7A7A"
+     "Error": "#FF7A7A",
+     "Notes": "#FFD866"
    }
    ```
 
-   Each color is `#RRGGBB`. Create a custom theme rather than editing a built-in one: a built-in theme file is recreated when it is missing or invalid. Success is used for correct answers and for lists you have mastered; Error is used for wrong answers.
+   Each color is `#RRGGBB`. Create a custom theme rather than editing a built-in one: a built-in theme file is recreated when it is missing or invalid. Success is used for correct answers and for lists you have mastered; Error is used for wrong answers; Notes is used for notes and is optional (without it, notes use Text).
 
 2. In `configuration/config.json`, set `"Theme": "Ocean"`.
 3. Restart vocabdrill.

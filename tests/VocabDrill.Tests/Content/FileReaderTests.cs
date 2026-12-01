@@ -166,6 +166,9 @@ public sealed class FileReaderTests : IDisposable
     [InlineData("cat\tchat\ndog chien", 2)]
     [InlineData("cat\tchat\tchien", 1)]
     [InlineData("cat\t", 1)]
+    [InlineData("---\na cat\tun chat", 1)]
+    [InlineData("-----\nTheory\n-----\na cat\tun chat", 1)]
+    [InlineData("a b\n----\nTheory", 1)]
     public void Read_InvalidExerciseLine_ReturnsInvalidStructureOnThatLine(string content, int expectedLine)
     {
         var path = _folder.CreateFile(content);
@@ -245,6 +248,7 @@ public sealed class FileReaderTests : IDisposable
     [InlineData(new byte[] { 0x23, 0x20, 0xE9, 0x74, 0xE9, 0x0A, 0x63, 0x61, 0x74, 0x09, 0x63, 0x68, 0x61, 0x74 })]
     [InlineData(new byte[] { 0x73, 0x75, 0x6D, 0x6D, 0x65, 0x72, 0x09, 0xC0, 0xAF })]
     [InlineData(new byte[] { 0x73, 0x75, 0x6D, 0x6D, 0x65, 0x72, 0x09, 0xED, 0xA0, 0x80 })]
+    [InlineData(new byte[] { 0x2D, 0x2D, 0x2D, 0x2D, 0x0A, 0xE9, 0x74, 0xE9 })]
     public void Read_FileNotValidUtf8_ReturnsInvalidEncoding(byte[] bytes)
     {
         var path = _folder.CreateFile(bytes);
@@ -357,12 +361,191 @@ public sealed class FileReaderTests : IDisposable
         Assert.IsType<ReadResult.ReadFailed>(result);
     }
 
+    [Theory]
+    [InlineData("----\nSome theory\n----\na cat\tun chat", "Some theory")]
+    [InlineData("  ---- \nTheory\n----\na cat\tun chat", "Theory")]
+    [InlineData("\t----\t\nTheory\n----\na cat\tun chat", "Theory")]
+    [InlineData("----\n----\na cat\tun chat", "")]
+    [InlineData("----\r\nSome theory\r\n----\r\na cat\tun chat\r\n", "Some theory")]
+    [InlineData("# vocabdrill-id: 7f3a9c2e\n----\nSome theory\n----\na cat\tun chat", "Some theory")]
+    [InlineData("# animals\n\n----\nSome theory\n----\n\na cat\tun chat", "Some theory")]
+    [InlineData("----\nA\n----\n----\nB\n----\na cat\tun chat", "A\n\nB")]
+    [InlineData("----\nA\n----\n\n# animals\n----\nB\n----\na cat\tun chat", "A\n\nB")]
+    [InlineData("----\nfirst\tpremier\n----\na cat\tun chat", "first\tpremier")]
+    [InlineData("----\n# not a comment\n----\na cat\tun chat", "# not a comment")]
+    [InlineData("----\nsummer\nété\n----\na cat\tun chat", "summer\nété")]
+    [InlineData("a cat\tun chat\na window\tune fenêtre\n----\nWindow in a house\n----", "")]
+    public void Read_FileWithNotesBlocks_ReturnsFileNotesFromBlocksAboveFirstExercise(string content, string expectedNotes)
+    {
+        var path = _folder.CreateFile(content);
+
+        var result = FileReader.Read(path);
+
+        Assert.Equal(expectedNotes, FileNotes(result));
+    }
+
+    [Fact]
+    public void Read_FileWithBomAndNotesBlockFirst_ReturnsFileNotes()
+    {
+        var path = _folder.CreateFileWithBom("----\nSome theory\n----\na cat\tun chat");
+
+        var result = FileReader.Read(path);
+
+        Assert.Equal("Some theory", FileNotes(result));
+    }
+
+    [Fact]
+    public void Read_FileNotesBlockAboveFirstExercise_ReturnsExerciseWithoutNote()
+    {
+        var path = _folder.CreateFile("----\nSome theory\n----\na cat\tun chat");
+
+        var result = FileReader.Read(path);
+
+        AssertExercisesWithNotes(result, ("a cat", "un chat", ""));
+    }
+
+    [Theory]
+    [InlineData("a cat\tun chat\n----\nA pet\n----", "A pet")]
+    [InlineData("a cat\tun chat\n----\n# not a comment\n\ntwo\twords\n----", "# not a comment\n\ntwo\twords")]
+    [InlineData("a cat\tun chat\n----\nA\n----\n----\nB\n----", "A\n\nB")]
+    [InlineData("a cat\tun chat\n----\nA\n----\n\n# animals\n----\nB\n----", "A\n\nB")]
+    [InlineData("a cat\tun chat\n----\nA pet  \t\n----", "A pet")]
+    [InlineData("a cat\tun chat\n----\nA\n   \nB\n----", "A\n\nB")]
+    [InlineData("a cat\tun chat\n----\n\n  \nA pet\n\n\t\n----", "A pet")]
+    [InlineData("a cat\tun chat\n----\n  a black cat\n----", "  a black cat")]
+    [InlineData("a cat\tun chat\n----\n\tun chat noir\n----", "\tun chat noir")]
+    [InlineData("a cat\tun chat\n----\n---\n-----\n----", "---\n-----")]
+    [InlineData("a cat\tun chat\n----\n----", "")]
+    [InlineData("a cat\tun chat\n----\n\n   \n----", "")]
+    [InlineData("a cat\tun chat\n ----  \nA pet\n\t----\n", "A pet")]
+    [InlineData("a cat\tun chat\r\n----\r\nA\r\n\r\nB\r\n----\r\n", "A\n\nB")]
+    [InlineData("a cat\tun chat\n----\nun été, un garçon\n----", "un été, un garçon")]
+    public void Read_NotesBlockBelowOnlyExercise_ReturnsNoteOfExercise(string content, string expectedNote)
+    {
+        var path = _folder.CreateFile(content);
+
+        var result = FileReader.Read(path);
+
+        AssertExercisesWithNotes(result, ("a cat", "un chat", expectedNote));
+    }
+
+    [Fact]
+    public void Read_NotesBlockAfterLastExercise_AttachesNoteToLastExercise()
+    {
+        var path = _folder.CreateFile("a cat\tun chat\na window\tune fenêtre\n----\nWindow in a house\n----");
+
+        var result = FileReader.Read(path);
+
+        AssertExercisesWithNotes(result, ("a cat", "un chat", ""), ("a window", "une fenêtre", "Window in a house"));
+    }
+
+    [Fact]
+    public void Read_NotesBlockBetweenExercises_AttachesNoteToExerciseAbove()
+    {
+        var path = _folder.CreateFile("a cat\tun chat\n----\nA pet\n----\na window\tune fenêtre");
+
+        var result = FileReader.Read(path);
+
+        AssertExercisesWithNotes(result, ("a cat", "un chat", "A pet"), ("a window", "une fenêtre", ""));
+    }
+
+    [Fact]
+    public void Read_NotesBlockAfterBlankAndCommentLinesBelowExercise_AttachesNoteToExerciseAbove()
+    {
+        var path = _folder.CreateFile("a cat\tun chat\n\n# animals\n----\nA pet\n----\n\na window\tune fenêtre");
+
+        var result = FileReader.Read(path);
+
+        AssertExercisesWithNotes(result, ("a cat", "un chat", "A pet"), ("a window", "une fenêtre", ""));
+    }
+
+    [Fact]
+    public void Read_FileNotesAndExerciseNotes_KeepsThemApart()
+    {
+        var path = _folder.CreateFile("----\nSome theory\n----\na cat\tun chat\n----\nA pet\n----\na window\tune fenêtre");
+
+        var result = FileReader.Read(path);
+
+        AssertExercisesWithNotes(result, ("a cat", "un chat", "A pet"), ("a window", "une fenêtre", ""));
+    }
+
+    [Theory]
+    [InlineData("----\nOnly theory\n----")]
+    [InlineData("----\n----")]
+    [InlineData("# vocabdrill-id: 7f3a9c2e\n----\nOnly theory\n----\n")]
+    [InlineData("----\r\nfirst\tpremier\r\n----\r\n")]
+    [InlineData("----\nA\n----\n\n# animals\n----\nB\n----\n")]
+    public void Read_OnlyNotesBlankAndCommentLines_ReturnsEmpty(string content)
+    {
+        var path = _folder.CreateFile(content);
+
+        var result = FileReader.Read(path);
+
+        Assert.IsType<ReadResult.Empty>(result);
+    }
+
+    [Theory]
+    [InlineData("a cat\tun chat\n----\nWindow in a house", 2)]
+    [InlineData("----\nTheory", 1)]
+    [InlineData("----", 1)]
+    [InlineData("  ----  \nTheory", 1)]
+    [InlineData("a cat\tun chat\n----\nA\n----\n----\nB", 4)]
+    [InlineData("a cat\tun chat\n----\ndog chien", 2)]
+    [InlineData("a cat\tun chat\n----\n---\n-----\n", 2)]
+    [InlineData("a cat\tun chat\r\n----\r\nA pet\r\n", 2)]
+    [InlineData("# vocabdrill-id: 7f3a9c2e\n\n----\nTheory\n", 3)]
+    public void Read_NotesBlockWithoutClosingDelimiter_ReturnsNotesNotClosedOnOpeningLine(string content, int expectedLine)
+    {
+        var path = _folder.CreateFile(content);
+
+        var result = FileReader.Read(path);
+
+        var notClosed = Assert.IsType<ReadResult.NotesNotClosed>(result);
+        Assert.Equal(expectedLine, notClosed.Line);
+    }
+
+    [Fact]
+    public void Read_NotesBlockWithoutClosingDelimiterInFileWithBom_ReturnsNotesNotClosedOnOpeningLine()
+    {
+        var path = _folder.CreateFileWithBom("----\nTheory");
+
+        var result = FileReader.Read(path);
+
+        var notClosed = Assert.IsType<ReadResult.NotesNotClosed>(result);
+        Assert.Equal(1, notClosed.Line);
+    }
+
+    [Theory]
+    [InlineData("----\nTheory\n----\ndog chien", 4)]
+    [InlineData("a cat\tun chat\n----\nA pet\n----\ndog chien", 5)]
+    [InlineData("a cat\tun chat\r\n----\r\nA pet\r\n----\r\ndog chien\r\n", 5)]
+    public void Read_InvalidLineAfterClosedNotesBlock_ReturnsInvalidStructureOnThatLine(string content, int expectedLine)
+    {
+        var path = _folder.CreateFile(content);
+
+        var result = FileReader.Read(path);
+
+        Assert.Equal(expectedLine, InvalidLine(result));
+    }
+
     private static void AssertExercises(ReadResult result, params (string Original, string Translation)[] expected)
     {
         var exercises = Assert.IsType<ReadResult.Exercises>(result);
         (string Original, string Translation)[] actual = [.. exercises.Items.Select(e => (e.Original, e.Translation))];
         Assert.Equal(expected, actual, EqualityComparer<(string Original, string Translation)>.Default);
     }
+
+    private static void AssertExercisesWithNotes(
+        ReadResult result,
+        params (string Original, string Translation, string Note)[] expected)
+    {
+        var exercises = Assert.IsType<ReadResult.Exercises>(result);
+        (string Original, string Translation, string Note)[] actual =
+            [.. exercises.Items.Select(e => (e.Original, e.Translation, e.Note))];
+        Assert.Equal(expected, actual, EqualityComparer<(string Original, string Translation, string Note)>.Default);
+    }
+
+    private static string FileNotes(ReadResult result) => Assert.IsType<ReadResult.Exercises>(result).Notes;
 
     private static int InvalidLine(ReadResult result)
     {

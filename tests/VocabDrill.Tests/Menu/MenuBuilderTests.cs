@@ -406,6 +406,21 @@ public sealed class MenuBuilderTests : IDisposable
         Assert.Equal(words, Assert.Single(rows).Words);
     }
 
+    [Theory]
+    [InlineData("cat\tchat\n# x\n----\nnote\n----\ndog\tchien", 2)]
+    [InlineData("----\nSome theory\n----\ncat\tchat\n", 1)]
+    [InlineData("  ---- \nTheory\n\t----\ncat\tchat\n", 1)]
+    [InlineData("cat\tchat\n----\nfirst\tpremier\n# not a comment\n----\n", 1)]
+    [InlineData("cat\tchat\r\n----\r\nsummer\tété\r\n----\r\n", 1)]
+    [InlineData("----\nOnly theory\n----\n", 0)]
+    [InlineData("----\n----\n", 0)]
+    public void BuildRows_FileWithNotesBlocks_DoesNotCountNotesOrDelimitersAsWords(string content, int words)
+    {
+        var rows = BuildRowsForSingleFile(content);
+
+        Assert.Equal(words, Assert.Single(rows).Words);
+    }
+
     [Fact]
     public void BuildRows_FileWithBom_ReturnsNumberOfExerciseLinesAsWords()
     {

@@ -6,11 +6,13 @@ internal abstract record ReadResult
     {
     }
 
-    internal sealed record Exercises(IReadOnlyList<Exercise> Items) : ReadResult;
+    internal sealed record Exercises(IReadOnlyList<Exercise> Items, string Notes) : ReadResult;
 
     internal sealed record Empty : ReadResult;
 
     internal sealed record InvalidStructure(int Line) : ReadResult;
+
+    internal sealed record NotesNotClosed(int Line) : ReadResult;
 
     internal sealed record InvalidEncoding : ReadResult;
 

@@ -1054,6 +1054,10 @@ public sealed class AppMenuTests : IDisposable
                 "Invalid file structure on line 3. Each line must be: original<Tab>translation."
             },
             { [0x63, 0x61, 0x74, 0x09, 0xFF, 0x0A], "The file must be UTF-8 encoded." },
+            {
+                "# vocabdrill-id: 7f3a9c2e\na cat\tun chat\n----\nWindow in a house\n"u8.ToArray(),
+                "Notes are not closed: \"----\" on line 3 has no closing \"----\"."
+            },
         };
 
     private App StartApp()

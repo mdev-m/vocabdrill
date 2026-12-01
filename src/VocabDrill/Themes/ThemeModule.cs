@@ -26,15 +26,15 @@ internal static partial class ThemeModule
     {
         var themesFolder = Path.Combine(appFolder, AppPaths.ConfigFolder, AppPaths.ThemesFolder);
         var path = Path.Combine(themesFolder, name + AppPaths.JsonExtension);
+        var builtIn = FindBuiltIn(name);
         var fileTheme = ContentFile.TryReadBytes(path, File.ReadAllBytes, out var bytes, out _)
-            ? ParseTheme(ContentFile.WithoutBom(bytes))
+            ? ParseTheme(ContentFile.WithoutBom(bytes), builtIn?.Notes)
             : null;
         if (fileTheme is not null)
         {
             return new ThemeLoad(fileTheme, false);
         }
 
-        var builtIn = FindBuiltIn(name);
         if (builtIn is null)
         {
             return new ThemeLoad(Defaults.Dark, true);
@@ -103,9 +103,10 @@ internal static partial class ThemeModule
     private static Theme? FindBuiltIn(string name) =>
         Defaults.BuiltInThemes.FirstOrDefault(builtIn => builtIn.Key == name).Value;
 
-    private static Theme? ParseTheme(ReadOnlyMemory<byte> bytes) => JsonFields.ParseObject(bytes, ThemeFrom);
+    private static Theme? ParseTheme(ReadOnlyMemory<byte> bytes, string? builtInNotes) =>
+        JsonFields.ParseObject(bytes, root => ThemeFrom(root, builtInNotes));
 
-    private static Theme? ThemeFrom(JsonElement root)
+    private static Theme? ThemeFrom(JsonElement root, string? builtInNotes)
     {
         if (!TryGetColor(root, nameof(Theme.Background), out var background)
             || !TryGetColor(root, nameof(Theme.Text), out var text)
@@ -115,7 +116,14 @@ internal static partial class ThemeModule
             return null;
         }
 
-        return new Theme(background, text, success, error, text);
+        if (!root.TryGetProperty(nameof(Theme.Notes), out _))
+        {
+            return new Theme(background, text, success, error, builtInNotes ?? text);
+        }
+
+        return TryGetColor(root, nameof(Theme.Notes), out var notes)
+            ? new Theme(background, text, success, error, notes)
+            : null;
     }
 
     private static bool TryGetColor(JsonElement element, string name, [NotNullWhen(true)] out string? color) =>
@@ -138,7 +146,8 @@ internal static partial class ThemeModule
         $"  \"Background\": \"{theme.Background}\",\n" +
         $"  \"Text\": \"{theme.Text}\",\n" +
         $"  \"Success\": \"{theme.Success}\",\n" +
-        $"  \"Error\": \"{theme.Error}\"\n" +
+        $"  \"Error\": \"{theme.Error}\",\n" +
+        $"  \"Notes\": \"{theme.Notes}\"\n" +
         "}\n";
 
     [GeneratedRegex(@"^#[0-9A-Fa-f]{6}\z")]

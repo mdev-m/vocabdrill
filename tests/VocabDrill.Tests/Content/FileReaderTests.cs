@@ -375,6 +375,9 @@ public sealed class FileReaderTests : IDisposable
     [InlineData("----\n# not a comment\n----\na cat\tun chat", "# not a comment")]
     [InlineData("----\nsummer\nété\n----\na cat\tun chat", "summer\nété")]
     [InlineData("a cat\tun chat\na window\tune fenêtre\n----\nWindow in a house\n----", "")]
+    [InlineData("----\n----\n----\nA\n----\na cat\tun chat", "A")]
+    [InlineData("----\nA\n----\n----\n----\na cat\tun chat", "A")]
+    [InlineData("  ----\r\nSome theory\r\n  ----  \r\na cat\tun chat\r\n", "Some theory")]
     public void Read_FileWithNotesBlocks_ReturnsFileNotesFromBlocksAboveFirstExercise(string content, string expectedNotes)
     {
         var path = _folder.CreateFile(content);
@@ -420,6 +423,10 @@ public sealed class FileReaderTests : IDisposable
     [InlineData("a cat\tun chat\n ----  \nA pet\n\t----\n", "A pet")]
     [InlineData("a cat\tun chat\r\n----\r\nA\r\n\r\nB\r\n----\r\n", "A\n\nB")]
     [InlineData("a cat\tun chat\n----\nun été, un garçon\n----", "un été, un garçon")]
+    [InlineData("a cat\tun chat\n----\n----\n----\nA pet\n----", "A pet")]
+    [InlineData("a cat\tun chat\n----\nA pet\n----\n----\n----", "A pet")]
+    [InlineData("a cat\tun chat\r\n----\r\n  \r\nA pet\r\n----", "A pet")]
+    [InlineData("a cat\tun chat\r\n  ----\r\nA pet\r\n  ----  \r\n", "A pet")]
     public void Read_NotesBlockBelowOnlyExercise_ReturnsNoteOfExercise(string content, string expectedNote)
     {
         var path = _folder.CreateFile(content);

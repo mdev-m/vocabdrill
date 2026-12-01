@@ -103,7 +103,7 @@ Exercise
 
 ### 5.5 File ID
 
-- Format: a comment line `# vocabdrill-id: <id>`, where `<id>` is 8 lowercase hex characters. The line may appear anywhere in the file, also inside a notes block (§5.7). When a file contains several ID lines, the first one is used.
+- Format: a comment line `# vocabdrill-id: <id>`, where `<id>` is 8 lowercase hex characters, as the first line of the file (after the BOM, if present). The same text on any other line is not an ID: it is a comment, or notes text inside a notes block (§5.7).
 - Every menu scan (§9.1) ensures each listed file has a unique ID:
   - A file without an ID gets a new ID line inserted as its first line, after the BOM if present.
   - When several files share an ID, the file with the earliest creation time keeps it; on equal times, the first in menu order keeps it. Each other file gets its ID line replaced with a new ID.
@@ -626,6 +626,8 @@ content/Empty/
 ### 17.10 File ID
 
 - Files `a.txt` (no ID) → `# vocabdrill-id: <new>` inserted as line 1.
+- `cat⇥chat`, `----`, `# vocabdrill-id: 7f3a9c2e`, `----` → no ID; `# vocabdrill-id: <new>` inserted as line 1; the note `# vocabdrill-id: 7f3a9c2e` is unchanged.
+- `# animals`, `# vocabdrill-id: 7f3a9c2e`, `cat⇥chat` → no ID (the ID line is not line 1); a new ID line is inserted as line 1.
 - `verbs.txt` (created Jan 1) and its copy `a-verbs.txt` (created Feb 1) both contain `# vocabdrill-id: 7f3a9c2e` → `verbs.txt` keeps it; `a-verbs.txt` gets a new ID.
 - `French/verbs.txt` with ID `7f3a9c2e` moved to `Spanish/verbos.txt` → the menu shows the same Completions.
 

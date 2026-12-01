@@ -75,7 +75,7 @@ public sealed class AppStartupTests : IDisposable
 
         app.Start();
 
-        Assert.Equal(new ThemeLoad(new Theme("#2E3440", "#ECEFF4", "#A3BE8C", "#BF616A"), false), app.Theme);
+        Assert.Equal(new ThemeLoad(new Theme("#2E3440", "#ECEFF4", "#A3BE8C", "#BF616A", "#EBCB8B"), false), app.Theme);
     }
 
     [Fact]
@@ -339,7 +339,7 @@ public sealed class AppStartupTests : IDisposable
 
         app.Start();
 
-        Assert.Equal(new ThemeLoad(new Theme("#1E1E1E", "#FFFFFF", "#4EC94E", "#F14C4C"), true), app.Theme);
+        Assert.Equal(new ThemeLoad(new Theme("#1E1E1E", "#FFFFFF", "#4EC94E", "#F14C4C", "#FFD700"), true), app.Theme);
     }
 
     [Fact]

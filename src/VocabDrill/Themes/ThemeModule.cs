@@ -115,7 +115,7 @@ internal static partial class ThemeModule
             return null;
         }
 
-        return new Theme(background, text, success, error);
+        return new Theme(background, text, success, error, text);
     }
 
     private static bool TryGetColor(JsonElement element, string name, [NotNullWhen(true)] out string? color) =>

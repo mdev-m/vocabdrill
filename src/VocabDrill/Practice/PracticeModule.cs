@@ -11,6 +11,7 @@ internal sealed class PracticeModule
     private readonly string? _vocabulary;
     private readonly PracticeOptions _options;
     private readonly Action<long, bool> _record;
+    private readonly string _notes;
     private readonly Lock _gate = new();
     private long? _stoppedSeconds;
     private bool _recorded;
@@ -27,7 +28,7 @@ internal sealed class PracticeModule
         PracticeOptions options,
         Action<long, bool> record)
     {
-        _ = notes;
+        _notes = notes;
         _timer = new PracticeTimer(timeProvider);
         _terminal = new TimedTerminal(terminal, this);
         _session = new PracticeSession(exercises, repetitions);
@@ -42,6 +43,11 @@ internal sealed class PracticeModule
     public void Run()
     {
         _terminal.Write(ThemeModule.ClearScreen);
+        if (_notes.Length > 0)
+        {
+            _terminal.Write($"{NotesBlock(_notes)}\n");
+        }
+
         if (_vocabulary is not null)
         {
             _terminal.Write(_vocabulary);
@@ -52,7 +58,7 @@ internal sealed class PracticeModule
         while (true)
         {
             var play = Play();
-            _terminal.Write($"{_session.Current.Original}\n{Messages.TranslationPrompt} ");
+            _terminal.Write($"{_session.Current.Original}\n{ExerciseNote()}{Messages.TranslationPrompt} ");
             if (_options.AutoPlay)
             {
                 play?.Invoke();
@@ -104,6 +110,18 @@ internal sealed class PracticeModule
     {
         _terminal.Write($"{prefix}{Messages.ExitSession} ");
         return InputReader.ReadYesNo(_terminal);
+    }
+
+    private string ExerciseNote()
+    {
+        var note = _session.Current.Note;
+        return note.Length == 0 ? string.Empty : NotesBlock(note);
+    }
+
+    private string NotesBlock(string notes)
+    {
+        var lines = notes.Split('\n').SelectMany(line => TextLayout.Wrap(line, TextLayout.Width));
+        return $"{_colors.Notes}{string.Join('\n', lines)}{_colors.Text}\n";
     }
 
     private Action? Play()

@@ -205,7 +205,7 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
             return;
         }
 
-        Practice(row, exercises.Items, repetitions.Value);
+        Practice(row, exercises.Items, exercises.Notes, repetitions.Value);
     }
 
     private static string ReadingMessage(ReadResult result) => result switch
@@ -239,21 +239,21 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
         }
     }
 
-    private void Practice(MenuRow row, IReadOnlyList<Exercise> exercises, int repetitions)
+    private void Practice(MenuRow row, IReadOnlyList<Exercise> exercises, string notes, int repetitions)
     {
         var id = FileIdentity.ReadId(row.File.Path) is IdResult.Found found ? found.Id : null;
         var colors = new PracticeColors(
             Foreground(Theme.Theme.Text),
             Foreground(Theme.Theme.Success),
             Foreground(Theme.Theme.Error),
-            string.Empty);
+            Foreground(Theme.Theme.Notes));
         Action<string>? speak = Voice is VoiceResolution.Available available
             ? translation => VoiceModule.Speak(_processes, available.Voice, translation)
             : null;
         Action<long, bool> record = id is null
             ? (_, _) => { }
             : (seconds, completed) => StatisticsModule.RecordPractice(_appFolder, id, seconds, completed);
-        var practice = new PracticeModule(_terminal, exercises, string.Empty, repetitions, _random, _timeProvider, colors, speak, new PracticeOptions(Config.AutoPlay, Config.DisplayVocabularyOnStart), record);
+        var practice = new PracticeModule(_terminal, exercises, notes, repetitions, _random, _timeProvider, colors, speak, new PracticeOptions(Config.AutoPlay, Config.DisplayVocabularyOnStart), record);
         Volatile.Write(ref _practice, practice);
         practice.Run();
         Volatile.Write(ref _practice, null);

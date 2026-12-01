@@ -27,7 +27,38 @@ internal static class TextLayout
             : info.SubstringByTextElements(0, width - 1) + Ellipsis;
     }
 
-    internal static IReadOnlyList<string> Wrap(string line, int width) => throw new NotImplementedException();
+    internal static IReadOnlyList<string> Wrap(string line, int width)
+    {
+        var info = new StringInfo(line);
+        var start = 0;
+        var remaining = info.LengthInTextElements;
+        List<string> lines = [];
+        while (remaining > width)
+        {
+            var space = LastSpace(info, start, width);
+            var take = space ?? width;
+            lines.Add(info.SubstringByTextElements(start, take));
+            var consumed = space is null ? take : take + 1;
+            start += consumed;
+            remaining -= consumed;
+        }
+
+        lines.Add(remaining == 0 ? string.Empty : info.SubstringByTextElements(start, remaining));
+        return lines;
+    }
+
+    private static int? LastSpace(StringInfo info, int start, int width)
+    {
+        for (var offset = width; offset > 0; offset--)
+        {
+            if (info.SubstringByTextElements(start + offset, 1) == " ")
+            {
+                return offset;
+            }
+        }
+
+        return null;
+    }
 
     internal static int Length(string text) => new StringInfo(text).LengthInTextElements;
 }

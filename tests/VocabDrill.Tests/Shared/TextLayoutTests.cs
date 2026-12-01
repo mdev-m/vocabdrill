@@ -1,13 +1,10 @@
 using System.Globalization;
+using VocabDrill.Tests.Support;
 
 namespace VocabDrill.Tests;
 
 public sealed class TextLayoutTests
 {
-    private const string SummerTheory = "The French word for summer is été and it is a masculine noun: un été chaud";
-
-    private const string Everywhere = "everywhere in the country";
-
     [Theory]
     [InlineData("French", "==================================== FRENCH ====================================")]
     [InlineData("Verbs 1", "=================================== VERBS 1 ====================================")]
@@ -131,15 +128,15 @@ public sealed class TextLayoutTests
     [Fact]
     public void Wrap_NotesLineExampleOfHundredCharacters_BreaksAtSpaceInColumnSeventyFive()
     {
-        var lines = TextLayout.Wrap(SummerTheory + " " + Everywhere, 80);
+        var lines = TextLayout.Wrap(NotesText.SummerTheory + " " + NotesText.Everywhere, 80);
 
-        Assert.Equal([SummerTheory, Everywhere], lines);
+        Assert.Equal([NotesText.SummerTheory, NotesText.Everywhere], lines);
     }
 
     [Fact]
     public void Wrap_NotesLineExampleOfHundredCharacters_ReturnsLinesOfSeventyFourAndTwentyFive()
     {
-        var lines = TextLayout.Wrap(SummerTheory + " " + Everywhere, 80);
+        var lines = TextLayout.Wrap(NotesText.SummerTheory + " " + NotesText.Everywhere, 80);
 
         Assert.Equal([74, 25], lines.Select(TextLayout.Length));
     }
@@ -165,6 +162,24 @@ public sealed class TextLayoutTests
     }
 
     [Fact]
+    public void Wrap_LineWithSpaceInColumnEightyOne_BreaksAtThatSpace()
+    {
+        var first = new string('é', 80);
+
+        var lines = TextLayout.Wrap(first + " a", 80);
+
+        Assert.Equal([first, "a"], lines);
+    }
+
+    [Fact]
+    public void Wrap_LongWordAfterSingleLeadingSpace_BreaksWordAtWidthKeepingLeadingSpace()
+    {
+        var lines = TextLayout.Wrap(" " + new string('é', 100), 80);
+
+        Assert.Equal([" " + new string('é', 79), new string('é', 21)], lines);
+    }
+
+    [Fact]
     public void Wrap_EmptyLine_ReturnsOneEmptyLine()
     {
         var lines = TextLayout.Wrap(string.Empty, 80);
@@ -183,9 +198,9 @@ public sealed class TextLayoutTests
     [Fact]
     public void Wrap_LongLineWithLeadingSpaces_KeepsLeadingSpacesOnFirstLine()
     {
-        var lines = TextLayout.Wrap("  " + SummerTheory + " " + Everywhere, 80);
+        var lines = TextLayout.Wrap("  " + NotesText.SummerTheory + " " + NotesText.Everywhere, 80);
 
-        Assert.Equal(["  " + SummerTheory, Everywhere], lines);
+        Assert.Equal(["  " + NotesText.SummerTheory, NotesText.Everywhere], lines);
     }
 
     [Fact]
@@ -207,9 +222,9 @@ public sealed class TextLayoutTests
     [Fact]
     public void Wrap_LineLongerThanTwiceTheWidth_WrapsEveryContinuation()
     {
-        var lines = TextLayout.Wrap(SummerTheory + " " + SummerTheory + " " + Everywhere, 80);
+        var lines = TextLayout.Wrap(NotesText.SummerTheory + " " + NotesText.SummerTheory + " " + NotesText.Everywhere, 80);
 
-        Assert.Equal([SummerTheory + " The", SummerTheory["The ".Length..], Everywhere], lines);
+        Assert.Equal([NotesText.SummerTheory + " The", NotesText.SummerTheory["The ".Length..], NotesText.Everywhere], lines);
     }
 
     [Fact]
@@ -217,9 +232,9 @@ public sealed class TextLayoutTests
     {
         var first = "Summer:  " + new string('é', 65);
 
-        var lines = TextLayout.Wrap(first + " " + Everywhere, 80);
+        var lines = TextLayout.Wrap(first + " " + NotesText.Everywhere, 80);
 
-        Assert.Equal([first, Everywhere], lines);
+        Assert.Equal([first, NotesText.Everywhere], lines);
     }
 
     [Fact]
@@ -245,9 +260,9 @@ public sealed class TextLayoutTests
     {
         var first = string.Concat(Enumerable.Repeat("e\u0301", 74));
 
-        var lines = TextLayout.Wrap(first + " " + Everywhere, 80);
+        var lines = TextLayout.Wrap(first + " " + NotesText.Everywhere, 80);
 
-        Assert.Equal([first, Everywhere], lines);
+        Assert.Equal([first, NotesText.Everywhere], lines);
     }
 
     [Fact]

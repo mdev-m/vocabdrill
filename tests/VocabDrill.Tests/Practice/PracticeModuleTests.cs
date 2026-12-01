@@ -16,10 +16,6 @@ public sealed class PracticeModuleTests
 
     private const string WindowNote = "Window in a house";
 
-    private const string SummerTheory = "The French word for summer is été and it is a masculine noun: un été chaud";
-
-    private const string Everywhere = "everywhere in the country";
-
     private const string DogWrongAnswer = "Dog\nEnter the translation: shien\n<E>Wrong. The correct answer is: chien<T>\n\n";
 
     private static readonly PracticeColors Colors = new("<T>", "<S>", "<E>", "<N>");
@@ -1029,12 +1025,12 @@ public sealed class PracticeModuleTests
         var terminal = new ScriptedTerminal();
         var screen = Capture(terminal);
         terminal.Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 0), notes: "Summer words\n" + SummerTheory + " " + Everywhere);
+        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 0), notes: "Summer words\n" + NotesText.SummerTheory + " " + NotesText.Everywhere);
 
         module.Run();
 
         Assert.Equal(
-            Clear + "<N>Summer words\n" + SummerTheory + "\n" + Everywhere + "<T>\n\nCat\nEnter the translation: ",
+            Clear + "<N>Summer words\n" + NotesText.SummerTheory + "\n" + NotesText.Everywhere + "<T>\n\nCat\nEnter the translation: ",
             screen());
     }
 
@@ -1106,12 +1102,12 @@ public sealed class PracticeModuleTests
         var terminal = new ScriptedTerminal { Width = 120 };
         var screen = Capture(terminal);
         terminal.Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [AWindow(SummerTheory + " " + Everywhere), ACat()], 2, new ScriptedRandom(2, 0));
+        var module = Create(terminal, [AWindow(NotesText.SummerTheory + " " + NotesText.Everywhere), ACat()], 2, new ScriptedRandom(2, 0));
 
         module.Run();
 
         Assert.Equal(
-            Clear + "a window\n<N>" + SummerTheory + "\n" + Everywhere + "<T>\nEnter the translation: ",
+            Clear + "a window\n<N>" + NotesText.SummerTheory + "\n" + NotesText.Everywhere + "<T>\nEnter the translation: ",
             screen());
     }
 

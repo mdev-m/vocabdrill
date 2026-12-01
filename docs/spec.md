@@ -400,7 +400,7 @@ The practice time is the sum of the gaps between consecutive moments — the fir
 
 ### 10.6 Tips
 
-- A tip is printed line by line: each line is indented by two spaces and printed in the Muted color and italic (`ESC[3m`, ended by `ESC[23m`). Lines are wrapped as notes (§10.2) at `W − 2` columns; every wrapped line gets the indent. There is no empty line before or after a tip.
+- A tip is printed line by line: each line is indented by two spaces and printed in the Muted color and italic (`ESC[3m`, ended by `ESC[23m`). Lines are wrapped as notes (§10.2) at `W − 2` columns; every wrapped line gets the indent; an empty line stays empty, without the indent. There is no empty line before or after a tip.
 - AutoTips `true`: the tip is printed after the `Original` each time the exercise is printed (§10.2 step 2, and again after Esc → `n`). `tt` is ordinary input.
 - AutoTips `false`: at `Enter the translation:`, when the input is empty, typing lower-case `t` and then `t` as two consecutive key presses (any other key in between breaks the pair) erases both characters, clears the prompt line, prints the tip there, and prints `Enter the translation:` again below it. The input stays empty, and AutoPlay does not speak again. Once the tip is shown, `tt` is ordinary input until the exercise is printed again; after Esc → `n` the tip is hidden again.
 - For an exercise without a tip, `tt` is ordinary input.

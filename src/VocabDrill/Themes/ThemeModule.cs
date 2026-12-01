@@ -9,6 +9,8 @@ internal static partial class ThemeModule
 {
     internal const string Reset = "\u001b[0m";
     internal const string ClearScreen = "\u001b[2J\u001b[H";
+    internal const string Italic = "\u001b[3m";
+    internal const string ItalicOff = "\u001b[23m";
 
     private const int ForegroundCode = 38;
     private const int BackgroundCode = 48;
@@ -18,7 +20,9 @@ internal static partial class ThemeModule
     private const int FirstGrayIndex = 232;
     private const int GrayStart = 8;
     private const int GrayStep = 10;
-
+    private const int MutedTextPercent = 55;
+    private const int MutedBackgroundPercent = 45;
+    private const int Percent = 100;
 
     private static readonly int[] CubeLevels = [0, 95, 135, 175, 215, 255];
 
@@ -65,7 +69,15 @@ internal static partial class ThemeModule
         return best;
     }
 
-    internal static string Muted(Theme theme) => throw new NotImplementedException();
+    internal static string Muted(Theme theme)
+    {
+        var (tr, tg, tb) = ParseRgb(theme.Text);
+        var (br, bg, bb) = ParseRgb(theme.Background);
+        return string.Create(CultureInfo.InvariantCulture, $"#{Mix(tr, br):X2}{Mix(tg, bg):X2}{Mix(tb, bb):X2}");
+    }
+
+    private static int Mix(int text, int background) =>
+        ((MutedTextPercent * text) + (MutedBackgroundPercent * background) + (Percent / 2)) / Percent;
 
     internal static string Foreground(string color, bool trueColor) => Sequence(ForegroundCode, color, trueColor);
 

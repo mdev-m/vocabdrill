@@ -2,6 +2,8 @@ namespace VocabDrill;
 
 internal sealed class PracticeModule
 {
+    private const string TipIndent = "  ";
+
     private readonly TimedTerminal _terminal;
     private readonly PracticeSession _session;
     private readonly Random _random;
@@ -58,7 +60,7 @@ internal sealed class PracticeModule
         while (true)
         {
             var play = Play();
-            _terminal.Write($"{_session.Current.Original}\n{ExerciseNote()}{Messages.TranslationPrompt} ");
+            _terminal.Write($"{_session.Current.Original}\n{ExerciseTip()}{_colors.Muted}{Messages.TranslationPrompt}{_colors.Text} ");
             if (_options.AutoPlay)
             {
                 play?.Invoke();
@@ -112,17 +114,26 @@ internal sealed class PracticeModule
         return InputReader.ReadYesNo(_terminal);
     }
 
-    private string ExerciseNote()
+    private string ExerciseTip()
     {
-        var note = _session.Current.Tip;
-        return note.Length == 0 ? string.Empty : NotesBlock(note);
+        var tip = _session.Current.Tip;
+        return !_options.AutoTips || tip.Length == 0 ? string.Empty : TipBlock(tip);
     }
 
-    private string NotesBlock(string notes)
-    {
-        var lines = notes.Split('\n').SelectMany(line => TextLayout.Wrap(line, TextLayout.Width));
-        return $"{_colors.Notes}{string.Join('\n', lines)}{_colors.Text}\n";
-    }
+    private string NotesBlock(string notes) =>
+        Block(_colors.Notes, WrappedLines(notes, TextLayout.Width), string.Empty);
+
+    private string TipBlock(string tip) =>
+        Block(
+            $"{_colors.Muted}{ThemeModule.Italic}",
+            WrappedLines(tip, TextLayout.Width - TipIndent.Length).Select(line => line.Length == 0 ? line : TipIndent + line),
+            ThemeModule.ItalicOff);
+
+    private string Block(string start, IEnumerable<string> lines, string end) =>
+        $"{start}{string.Join('\n', lines)}{end}{_colors.Text}\n";
+
+    private static IEnumerable<string> WrappedLines(string text, int width) =>
+        text.Split('\n').SelectMany(line => TextLayout.Wrap(line, width));
 
     private Action? Play()
     {
@@ -136,7 +147,7 @@ internal sealed class PracticeModule
         var line = result switch
         {
             AnswerResult.Correct => $"{_colors.Success}{Messages.Correct}{_colors.Text}",
-            AnswerResult.Wrong => $"{_colors.Error}{Messages.Wrong(translation)}{_colors.Text}",
+            AnswerResult.Wrong => $"{_colors.Error}{Messages.WrongStatus}{_colors.Text} {Messages.Skipped(translation)}",
             _ => Messages.Skipped(translation),
         };
         _terminal.Write($"{line}\n\n");

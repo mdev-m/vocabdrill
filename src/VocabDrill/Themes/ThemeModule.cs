@@ -111,19 +111,24 @@ internal static partial class ThemeModule
         if (!TryGetColor(root, nameof(Theme.Background), out var background)
             || !TryGetColor(root, nameof(Theme.Text), out var text)
             || !TryGetColor(root, nameof(Theme.Success), out var success)
-            || !TryGetColor(root, nameof(Theme.Error), out var error))
+            || !TryGetColor(root, nameof(Theme.Error), out var error)
+            || !TryGetOptionalColor(root, nameof(Theme.Notes), builtInNotes ?? text, out var notes))
         {
             return null;
         }
 
-        if (!root.TryGetProperty(nameof(Theme.Notes), out _))
+        return new Theme(background, text, success, error, notes);
+    }
+
+    private static bool TryGetOptionalColor(JsonElement element, string name, string fallback, [NotNullWhen(true)] out string? color)
+    {
+        if (!element.TryGetProperty(name, out _))
         {
-            return new Theme(background, text, success, error, builtInNotes ?? text);
+            color = fallback;
+            return true;
         }
 
-        return TryGetColor(root, nameof(Theme.Notes), out var notes)
-            ? new Theme(background, text, success, error, notes)
-            : null;
+        return TryGetColor(element, name, out color);
     }
 
     private static bool TryGetColor(JsonElement element, string name, [NotNullWhen(true)] out string? color) =>

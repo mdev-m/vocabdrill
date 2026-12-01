@@ -29,29 +29,38 @@ internal static class TextLayout
 
     internal static IReadOnlyList<string> Wrap(string line, int width)
     {
-        var info = new StringInfo(line);
+        var elements = TextElements(line);
         var start = 0;
-        var remaining = info.LengthInTextElements;
         List<string> lines = [];
-        while (remaining > width)
+        while (elements.Count - start > width)
         {
-            var space = LastSpace(info, start, width);
+            var space = LastSpace(elements, start, width);
             var take = space ?? width;
-            lines.Add(info.SubstringByTextElements(start, take));
-            var consumed = space is null ? take : take + 1;
-            start += consumed;
-            remaining -= consumed;
+            lines.Add(string.Concat(elements.GetRange(start, take)));
+            start += space is null ? take : take + 1;
         }
 
-        lines.Add(remaining == 0 ? string.Empty : info.SubstringByTextElements(start, remaining));
+        lines.Add(string.Concat(elements.GetRange(start, elements.Count - start)));
         return lines;
     }
 
-    private static int? LastSpace(StringInfo info, int start, int width)
+    private static List<string> TextElements(string text)
+    {
+        List<string> elements = [];
+        var enumerator = StringInfo.GetTextElementEnumerator(text);
+        while (enumerator.MoveNext())
+        {
+            elements.Add(enumerator.GetTextElement());
+        }
+
+        return elements;
+    }
+
+    private static int? LastSpace(List<string> elements, int start, int width)
     {
         for (var offset = width; offset > 0; offset--)
         {
-            if (info.SubstringByTextElements(start + offset, 1) == " ")
+            if (elements[start + offset] == " ")
             {
                 return offset;
             }

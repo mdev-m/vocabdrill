@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Tips: notes below a word are that word's tip. Type `tt` at an empty `Enter the translation:` to show it; with the new optional `AutoTips` setting (`false` by default) set to `true`, tips are shown as soon as the word appears.
+
+### Changed
+
+- Calmer practice screen: `Enter the translation:` and tips are shown in a muted color computed from the theme, tips in italics; only `Great!` and `Wrong.` are colored, and the correct answer after `Wrong.` is regular text.
+- Notes below a word are no longer shown automatically; they are tips (see above). Notes above the first word are shown as before.
+
 ## [1.3.1] - 2026-12-01
 
 ### Changed

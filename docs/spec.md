@@ -10,6 +10,7 @@ vocabdrill is a single-user macOS console application for memorizing foreign wor
 | Content file | A `.txt` file inside `content/` with exercises. |
 | Exercise | One line of a content file: an original and its translation. An original may be a word, a phrase, or a sentence. |
 | Notes | Text of a content file between two `----` lines (§5.7), shown during a practice but not drilled. |
+| Tip | The notes of one exercise (§5.7), shown on request or automatically (§10.6). |
 | Category | A first-level subfolder of `content/`. |
 | File ID | A unique identifier stored inside a content file. |
 | Practice | One session of drilling the exercises of one content file. |
@@ -98,7 +99,7 @@ Exercise
   string Original
   string Translation
   int    SuccessAmount   // 0 on load
-  string Note            // notes that follow the exercise (§5.7); empty when none
+  string Tip             // notes that follow the exercise (§5.7); empty when none
 ```
 
 ### 5.5 File ID
@@ -123,7 +124,7 @@ Accents and diacritics are significant: `e`, `é`, `è`, `ê` are different lett
 
 - A notes block starts at a delimiter line (`----` after trimming) and ends at the next one. The delimiters are not shown. Other runs of dashes (`---`, `-----`) are ordinary lines.
 - Inside a block every line is text: lines starting with `#` and lines with tabs are not parsed. Trailing whitespace is trimmed; blank lines are kept, except at the start and end of the block, which are dropped. A block without text adds nothing.
-- A block above the first exercise belongs to the file (file notes). A block below an exercise belongs to the nearest exercise above it.
+- A block above the first exercise belongs to the file (file notes). A block below an exercise belongs to the nearest exercise above it and is that exercise's tip (§10.6).
 - Several blocks that belong to the same file or exercise are joined with one empty line between them.
 - Notes are not spoken, not compared with answers, not counted in the Words column (§9.2), and not shown in the vocabulary (§10.2).
 
@@ -139,7 +140,8 @@ Accents and diacritics are significant: `e`, `é`, `è`, `ê` are different lett
   "TargetLanguage": "en_US",
   "Voice": "",
   "AutoPlay": false,
-  "DisplayVocabularyOnStart": true
+  "DisplayVocabularyOnStart": true,
+  "AutoTips": false
 }
 ```
 
@@ -152,6 +154,7 @@ Accents and diacritics are significant: `e`, `é`, `è`, `ê` are different lett
 | Voice | string, may be empty | Name of a macOS voice; empty means the first listed voice for TargetLanguage (§12.1) |
 | AutoPlay | `true` or `false`; optional, a missing field means `false` | Speak the translation when an exercise appears (§12.2) |
 | DisplayVocabularyOnStart | `true` or `false`; optional, a missing field means `true` | Print the file's originals and translations before the first exercise (§10.2) |
+| AutoTips | `true` or `false`; optional, a missing field means `false` | Print each exercise's tip when the exercise appears, instead of on `tt` (§10.6) |
 
 - The file is valid when it is a JSON object containing all fields except the optional ones, with valid values. Unknown fields are ignored. Integers must be JSON integers (`5.0` is invalid), strings must be JSON strings, booleans must be JSON `true` or `false`, and `null` is invalid. A UTF-8 BOM is accepted.
 - A Theme name is matched case-sensitively; a name containing `/` is invalid.
@@ -190,8 +193,10 @@ Keys other than `y` and `n` (case-insensitive) are ignored.
 | Background | Whole screen background |
 | Text | All regular text |
 | Success | `Great!`, `CONGRATULATIONS!!!`, menu rows of mastered files |
-| Error | `Wrong. The correct answer is: …` |
-| Notes | Notes (§5.7) |
+| Error | `Wrong.` |
+| Notes | File notes (§5.7) |
+
+The Muted color is not in the theme file; it is computed from the theme: each channel is `0.55 × Text + 0.45 × Background`, rounded to the nearest integer (halves up). Muted is used for `Enter the translation:` and for tips (§10.6).
 
 ### 7.2 Built-in themes
 
@@ -315,7 +320,7 @@ A practice is recorded under the file's ID read when the practice starts; a file
 - Keys not listed for a prompt (for example Tab, Delete, ↑, ↓) are ignored. Esc echoes nothing; the caller prints what follows on a new line.
 - At a `(y/n)` question the accepted key is echoed, followed by a new line.
 - A prompt or a `(y/n)` question is followed by one space, and the input appears after it (as in the example of §10.2).
-- Clearing the screen writes `ESC[2J` and `ESC[H` while the theme colors are active. A line in the Success, Error, or Notes color switches back to the Text color after the line.
+- Clearing the screen writes `ESC[2J` and `ESC[H` while the theme colors are active. Text in another color or style (Success, Error, Notes, Muted, italic) switches back to the Text color and normal style right after it.
 
 ## 10. Practice
 
@@ -337,14 +342,14 @@ When the file has notes (§5.7), the file notes are printed right after the scre
 The timer starts when the first exercise appears.
 
 1. Pick a random exercise from the remaining collection with uniform probability. When the collection has more than one exercise, repeat the pick until it differs from the last shown exercise.
-2. Print the exercise's `Original`. When the exercise has a note, print it on the next lines, with no empty line before or after it.
-3. On a new line print `Enter the translation:` and read input.
+2. Print the exercise's `Original`. When AutoTips is `true` and the exercise has a tip, print the tip (§10.6) on the next lines.
+3. On a new line print `Enter the translation:` in the Muted color and read input; the input is in the Text color. At this prompt `tt` shows the tip (§10.6).
 4. On Enter:
 
 | Input | Output | Effect |
 |---|---|---|
 | Matches the translation (§5.6) | `Great!` (Success color) | SuccessAmount + 1. When SuccessAmount = R, remove the exercise from the collection. |
-| Non-empty, different | `Wrong. The correct answer is: {translation}` (Error color) | — |
+| Non-empty, different | `Wrong. The correct answer is: {translation}` (`Wrong.` in the Error color, the rest in the Text color) | — |
 | Empty | `The correct answer is: {translation}` | — |
 
 5. When AutoPlay is `true` (§6.1) and the result is not `Great!`, wait after the empty line for Enter or Space; nothing is printed, and other keys are ignored. Esc prints `End this session? (y/n)`: `y` as in §10.3; `n` continues with step 6.
@@ -369,12 +374,12 @@ The correct answer is: chat
 
 Every shown exercise counts as practiced, including exercises answered with empty input. Input that is empty after the trimming of §5.6 counts as empty.
 
-Notes are printed in the Notes color (§7.1). Each notes line is wrapped at `W` columns: a line longer than `W` is broken after the last space that fits, and that space is dropped; a word longer than `W` is broken at `W`. Lengths are counted as in §9.2. Leading spaces of a line are kept; an empty notes line is printed as an empty line.
+File notes are printed in the Notes color (§7.1). Each notes line is wrapped at `W` columns: a line longer than `W` is broken after the last space that fits, and that space is dropped; a word longer than `W` is broken at `W`. Lengths are counted as in §9.2. Leading spaces of a line are kept; an empty notes line is printed as an empty line.
 
 ### 10.3 Exit with Esc
 
 - Esc at any moment of input discards the typed text and prints `End this session? (y/n)`.
-- `n` — print the same exercise again, with its note, and continue (in the pause of §10.2 step 5, continue with the next exercise instead). SuccessAmount values and the collection stay unchanged.
+- `n` — print the same exercise again (with its tip only when AutoTips is `true`) and continue (in the pause of §10.2 step 5, continue with the next exercise instead). SuccessAmount values and the collection stay unchanged.
 - `y` — stop the timer and update statistics: add the practice time; add 1 file completion when every exercise of the file was shown at least once. Clear the screen and show the menu.
 - The question is printed on a new line after the discarded input.
 - Keys other than `y` and `n` (case-insensitive) are ignored.
@@ -392,6 +397,13 @@ Notes are printed in the Notes color (§7.1). Each notes line is wrapped at `W` 
 When 180 seconds pass without a key press, the timer pauses and those 180 seconds are subtracted. The timer resumes on the next key press. Any idle period of 180 seconds or longer adds nothing to the practice time.
 
 The practice time is the sum of the gaps between consecutive moments — the first exercise appearing, each key press, and the stop — counting only gaps shorter than 180 seconds. It is truncated to whole seconds when the timer stops.
+
+### 10.6 Tips
+
+- A tip is printed line by line: each line is indented by two spaces and printed in the Muted color and italic (`ESC[3m`, ended by `ESC[23m`). Lines are wrapped as notes (§10.2) at `W − 2` columns; every wrapped line gets the indent. There is no empty line before or after a tip.
+- AutoTips `true`: the tip is printed after the `Original` each time the exercise is printed (§10.2 step 2, and again after Esc → `n`). `tt` is ordinary input.
+- AutoTips `false`: at `Enter the translation:`, when the input is empty, typing lower-case `t` and then `t` as two consecutive key presses (any other key in between breaks the pair) erases both characters, clears the prompt line, prints the tip there, and prints `Enter the translation:` again below it. The input stays empty, and AutoPlay does not speak again. Once the tip is shown, `tt` is ordinary input until the exercise is printed again; after Esc → `n` the tip is hidden again.
+- For an exercise without a tip, `tt` is ordinary input.
 
 ## 11. Statistics
 
@@ -465,11 +477,11 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | ConfigurationModule | Reads, validates, and restores `config.json`. |
 | ThemeModule | Reads, validates, and restores themes; renders colors. |
 | Defaults | Hard-coded default config and built-in themes. |
-| InputReader | Key-by-key line input: text, Backspace, Enter, Esc, arrows, `pp`. |
+| InputReader | Key-by-key line input: text, Backspace, Enter, Esc, arrows, `pp`, `tt`. |
 | MenuBuilder | Scans `content/`, builds categories, pages and rows, resolves file selection. |
 | FileIdentity | Reads, assigns, and deduplicates File IDs. |
 | FileReader | Reads and parses a content file into exercises and notes, or an error. |
-| PracticeModule | Practice loop, selection algorithm, timer with idle handling, notes output. |
+| PracticeModule | Practice loop, selection algorithm, timer with idle handling, notes and tips output. |
 | VoiceModule | Voice resolution and playback. |
 | StatisticsModule | Reads and writes `statistics.json`, recovers from corruption. |
 | Models | `Exercise`, `StatisticsRecord`, `Config`, `Theme`. |
@@ -645,7 +657,9 @@ content/Empty/
 | `AutoPlay: "true"`, `1`, or `null` | invalid |
 | Missing `DisplayVocabularyOnStart` field | valid; DisplayVocabularyOnStart is `true` |
 | `DisplayVocabularyOnStart: "false"`, `0`, or `null` | invalid |
-| The five required fields only (a 1.0.0 file) | valid; rewritten with `"AutoPlay": false` and `"DisplayVocabularyOnStart": true` added at the end |
+| The five required fields only (a 1.0.0 file) | valid; rewritten with `"AutoPlay": false`, `"DisplayVocabularyOnStart": true`, and `"AutoTips": false` added at the end |
+| Missing `AutoTips` field | valid; AutoTips is `false` |
+| `AutoTips: "true"`, `1`, or `null` | invalid |
 | All fields present | valid; the file is not written |
 | Extra field `"Foo": 1` | valid |
 | File absent or not JSON | invalid |
@@ -661,9 +675,11 @@ a chair  une chaise
 
 ```
 
-### 17.13 Notes on screen (DisplayVocabularyOnStart = `true`)
+### 17.13 Notes and tips on screen (DisplayVocabularyOnStart = `true`)
 
-File: `----`, `Some theory about the practice`, `----`, `a cat⇥un chat`, `a window⇥une fenêtre`, `----`, `Window in a house`, `----`. Notes lines (here in brackets) are in the Notes color.
+File: `----`, `Some theory about the practice`, `----`, `a cat⇥un chat`, `a window⇥une fenêtre`, `----`, `Window in a house`, `----`. Here `[…]` is the Notes color, `{…}` the Muted color, and `{/…/}` Muted italic; `Wrong.` is in the Error color and `Great!` in the Success color.
+
+AutoTips `false`, the user types `tt` at `a window`:
 
 ```
 [Some theory about the practice]
@@ -673,12 +689,18 @@ a cat     un chat
 a window  une fenêtre
 
 a cat
-Enter the translation: un chat
+{Enter the translation:} un chat
 Great!
 
 a window
-[Window in a house]
-Enter the translation:
+{/  Window in a house/}
+{Enter the translation:} une fenetre
+Wrong. The correct answer is: une fenêtre
+
 ```
 
+Before `tt`, the line under `a window` was `{Enter the translation:}`; `tt` replaced it with the tip and printed the prompt again. With AutoTips `true` the screen is the same, without typing `tt`.
+
 A notes line of 100 characters with a space at column 75 and none in columns 76–80 → a line of 74 characters, then a line of 25.
+
+Muted for the Dark theme (Text `#FFFFFF`, Background `#1E1E1E`): `#9A9A9A`.

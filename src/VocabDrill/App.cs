@@ -246,14 +246,15 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
             Foreground(Theme.Theme.Text),
             Foreground(Theme.Theme.Success),
             Foreground(Theme.Theme.Error),
-            Foreground(Theme.Theme.Notes));
+            Foreground(Theme.Theme.Notes),
+            string.Empty);
         Action<string>? speak = Voice is VoiceResolution.Available available
             ? translation => VoiceModule.Speak(_processes, available.Voice, translation)
             : null;
         Action<long, bool> record = id is null
             ? (_, _) => { }
             : (seconds, completed) => StatisticsModule.RecordPractice(_appFolder, id, seconds, completed);
-        var practice = new PracticeModule(_terminal, exercises, notes, repetitions, _random, _timeProvider, colors, speak, new PracticeOptions(Config.AutoPlay, Config.DisplayVocabularyOnStart), record);
+        var practice = new PracticeModule(_terminal, exercises, notes, repetitions, _random, _timeProvider, colors, speak, new PracticeOptions(Config.AutoPlay, Config.DisplayVocabularyOnStart, Config.AutoTips), record);
         Volatile.Write(ref _practice, practice);
         practice.Run();
         Volatile.Write(ref _practice, null);

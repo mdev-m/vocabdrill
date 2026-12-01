@@ -17,9 +17,15 @@ public sealed class AppMenuTests : IDisposable
 
     private const string NotesColor = "\u001b[38;2;255;215;0m";
 
+    private const string MutedColor = "\u001b[38;2;154;154;154m";
+
+    private const string TranslationPrompt = MutedColor + "Enter the translation:" + TextColor + " ";
+
     private const string LightTextColor = "\u001b[38;2;30;30;30m";
 
     private const string LightSuccessColor = "\u001b[38;2;16;124;16m";
+
+    private const string LightMutedColor = "\u001b[38;2;131;131;131m";
 
     private const string ClearScreen = "\u001b[2J\u001b[H";
 
@@ -459,7 +465,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.Contains(
-            "Enter repetitions per word (1): \n" + ClearScreen + "cat\nEnter the translation: chat\n",
+            "Enter repetitions per word (1): \n" + ClearScreen + "cat\n" + TranslationPrompt + "chat\n",
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -476,7 +482,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.Contains(
-            "Enter the translation: chat\n" + LightSuccessColor + "Great!" + LightTextColor + "\n\n",
+            LightMutedColor + "Enter the translation:" + LightTextColor + " chat\n" + LightSuccessColor + "Great!" + LightTextColor + "\n\n",
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -642,7 +648,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Contains("cat\nEnter the translation: chat\n" + SuccessColor + "Great!", MenuOutput, StringComparison.Ordinal);
+        Assert.Contains("cat\n" + TranslationPrompt + "chat\n" + SuccessColor + "Great!", MenuOutput, StringComparison.Ordinal);
         Assert.False(File.Exists(StatisticsPath));
     }
 
@@ -717,15 +723,15 @@ public sealed class AppMenuTests : IDisposable
             + "a sofa   un canapé\n"
             + "a chair  une chaise\n"
             + "\n"
-            + "a sofa\nEnter the translation: ",
+            + "a sofa\n" + TranslationPrompt,
             MenuOutput,
             StringComparison.Ordinal);
     }
 
     [Fact]
-    public void RunMenu_NotesOnScreenExample_PrintsFileNotesAndExerciseNoteInNotesColor()
+    public void RunMenu_NotesOnScreenExampleAutoTipsTrue_PrintsFileNotesInNotesColorAndTipInMutedItalic()
     {
-        WriteConfig(displayVocabularyOnStart: "true");
+        WriteConfig(displayVocabularyOnStart: "true", autoTips: "true");
         AddRawFile(
             "house.txt",
             "# vocabdrill-id: 7f3a9c2e\n----\nSome theory about the practice\n----\na cat\tun chat\na window\tune fenêtre\n----\nWindow in a house\n----\n");
@@ -744,8 +750,29 @@ public sealed class AppMenuTests : IDisposable
             + "a cat     un chat\n"
             + "a window  une fenêtre\n"
             + "\n"
-            + "a cat\nEnter the translation: un chat\n" + SuccessColor + "Great!" + TextColor + "\n\n"
-            + "a window\n" + NotesColor + "Window in a house" + TextColor + "\nEnter the translation: ",
+            + "a cat\n" + TranslationPrompt + "un chat\n" + SuccessColor + "Great!" + TextColor + "\n\n"
+            + "a window\n" + MutedColor + "\u001b[3m  Window in a house\u001b[23m" + TextColor + "\n" + TranslationPrompt,
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("false")]
+    [InlineData(null)]
+    public void RunMenu_AutoTipsFalseOrMissing_PrintsExerciseWithoutTip(string? autoTips)
+    {
+        WriteConfig(displayVocabularyOnStart: "false", autoTips: autoTips);
+        AddRawFile(
+            "house.txt",
+            "# vocabdrill-id: 7f3a9c2e\na window\tune fenêtre\n----\nWindow in a house\n----\n");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Escape, Keys.Char('y')).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Contains(
+            "Enter repetitions per word (5): 1\n" + ClearScreen + "a window\n" + TranslationPrompt + "\nEnd this session? (y/n) y\n",
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -762,7 +789,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.Contains(
-            "Enter repetitions per word (5): 1\n" + ClearScreen + "a sofa\nEnter the translation: ",
+            "Enter repetitions per word (5): 1\n" + ClearScreen + "a sofa\n" + TranslationPrompt,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -781,7 +808,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.Contains(
-            "Enter the translation: pp\n" + ErrorColor + "Wrong. The correct answer is: chat" + TextColor + "\n\n",
+            TranslationPrompt + "pp\n" + ErrorColor + "Wrong." + TextColor + " The correct answer is: chat\n\n",
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -1087,7 +1114,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.Contains(
-            "Enter repetitions per word (5): 1\n" + ClearScreen + "cat\nEnter the translation: chat\n",
+            "Enter repetitions per word (5): 1\n" + ClearScreen + "cat\n" + TranslationPrompt + "chat\n",
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -1138,7 +1165,7 @@ public sealed class AppMenuTests : IDisposable
         return app;
     }
 
-    private void WriteConfig(int repetitions = 5, int completionsForSuccess = 3, string theme = "Dark", string voice = "Thomas", string? autoPlay = null, string? displayVocabularyOnStart = "false")
+    private void WriteConfig(int repetitions = 5, int completionsForSuccess = 3, string theme = "Dark", string voice = "Thomas", string? autoPlay = null, string? displayVocabularyOnStart = "false", string? autoTips = null)
     {
         _folder.CreateFolder("configuration");
         _folder.CreateFile(
@@ -1150,6 +1177,7 @@ public sealed class AppMenuTests : IDisposable
             $"  \"Voice\": \"{voice}\"" +
             (autoPlay is null ? string.Empty : $",\n  \"AutoPlay\": {autoPlay}") +
             (displayVocabularyOnStart is null ? string.Empty : $",\n  \"DisplayVocabularyOnStart\": {displayVocabularyOnStart}") +
+            (autoTips is null ? string.Empty : $",\n  \"AutoTips\": {autoTips}") +
             "\n}\n",
             "configuration/config.json");
     }

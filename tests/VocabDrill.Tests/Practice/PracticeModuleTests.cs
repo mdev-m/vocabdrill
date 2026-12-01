@@ -14,11 +14,13 @@ public sealed class PracticeModuleTests
 
     private const string FileNotes = "Some theory about the practice";
 
-    private const string WindowNote = "Window in a house";
+    private const string WindowTip = "Window in a house";
 
-    private const string DogWrongAnswer = "Dog\nEnter the translation: shien\n<E>Wrong. The correct answer is: chien<T>\n\n";
+    private const string WindowTipOnScreen = "<M>\u001b[3m  Window in a house\u001b[23m<T>\n";
 
-    private static readonly PracticeColors Colors = new("<T>", "<S>", "<E>", "<N>");
+    private const string DogWrongAnswer = "Dog\n<M>Enter the translation:<T> shien\n<E>Wrong.<T> The correct answer is: chien\n\n";
+
+    private static readonly PracticeColors Colors = new("<T>", "<S>", "<E>", "<N>", "<M>");
 
     private readonly ManualTimeProvider _clock = new();
     private readonly List<(long Seconds, bool Completed)> _records = [];
@@ -41,10 +43,10 @@ public sealed class PracticeModuleTests
 
         Assert.Equal(
             Clear
-            + "Hello\nEnter the translation: bonjour\n<S>Great!<T>\n\n"
-            + "Dog\nEnter the translation: shien\n<E>Wrong. The correct answer is: chien<T>\n\n"
-            + "Cat\nEnter the translation: \nThe correct answer is: chat\n\n"
-            + "Hello\nEnter the translation: ",
+            + "Hello\n<M>Enter the translation:<T> bonjour\n<S>Great!<T>\n\n"
+            + "Dog\n<M>Enter the translation:<T> shien\n<E>Wrong.<T> The correct answer is: chien\n\n"
+            + "Cat\n<M>Enter the translation:<T> \nThe correct answer is: chat\n\n"
+            + "Hello\n<M>Enter the translation:<T> ",
             screen());
     }
 
@@ -58,7 +60,7 @@ public sealed class PracticeModuleTests
 
         module.Run();
 
-        Assert.Equal(Clear + "Cat\nEnter the translation:   \nThe correct answer is: chat\n\nCat\nEnter the translation: ", screen());
+        Assert.Equal(Clear + "Cat\n<M>Enter the translation:<T>   \nThe correct answer is: chat\n\nCat\n<M>Enter the translation:<T> ", screen());
     }
 
     [Fact]
@@ -74,7 +76,7 @@ public sealed class PracticeModuleTests
         module.Run();
 
         Assert.Equal(
-            Clear + "Cat\nEnter the translation: chat\n<S>Great!<T>\n\nDog\nEnter the translation: ",
+            Clear + "Cat\n<M>Enter the translation:<T> chat\n<S>Great!<T>\n\nDog\n<M>Enter the translation:<T> ",
             screen());
     }
 
@@ -92,8 +94,8 @@ public sealed class PracticeModuleTests
 
         Assert.StartsWith(
             Clear
-            + "Cat\nEnter the translation: chat\n<S>Great!<T>\n\n"
-            + "Cat\nEnter the translation: chat\n<S>Great!<T>\n\n"
+            + "Cat\n<M>Enter the translation:<T> chat\n<S>Great!<T>\n\n"
+            + "Cat\n<M>Enter the translation:<T> chat\n<S>Great!<T>\n\n"
             + "<S>CONGRATULATIONS!!!<T>\n",
             screen(),
             StringComparison.Ordinal);
@@ -113,7 +115,7 @@ public sealed class PracticeModuleTests
 
         Assert.Equal(
             Clear
-            + "Cat\nEnter the translation: chat\n<S>Great!<T>\n\n"
+            + "Cat\n<M>Enter the translation:<T> chat\n<S>Great!<T>\n\n"
             + "<S>CONGRATULATIONS!!!<T>\n"
             + "Practice time: 1 minute, 5 seconds\n"
             + "Press any key to return to the menu.\n",
@@ -122,7 +124,7 @@ public sealed class PracticeModuleTests
 
     [Theory]
     [InlineData("chat", "<S>Great!<T>")]
-    [InlineData("shat", "<E>Wrong. The correct answer is: chat<T>")]
+    [InlineData("shat", "<E>Wrong.<T> The correct answer is: chat")]
     [InlineData("", "The correct answer is: chat")]
     public void Run_ResultLine_IsFollowedByEmptyLineBeforeNextOriginal(string answer, string resultLine)
     {
@@ -133,7 +135,7 @@ public sealed class PracticeModuleTests
 
         module.Run();
 
-        Assert.EndsWith(resultLine + "\n\nCat\nEnter the translation: ", screen(), StringComparison.Ordinal);
+        Assert.EndsWith(resultLine + "\n\nCat\n<M>Enter the translation:<T> ", screen(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -234,7 +236,7 @@ public sealed class PracticeModuleTests
 
         module.Run();
 
-        Assert.Equal(Clear + "Hello\nEnter the translation: bonj\nEnd this session? (y/n) ", screen());
+        Assert.Equal(Clear + "Hello\n<M>Enter the translation:<T> bonj\nEnd this session? (y/n) ", screen());
     }
 
     [Fact]
@@ -248,7 +250,7 @@ public sealed class PracticeModuleTests
         module.Run();
 
         Assert.Equal(
-            Clear + "Hello\nEnter the translation: bonj\nEnd this session? (y/n) n\nHello\nEnter the translation: ",
+            Clear + "Hello\n<M>Enter the translation:<T> bonj\nEnd this session? (y/n) n\nHello\n<M>Enter the translation:<T> ",
             screen());
     }
 
@@ -294,7 +296,7 @@ public sealed class PracticeModuleTests
         module.Run();
 
         Assert.Equal(
-            Clear + "Hello\nEnter the translation: \nEnd this session? (y/n) n\nHello\nEnter the translation: ",
+            Clear + "Hello\n<M>Enter the translation:<T> \nEnd this session? (y/n) n\nHello\n<M>Enter the translation:<T> ",
             screen());
     }
 
@@ -361,7 +363,7 @@ public sealed class PracticeModuleTests
         module.Run();
 
         Assert.Equal(
-            Clear + "Dog\nEnter the translation: pp\n<E>Wrong. The correct answer is: chien<T>\n\nCat\nEnter the translation: ",
+            Clear + "Dog\n<M>Enter the translation:<T> pp\n<E>Wrong.<T> The correct answer is: chien\n\nCat\n<M>Enter the translation:<T> ",
             screen());
     }
 
@@ -435,7 +437,7 @@ public sealed class PracticeModuleTests
 
         module.Run();
 
-        Assert.Equal(Clear + "Hello\nEnter the translation: bonj\nEnd this session? (y/n) y\n", terminal.Output);
+        Assert.Equal(Clear + "Hello\n<M>Enter the translation:<T> bonj\nEnd this session? (y/n) y\n", terminal.Output);
     }
 
     [Fact]
@@ -507,7 +509,7 @@ public sealed class PracticeModuleTests
         module.Run();
 
         var output = Assert.Single(_outputsAtSpeak);
-        Assert.Equal(Clear + "Dog\nEnter the translation: ", output);
+        Assert.Equal(Clear + "Dog\n<M>Enter the translation:<T> ", output);
     }
 
     [Fact]
@@ -535,8 +537,8 @@ public sealed class PracticeModuleTests
 
         Assert.Equal(
             [
-                Clear + "Cat\nEnter the translation: ",
-                Clear + "Cat\nEnter the translation: chat\n<S>Great!<T>\n\nDog\nEnter the translation: ",
+                Clear + "Cat\n<M>Enter the translation:<T> ",
+                Clear + "Cat\n<M>Enter the translation:<T> chat\n<S>Great!<T>\n\nDog\n<M>Enter the translation:<T> ",
             ],
             _outputsAtSpeak);
     }
@@ -566,8 +568,8 @@ public sealed class PracticeModuleTests
 
         Assert.Equal(
             [
-                Clear + "Hello\nEnter the translation: ",
-                Clear + "Hello\nEnter the translation: bonj\nEnd this session? (y/n) n\nHello\nEnter the translation: ",
+                Clear + "Hello\n<M>Enter the translation:<T> ",
+                Clear + "Hello\n<M>Enter the translation:<T> bonj\nEnd this session? (y/n) n\nHello\n<M>Enter the translation:<T> ",
             ],
             _outputsAtSpeak);
     }
@@ -634,12 +636,12 @@ public sealed class PracticeModuleTests
         module.Run();
 
         Assert.Equal(
-            Clear + "Cat\nEnter the translation: chat\n<S>Great!<T>\n\nDog\nEnter the translation: ",
+            Clear + "Cat\n<M>Enter the translation:<T> chat\n<S>Great!<T>\n\nDog\n<M>Enter the translation:<T> ",
             screen());
     }
 
     [Theory]
-    [InlineData("shien", "<E>Wrong. The correct answer is: chien<T>")]
+    [InlineData("shien", "<E>Wrong.<T> The correct answer is: chien")]
     [InlineData("", "The correct answer is: chien")]
     public void Run_AutoPlayWrongOrEmptyAnswer_PrintsNothingUntilContinueKey(string answer, string resultLine)
     {
@@ -650,7 +652,7 @@ public sealed class PracticeModuleTests
 
         module.Run();
 
-        Assert.Equal(Clear + "Dog\nEnter the translation: " + answer + "\n" + resultLine + "\n\n", screen());
+        Assert.Equal(Clear + "Dog\n<M>Enter the translation:<T> " + answer + "\n" + resultLine + "\n\n", screen());
     }
 
     [Fact]
@@ -681,7 +683,7 @@ public sealed class PracticeModuleTests
         Assert.Equal(
             Clear
             + DogWrongAnswer
-            + "Cat\nEnter the translation: ",
+            + "Cat\n<M>Enter the translation:<T> ",
             screen());
     }
 
@@ -701,7 +703,7 @@ public sealed class PracticeModuleTests
         Assert.Equal(
             Clear
             + DogWrongAnswer
-            + "Cat\nEnter the translation: ",
+            + "Cat\n<M>Enter the translation:<T> ",
             screen());
     }
 
@@ -813,7 +815,7 @@ public sealed class PracticeModuleTests
         Assert.Equal(
             Clear
             + DogWrongAnswer
-            + "End this session? (y/n) n\nCat\nEnter the translation: ",
+            + "End this session? (y/n) n\nCat\n<M>Enter the translation:<T> ",
             screen());
     }
 
@@ -842,8 +844,8 @@ public sealed class PracticeModuleTests
 
         Assert.Equal(
             Clear
-            + "Dog\nEnter the translation: \nThe correct answer is: chien\n\n"
-            + "End this session? (y/n) n\nCat\nEnter the translation: ",
+            + "Dog\n<M>Enter the translation:<T> \nThe correct answer is: chien\n\n"
+            + "End this session? (y/n) n\nCat\n<M>Enter the translation:<T> ",
             screen());
     }
 
@@ -885,7 +887,7 @@ public sealed class PracticeModuleTests
 
         module.Run();
 
-        Assert.Equal(Clear + Vocabulary + "a chair\nEnter the translation: ", screen());
+        Assert.Equal(Clear + Vocabulary + "a chair\n<M>Enter the translation:<T> ", screen());
     }
 
     [Fact]
@@ -900,8 +902,8 @@ public sealed class PracticeModuleTests
 
         Assert.Equal(
             Clear + Vocabulary
-            + "a sofa\nEnter the translation: un canapé\n<S>Great!<T>\n\n"
-            + "a chair\nEnter the translation: ",
+            + "a sofa\n<M>Enter the translation:<T> un canapé\n<S>Great!<T>\n\n"
+            + "a chair\n<M>Enter the translation:<T> ",
             screen());
     }
 
@@ -917,8 +919,8 @@ public sealed class PracticeModuleTests
 
         Assert.Equal(
             Clear + Vocabulary
-            + "a sofa\nEnter the translation: un can\nEnd this session? (y/n) n\n"
-            + "a sofa\nEnter the translation: ",
+            + "a sofa\n<M>Enter the translation:<T> un can\nEnd this session? (y/n) n\n"
+            + "a sofa\n<M>Enter the translation:<T> ",
             screen());
     }
 
@@ -934,8 +936,8 @@ public sealed class PracticeModuleTests
 
         Assert.Equal(
             Clear + Vocabulary
-            + "a chair\nEnter the translation: une chose\n<E>Wrong. The correct answer is: une chaise<T>\n\n"
-            + "a sofa\nEnter the translation: ",
+            + "a chair\n<M>Enter the translation:<T> une chose\n<E>Wrong.<T> The correct answer is: une chaise\n\n"
+            + "a sofa\n<M>Enter the translation:<T> ",
             screen());
     }
 
@@ -948,7 +950,7 @@ public sealed class PracticeModuleTests
         module.Run();
 
         var output = Assert.Single(_outputsAtSpeak);
-        Assert.Equal(Clear + Vocabulary + "a sofa\nEnter the translation: ", output);
+        Assert.Equal(Clear + Vocabulary + "a sofa\n<M>Enter the translation:<T> ", output);
     }
 
     [Fact]
@@ -965,7 +967,34 @@ public sealed class PracticeModuleTests
     }
 
     [Fact]
-    public void Run_NotesOnScreenExample_PrintsFileNotesVocabularyAndExerciseNote()
+    public void Run_NotesOnScreenExampleAutoTips_PrintsFileNotesVocabularyAndTip()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("un chat").Press(Keys.Enter)
+            .Type("une fenetre").Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [ACat(), AWindow()], 2, new ScriptedRandom(2, 0, 1, 0), displayVocabularyOnStart: true, autoTips: true, notes: FileNotes);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear
+            + "<N>Some theory about the practice<T>\n"
+            + "\n"
+            + "================================== VOCABULARY ==================================\n"
+            + "a cat     un chat\n"
+            + "a window  une fenêtre\n"
+            + "\n"
+            + "a cat\n<M>Enter the translation:<T> un chat\n<S>Great!<T>\n\n"
+            + "a window\n<M>\u001b[3m  Window in a house\u001b[23m<T>\n<M>Enter the translation:<T> une fenetre\n"
+            + "<E>Wrong.<T> The correct answer is: une fenêtre\n\n"
+            + "a cat\n<M>Enter the translation:<T> ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_NotesOnScreenExampleAutoTipsFalse_PrintsExerciseWithoutTip()
     {
         var terminal = new ScriptedTerminal().Type("un chat").Press(Keys.Enter);
         var screen = Capture(terminal);
@@ -982,8 +1011,8 @@ public sealed class PracticeModuleTests
             + "a cat     un chat\n"
             + "a window  une fenêtre\n"
             + "\n"
-            + "a cat\nEnter the translation: un chat\n<S>Great!<T>\n\n"
-            + "a window\n<N>Window in a house<T>\nEnter the translation: ",
+            + "a cat\n<M>Enter the translation:<T> un chat\n<S>Great!<T>\n\n"
+            + "a window\n<M>Enter the translation:<T> ",
             screen());
     }
 
@@ -998,7 +1027,7 @@ public sealed class PracticeModuleTests
         module.Run();
 
         Assert.Equal(
-            Clear + "<N>Some theory about the practice<T>\n\nCat\nEnter the translation: ",
+            Clear + "<N>Some theory about the practice<T>\n\nCat\n<M>Enter the translation:<T> ",
             screen());
     }
 
@@ -1014,8 +1043,8 @@ public sealed class PracticeModuleTests
 
         Assert.Equal(
             Clear + "<N>Some theory about the practice<T>\n\n"
-            + "Cat\nEnter the translation: ch\nEnd this session? (y/n) n\n"
-            + "Cat\nEnter the translation: ",
+            + "Cat\n<M>Enter the translation:<T> ch\nEnd this session? (y/n) n\n"
+            + "Cat\n<M>Enter the translation:<T> ",
             screen());
     }
 
@@ -1030,94 +1059,172 @@ public sealed class PracticeModuleTests
         module.Run();
 
         Assert.Equal(
-            Clear + "<N>Summer words\n" + NotesText.SummerTheory + "\n" + NotesText.Everywhere + "<T>\n\nCat\nEnter the translation: ",
+            Clear + "<N>Summer words\n" + NotesText.SummerTheory + "\n" + NotesText.Everywhere + "<T>\n\nCat\n<M>Enter the translation:<T> ",
             screen());
     }
 
     [Fact]
-    public void Run_ExerciseNote_PrintsNoteBetweenOriginalAndPrompt()
+    public void Run_AutoTipsExerciseWithTip_PrintsTipBetweenOriginalAndPrompt()
     {
         var terminal = new ScriptedTerminal();
         var screen = Capture(terminal);
         terminal.Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [AWindow(), ACat()], 2, new ScriptedRandom(2, 0));
+        var module = Create(terminal, [AWindow(), ACat()], 2, new ScriptedRandom(2, 0), autoTips: true);
 
         module.Run();
 
-        Assert.Equal(Clear + "a window\n<N>Window in a house<T>\nEnter the translation: ", screen());
+        Assert.Equal(Clear + "a window\n" + WindowTipOnScreen + "<M>Enter the translation:<T> ", screen());
     }
 
     [Fact]
-    public void Run_ExerciseWithNoteShownAgain_PrintsNoteEachTime()
+    public void Run_AutoTipsFalseExerciseWithTip_PrintsNoTip()
+    {
+        var terminal = new ScriptedTerminal();
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [AWindow(), ACat()], 2, new ScriptedRandom(2, 0), autoTips: false);
+
+        module.Run();
+
+        Assert.Equal(Clear + "a window\n<M>Enter the translation:<T> ", screen());
+    }
+
+    [Fact]
+    public void Run_AutoTipsExerciseWithoutTip_PrintsPromptRightAfterOriginal()
+    {
+        var terminal = new ScriptedTerminal();
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [ACat(), AWindow()], 2, new ScriptedRandom(2, 0), autoTips: true);
+
+        module.Run();
+
+        Assert.Equal(Clear + "a cat\n<M>Enter the translation:<T> ", screen());
+    }
+
+    [Fact]
+    public void Run_AutoTipsExerciseShownAgain_PrintsTipEachTime()
     {
         var terminal = new ScriptedTerminal().Type("une fenêtre").Press(Keys.Enter);
         var screen = Capture(terminal);
         terminal.Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [AWindow()], 2, new ScriptedRandom(1, 0, 0));
+        var module = Create(terminal, [AWindow()], 2, new ScriptedRandom(1, 0, 0), autoTips: true);
 
         module.Run();
 
         Assert.Equal(
             Clear
-            + "a window\n<N>Window in a house<T>\nEnter the translation: une fenêtre\n<S>Great!<T>\n\n"
-            + "a window\n<N>Window in a house<T>\nEnter the translation: ",
+            + "a window\n" + WindowTipOnScreen + "<M>Enter the translation:<T> une fenêtre\n<S>Great!<T>\n\n"
+            + "a window\n" + WindowTipOnScreen + "<M>Enter the translation:<T> ",
             screen());
     }
 
     [Fact]
-    public void Run_ExerciseNoteEscThenNo_PrintsExerciseAgainWithNote()
+    public void Run_AutoTipsEscThenNo_PrintsExerciseAgainWithTip()
     {
         var terminal = new ScriptedTerminal().Type("une fen").Press(Keys.Escape, Keys.Char('n'));
         var screen = Capture(terminal);
         terminal.Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [AWindow(), ACat()], 2, new ScriptedRandom(2, 0));
+        var module = Create(terminal, [AWindow(), ACat()], 2, new ScriptedRandom(2, 0), autoTips: true);
 
         module.Run();
 
         Assert.Equal(
             Clear
-            + "a window\n<N>Window in a house<T>\nEnter the translation: une fen\nEnd this session? (y/n) n\n"
-            + "a window\n<N>Window in a house<T>\nEnter the translation: ",
+            + "a window\n" + WindowTipOnScreen + "<M>Enter the translation:<T> une fen\nEnd this session? (y/n) n\n"
+            + "a window\n" + WindowTipOnScreen + "<M>Enter the translation:<T> ",
             screen());
     }
 
     [Fact]
-    public void Run_MultiLineExerciseNoteWithEmptyLine_PrintsLinesAsOneNotesBlock()
+    public void Run_AutoTipsFalseEscThenNo_PrintsExerciseAgainWithoutTip()
     {
-        var terminal = new ScriptedTerminal();
+        var terminal = new ScriptedTerminal().Type("une fen").Press(Keys.Escape, Keys.Char('n'));
         var screen = Capture(terminal);
         terminal.Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [AWindow("Window in a house\n\nPlural: des fenêtres"), ACat()], 2, new ScriptedRandom(2, 0));
+        var module = Create(terminal, [AWindow(), ACat()], 2, new ScriptedRandom(2, 0), autoTips: false);
 
         module.Run();
 
         Assert.Equal(
-            Clear + "a window\n<N>Window in a house\n\nPlural: des fenêtres<T>\nEnter the translation: ",
+            Clear
+            + "a window\n<M>Enter the translation:<T> une fen\nEnd this session? (y/n) n\n"
+            + "a window\n<M>Enter the translation:<T> ",
             screen());
     }
 
     [Fact]
-    public void Run_LongExerciseNoteInWideWindow_WrapsAtEightyColumns()
+    public void Run_AutoTipsDoubleT_AnswersAsOrdinaryInput()
+    {
+        var terminal = new ScriptedTerminal().Type("tt").Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [AWindow(), ACat()], 2, new ScriptedRandom(2, 0, 1), autoTips: true);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear
+            + "a window\n" + WindowTipOnScreen + "<M>Enter the translation:<T> tt\n"
+            + "<E>Wrong.<T> The correct answer is: une fenêtre\n\n"
+            + "a cat\n<M>Enter the translation:<T> ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_AutoTipsMultiLineTipWithEmptyLine_IndentsEachTextLine()
+    {
+        var terminal = new ScriptedTerminal();
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [AWindow("Window in a house\n\nPlural: des fenêtres"), ACat()], 2, new ScriptedRandom(2, 0), autoTips: true);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + "a window\n<M>\u001b[3m  Window in a house\n\n  Plural: des fenêtres\u001b[23m<T>\n<M>Enter the translation:<T> ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_AutoTipsTipLineWithLeadingSpaces_KeepsThemAfterIndent()
+    {
+        var terminal = new ScriptedTerminal();
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [ACat("  un chat noir"), AWindow()], 2, new ScriptedRandom(2, 0), autoTips: true);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + "a cat\n<M>\u001b[3m    un chat noir\u001b[23m<T>\n<M>Enter the translation:<T> ",
+            screen());
+    }
+
+    [Theory]
+    [InlineData(" eve", "  " + NotesText.SummerTheory + " eve")]
+    [InlineData(" today", "  " + NotesText.SummerTheory + "\n  today")]
+    public void Run_AutoTipsLongTipInWideWindow_WrapsAtSeventyEightColumnsAndIndentsEveryLine(string ending, string expectedLines)
     {
         var terminal = new ScriptedTerminal { Width = 120 };
         var screen = Capture(terminal);
         terminal.Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [AWindow(NotesText.SummerTheory + " " + NotesText.Everywhere), ACat()], 2, new ScriptedRandom(2, 0));
+        var module = Create(terminal, [AWindow(NotesText.SummerTheory + ending), ACat()], 2, new ScriptedRandom(2, 0), autoTips: true);
 
         module.Run();
 
         Assert.Equal(
-            Clear + "a window\n<N>" + NotesText.SummerTheory + "\n" + NotesText.Everywhere + "<T>\nEnter the translation: ",
+            Clear + "a window\n<M>\u001b[3m" + expectedLines + "\u001b[23m<T>\n<M>Enter the translation:<T> ",
             screen());
     }
 
     [Fact]
-    public void Run_ExerciseNotesWithVocabulary_VocabularyListsOnlyOriginalsAndTranslations()
+    public void Run_AutoTipsWithVocabulary_VocabularyListsOnlyOriginalsAndTranslations()
     {
         var terminal = new ScriptedTerminal();
         var screen = Capture(terminal);
         terminal.Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [ACat("Cat in a house"), AWindow()], 2, new ScriptedRandom(2, 1), displayVocabularyOnStart: true);
+        var module = Create(terminal, [ACat("Cat in a house"), AWindow()], 2, new ScriptedRandom(2, 1), displayVocabularyOnStart: true, autoTips: true);
 
         module.Run();
 
@@ -1127,27 +1234,27 @@ public sealed class PracticeModuleTests
             + "a cat     un chat\n"
             + "a window  une fenêtre\n"
             + "\n"
-            + "a window\n<N>Window in a house<T>\nEnter the translation: ",
+            + "a window\n" + WindowTipOnScreen + "<M>Enter the translation:<T> ",
             screen());
     }
 
     [Fact]
-    public void Run_AutoPlayExerciseWithNote_SpeaksOnlyTranslationAfterNoteAndPrompt()
+    public void Run_AutoPlayAutoTipsExerciseWithTip_SpeaksOnlyTranslationAfterTipAndPrompt()
     {
         var terminal = new ScriptedTerminal().Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [AWindow(), ACat()], 2, new ScriptedRandom(2, 0), SpeakAndCapture(terminal), autoPlay: true, notes: FileNotes);
+        var module = Create(terminal, [AWindow(), ACat()], 2, new ScriptedRandom(2, 0), SpeakAndCapture(terminal), autoPlay: true, autoTips: true, notes: FileNotes);
 
         module.Run();
 
         Assert.Equal(["une fenêtre"], _spoken);
         Assert.Equal(
-            Clear + "<N>Some theory about the practice<T>\n\na window\n<N>Window in a house<T>\nEnter the translation: ",
+            Clear + "<N>Some theory about the practice<T>\n\na window\n" + WindowTipOnScreen + "<M>Enter the translation:<T> ",
             Assert.Single(_outputsAtSpeak));
     }
 
-    private static Exercise ACat(string note = "") => new("a cat", "un chat", note);
+    private static Exercise ACat(string tip = "") => new("a cat", "un chat", tip);
 
-    private static Exercise AWindow(string note = WindowNote) => new("a window", "une fenêtre", note);
+    private static Exercise AWindow(string tip = WindowTip) => new("a window", "une fenêtre", tip);
 
     private static Exercise Sofa() => new("a sofa", "un canapé");
 
@@ -1185,6 +1292,7 @@ public sealed class PracticeModuleTests
         Action<string>? speak = null,
         bool autoPlay = false,
         bool displayVocabularyOnStart = false,
+        bool autoTips = false,
         string notes = "")
     {
         return new PracticeModule(
@@ -1196,7 +1304,7 @@ public sealed class PracticeModuleTests
             _clock,
             Colors,
             speak,
-            new PracticeOptions(autoPlay, displayVocabularyOnStart),
+            new PracticeOptions(autoPlay, displayVocabularyOnStart, autoTips),
             (seconds, completed) =>
             {
                 _records.Add((seconds, completed));

@@ -161,7 +161,7 @@ scenario_sigterm() {
   run_in_pty "$folder" sigterm_input
 
   pgrep -f "^$folder/vocabdrill" > /dev/null && fail "process still running after SIGTERM"
-  perl -0777 -ne 'exit(/Enter the translation: ét\e\[0m\e\[2J\e\[H/ ? 0 : 1)' "$folder/output.raw" \
+  perl -0777 -ne 'exit(/Enter the translation:\e\[[0-9;]*m ét\e\[0m\e\[2J\e\[H/ ? 0 : 1)' "$folder/output.raw" \
     || fail "exit sequence right after the typed text"
   grep -q 'End this session?' "$folder/output.txt" && fail "SIGTERM asked to end the session"
 

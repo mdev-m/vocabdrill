@@ -634,6 +634,42 @@ public sealed class ThemeModuleTests : IDisposable
         Assert.Equal(expected, result);
     }
 
+    [Theory]
+    [InlineData("#1E1E1E", "#FFFFFF", "#9A9A9A")]
+    [InlineData("#FFFFFF", "#1E1E1E", "#838383")]
+    [InlineData("#002B36", "#93A1A1", "#516C71")]
+    [InlineData("#000000", "#FFFFFF", "#8C8C8C")]
+    public void Muted_ThemeColors_ReturnsWeightedMixOfTextAndBackground(string background, string text, string expected)
+    {
+        var theme = new Theme(background, text, "#4EC94E", "#F14C4C", "#FFD700");
+
+        var result = ThemeModule.Muted(theme);
+
+        Assert.Equal(expected, result);
+    }
+
+    [Theory]
+    [InlineData("#0A0A0A", "#000000", "#050505")]
+    [InlineData("#2E3440", "#ECEFF4", "#979BA3")]
+    public void Muted_ChannelEndsInHalf_RoundsHalfUp(string background, string text, string expected)
+    {
+        var theme = new Theme(background, text, "#4EC94E", "#F14C4C", "#FFD700");
+
+        var result = ThemeModule.Muted(theme);
+
+        Assert.Equal(expected, result);
+    }
+
+    [Fact]
+    public void Muted_LowerCaseThemeColors_ReturnsSameColorAsUpperCase()
+    {
+        var theme = new Theme("#1e1e1e", "#ffffff", "#4ec94e", "#f14c4c", "#ffd700");
+
+        var result = ThemeModule.Muted(theme);
+
+        Assert.Equal("#9A9A9A", result);
+    }
+
     [Fact]
     public void Reset_ReturnsResetSequence()
     {

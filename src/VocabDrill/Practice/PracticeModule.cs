@@ -114,7 +114,7 @@ internal sealed class PracticeModule
 
     private string ExerciseNote()
     {
-        var note = _session.Current.Note;
+        var note = _session.Current.Tip;
         return note.Length == 0 ? string.Empty : NotesBlock(note);
     }
 

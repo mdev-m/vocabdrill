@@ -41,6 +41,7 @@ When `content/` is missing, vocabdrill creates it. A missing built-in theme file
 | Exercise line | `original<Tab>translation` |
 | Comment line | First non-blank character is `#` |
 | Blank line | Empty or only spaces; skipped |
+| Notes | Lines between two `----` lines; shown during a practice, see [Notes](#notes) |
 
 An exercise line is split at Tabs. Each part is trimmed, empty parts are dropped, and exactly two parts must remain. Runs of spaces inside a part count as one space. A `#` inside an exercise line is part of the text.
 
@@ -54,6 +55,27 @@ An exercise line is split at Tabs. Each part is trimmed, empty parts are dropped
 | `cat⇥` | invalid: one part |
 
 `⇥` is a Tab. A file with an invalid line cannot be practiced until the line is fixed.
+
+### Notes
+
+A notes block is the text between two lines that are `----` (spaces around it are allowed). Use it for theory or hints.
+
+```
+----
+Some theory about the practice
+----
+a cat	un chat
+a window	une fenêtre
+----
+Window in a house
+----
+```
+
+- A block above the first exercise is shown once when the practice starts, before the vocabulary, followed by an empty line.
+- A block below an exercise belongs to that exercise and is shown under the word each time it appears, before `Enter the translation:`.
+- Inside a block every line is text: `#` lines and Tabs are not special. Blank lines inside are kept; blank lines at the start and end of a block are dropped. Several blocks in the same place are shown one after another, separated by an empty line.
+- Notes are shown in the theme's `Notes` color and wrapped at 80 columns between words. They are not spoken, not checked as answers, not counted in the Words column, and not shown in the vocabulary.
+- A `----` without a closing `----` makes the file invalid. `---` and `-----` are ordinary lines.
 
 ### File ID
 
@@ -164,18 +186,18 @@ vocabdrill reads the file at startup. It changes the file only when you ask it t
 
 ## Themes
 
-| Name | Background | Text | Success | Error |
-|---|---|---|---|---|
-| Dark | #1E1E1E | #FFFFFF | #4EC94E | #F14C4C |
-| Light | #FFFFFF | #1E1E1E | #107C10 | #C50F1F |
-| Blue | #012456 | #FFFFFF | #3BD16F | #FF6B6B |
-| SolarizedDark | #002B36 | #93A1A1 | #859900 | #DC322F |
-| Nord | #2E3440 | #ECEFF4 | #A3BE8C | #BF616A |
-| Gruvbox | #282828 | #EBDBB2 | #B8BB26 | #FB4934 |
-| Dracula | #282A36 | #F8F8F2 | #50FA7B | #FF5555 |
-| Monokai | #272822 | #F8F8F2 | #A6E22E | #F92672 |
+| Name | Background | Text | Success | Error | Notes |
+|---|---|---|---|---|---|
+| Dark | #1E1E1E | #FFFFFF | #4EC94E | #F14C4C | #FFD700 |
+| Light | #FFFFFF | #1E1E1E | #107C10 | #C50F1F | #986801 |
+| Blue | #012456 | #FFFFFF | #3BD16F | #FF6B6B | #FFD700 |
+| SolarizedDark | #002B36 | #93A1A1 | #859900 | #DC322F | #B58900 |
+| Nord | #2E3440 | #ECEFF4 | #A3BE8C | #BF616A | #EBCB8B |
+| Gruvbox | #282828 | #EBDBB2 | #B8BB26 | #FB4934 | #FABD2F |
+| Dracula | #282A36 | #F8F8F2 | #50FA7B | #FF5555 | #F1FA8C |
+| Monokai | #272822 | #F8F8F2 | #A6E22E | #F92672 | #E6DB74 |
 
-A theme file `configuration/themes/NAME.json` has four required colors, each a string `#RRGGBB`:
+A theme file `configuration/themes/NAME.json` has four required colors and one optional color, each a string `#RRGGBB`:
 
 | Color | Used for |
 |---|---|
@@ -183,8 +205,9 @@ A theme file `configuration/themes/NAME.json` has four required colors, each a s
 | `Text` | All regular text |
 | `Success` | `Great!`, `CONGRATULATIONS!!!`, and menu rows of mastered lists |
 | `Error` | `Wrong. The correct answer is: …` |
+| `Notes` | [Notes](#notes); optional. Without it, a built-in theme uses its color from the table above and a custom theme uses `Text`. |
 
-Built-in theme files are recreated when they are missing or invalid.
+Built-in theme files are recreated when they are missing or invalid. A built-in theme file written by an earlier version has no `Notes` and stays as it is.
 
 vocabdrill uses 24-bit color when the `COLORTERM` environment variable is `truecolor` or `24bit`, as in iTerm2. Otherwise it uses the nearest of the 256 standard terminal colors, as in Terminal.app.
 
@@ -226,6 +249,7 @@ In the messages, `NAME`, `NUMBERS`, and `N` stand for the name, the file numbers
 | `No files found. Add .txt files to the content folder.` | `content/` has no word lists |
 | `The file is empty.` | The file has no exercise lines |
 | `Invalid file structure on line N. Each line must be: original<Tab>translation.` | Line `N` does not have exactly two Tab-separated parts |
+| `Notes are not closed: "----" on line N has no closing "----".` | Add the closing `----` for the notes that start on line `N` |
 | `The file must be UTF-8 encoded.` | Save the file as UTF-8 |
 | `Cannot read the file: permission denied.` | You don't have permission to read the file |
 | `Could not read the file: general error.` | Another error occurred while reading the file |

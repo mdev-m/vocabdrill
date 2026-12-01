@@ -1,8 +1,15 @@
+----
+French nouns are masculine or feminine: "un" goes with masculine nouns, "une"
+with feminine ones. Learn each noun together with its article.
+----
 a mother	une mère
 a father	un père
 a brother	un frère
 a sister	une sœur
 a son	un fils
+----
+The final "s" of "fils" is pronounced.
+----
 a daughter	une fille
 a husband	un mari
 a wife	une femme

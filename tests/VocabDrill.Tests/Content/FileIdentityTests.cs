@@ -42,23 +42,55 @@ public sealed class FileIdentityTests : IDisposable
     }
 
     [Theory]
+    [InlineData("cat\tchat\n----\n# vocabdrill-id: 7f3a9c2e\n----")]
+    [InlineData("# animals\n# vocabdrill-id: 7f3a9c2e\ncat\tchat")]
     [InlineData("cat\tchat\n# vocabdrill-id: 7f3a9c2e\ndog\tchien")]
     [InlineData("cat\tchat\ndog\tchien\n# vocabdrill-id: 7f3a9c2e")]
     [InlineData("# animaux\n\ncat\tchat\n# vocabdrill-id: 7f3a9c2e\n")]
-    public void ReadId_IdLineNotOnFirstLine_ReturnsFoundId(string content)
+    [InlineData("\n# vocabdrill-id: 7f3a9c2e\ncat\tchat")]
+    [InlineData("----\n# vocabdrill-id: 7f3a9c2e\n----\ncat\tchat")]
+    [InlineData("dog chien\n# vocabdrill-id: 7f3a9c2e")]
+    [InlineData("summer\t\uFFFDt\uFFFD\n# vocabdrill-id: 7f3a9c2e")]
+    public void ReadId_IdLineNotOnFirstLine_ReturnsMissing(string content)
     {
         var path = _folder.CreateFile(content);
 
         var result = FileIdentity.ReadId(path);
 
-        var found = Assert.IsType<IdResult.Found>(result);
-        Assert.Equal("7f3a9c2e", found.Id);
+        Assert.IsType<IdResult.Missing>(result);
+    }
+
+    [Theory]
+    [InlineData("cat\tchat\r\n# vocabdrill-id: 7f3a9c2e\r\ndog\tchien\r\n")]
+    [InlineData("cat\tchat\r\n# vocabdrill-id: 7f3a9c2e")]
+    [InlineData("cat\tchat\r\n  # vocabdrill-id: 7f3a9c2e \r\n")]
+    [InlineData("cat\tchat\r\n----\r\n# vocabdrill-id: 7f3a9c2e\r\n----\r\n")]
+    public void ReadId_CrlfLineEndingsAndIdLineNotOnFirstLine_ReturnsMissing(string content)
+    {
+        var path = _folder.CreateFile(content);
+
+        var result = FileIdentity.ReadId(path);
+
+        Assert.IsType<IdResult.Missing>(result);
+    }
+
+    [Theory]
+    [InlineData("cat\tchat\n# vocabdrill-id: 7f3a9c2e")]
+    [InlineData("# animals\n# vocabdrill-id: 7f3a9c2e\ncat\tchat")]
+    public void ReadId_FileWithBomAndIdLineNotOnFirstLine_ReturnsMissing(string content)
+    {
+        var path = _folder.CreateFileWithBom(content);
+
+        var result = FileIdentity.ReadId(path);
+
+        Assert.IsType<IdResult.Missing>(result);
     }
 
     [Theory]
     [InlineData("# vocabdrill-id: 7f3a9c2e\n# vocabdrill-id: 0b4d1e85\ncat\tchat", "7f3a9c2e")]
     [InlineData("# vocabdrill-id: 0b4d1e85\ncat\tchat\n# vocabdrill-id: 7f3a9c2e", "0b4d1e85")]
-    public void ReadId_SeveralIdLines_ReturnsFoundFirstId(string content, string expected)
+    [InlineData("# vocabdrill-id: 0b4d1e85\ncat\tchat\n----\n# vocabdrill-id: 7f3a9c2e\n----", "0b4d1e85")]
+    public void ReadId_IdLinesOnFirstAndLaterLine_ReturnsFoundFirstLineId(string content, string expected)
     {
         var path = _folder.CreateFile(content);
 
@@ -73,14 +105,13 @@ public sealed class FileIdentityTests : IDisposable
     [InlineData("# vocabdrill-id: 7f3a9c2\ncat\tchat\n# vocabdrill-id: 0b4d1e85")]
     [InlineData("# vocabdrill-id:7f3a9c2e\n# vocabdrill-id: 0b4d1e85")]
     [InlineData("# vocabdrill-id: 7f3a9c2e old\ncat\tchat\n\n# vocabdrill-id: 0b4d1e85")]
-    public void ReadId_InvalidIdLineBeforeValidOne_ReturnsFoundValidId(string content)
+    public void ReadId_InvalidIdLineOnFirstLineAndValidOneLater_ReturnsMissing(string content)
     {
         var path = _folder.CreateFile(content);
 
         var result = FileIdentity.ReadId(path);
 
-        var found = Assert.IsType<IdResult.Found>(result);
-        Assert.Equal("0b4d1e85", found.Id);
+        Assert.IsType<IdResult.Missing>(result);
     }
 
     [Fact]
@@ -107,8 +138,8 @@ public sealed class FileIdentityTests : IDisposable
 
     [Theory]
     [InlineData("# vocabdrill-id: 7f3a9c2e\r\ncat\tchat\r\n")]
-    [InlineData("cat\tchat\r\n# vocabdrill-id: 7f3a9c2e\r\ndog\tchien\r\n")]
-    [InlineData("cat\tchat\r\n# vocabdrill-id: 7f3a9c2e")]
+    [InlineData("# vocabdrill-id: 7f3a9c2e\r\n")]
+    [InlineData("# vocabdrill-id: 7f3a9c2e\r\ndog\tchien")]
     public void ReadId_CrlfLineEndings_ReturnsFoundIdWithoutCarriageReturn(string content)
     {
         var path = _folder.CreateFile(content);
@@ -124,7 +155,7 @@ public sealed class FileIdentityTests : IDisposable
     [InlineData("# vocabdrill-id: 7f3a9c2e   \ncat\tchat")]
     [InlineData("\t# vocabdrill-id: 7f3a9c2e\t\ncat\tchat")]
     [InlineData(" # vocabdrill-id: 7f3a9c2e \ncat\tchat")]
-    [InlineData("cat\tchat\r\n  # vocabdrill-id: 7f3a9c2e \r\n")]
+    [InlineData("  # vocabdrill-id: 7f3a9c2e \r\ncat\tchat\r\n")]
     public void ReadId_WhitespaceAroundIdLine_ReturnsFoundId(string content)
     {
         var path = _folder.CreateFile(content);
@@ -193,7 +224,7 @@ public sealed class FileIdentityTests : IDisposable
     }
 
     [Theory]
-    [InlineData("dog chien\n# vocabdrill-id: 7f3a9c2e")]
+    [InlineData("# vocabdrill-id: 7f3a9c2e\ndog chien")]
     [InlineData("# vocabdrill-id: 7f3a9c2e\na\tb\tc")]
     [InlineData("# vocabdrill-id: 7f3a9c2e\n")]
     [InlineData("# vocabdrill-id: 7f3a9c2e")]
@@ -256,7 +287,7 @@ public sealed class FileIdentityTests : IDisposable
     [Fact]
     public void ReadId_ValidUtf8ReplacementCharacter_ReturnsFoundId()
     {
-        var path = _folder.CreateFile("summer\t\uFFFDt\uFFFD\n# vocabdrill-id: 7f3a9c2e");
+        var path = _folder.CreateFile("# vocabdrill-id: 7f3a9c2e\nsummer\t\uFFFDt\uFFFD");
 
         var result = FileIdentity.ReadId(path);
 
@@ -386,6 +417,47 @@ public sealed class FileIdentityTests : IDisposable
     }
 
     [Theory]
+    [InlineData("cat\tchat\n----\n# vocabdrill-id: 7f3a9c2e\n----", "# vocabdrill-id: 0b4d1e85\ncat\tchat\n----\n# vocabdrill-id: 7f3a9c2e\n----")]
+    [InlineData("# animals\n# vocabdrill-id: 7f3a9c2e\ncat\tchat", "# vocabdrill-id: 0b4d1e85\n# animals\n# vocabdrill-id: 7f3a9c2e\ncat\tchat")]
+    [InlineData("----\n# vocabdrill-id: 7f3a9c2e\n----\ncat\tchat\n", "# vocabdrill-id: 0b4d1e85\n----\n# vocabdrill-id: 7f3a9c2e\n----\ncat\tchat\n")]
+    [InlineData("# vocabdrill-id: 7F3A9C2E\n# vocabdrill-id: 7f3a9c2e", "# vocabdrill-id: 0b4d1e85\n# vocabdrill-id: 7F3A9C2E\n# vocabdrill-id: 7f3a9c2e")]
+    [InlineData("cat\tchat\r\n----\r\n# vocabdrill-id: 7f3a9c2e\r\n----\r\n", "# vocabdrill-id: 0b4d1e85\r\ncat\tchat\r\n----\r\n# vocabdrill-id: 7f3a9c2e\r\n----\r\n")]
+    [InlineData("cat\tchat\r\ndog\tchien\r\n  # vocabdrill-id: 7f3a9c2e \r\n", "# vocabdrill-id: 0b4d1e85\r\ncat\tchat\r\ndog\tchien\r\n  # vocabdrill-id: 7f3a9c2e \r\n")]
+    public void EnsureId_IdLineNotOnFirstLine_InsertsNewIdLineAndKeepsLaterIdText(string content, string expected)
+    {
+        var path = _folder.CreateFile(content);
+
+        FileIdentity.EnsureId(path, () => "0b4d1e85");
+
+        Assert.Equal(Encoding.UTF8.GetBytes(expected), File.ReadAllBytes(path));
+    }
+
+    [Fact]
+    public void EnsureId_FileWithBomAndIdInsideNotes_InsertsNewIdLineAfterBom()
+    {
+        var path = _folder.CreateFileWithBom("cat\tchat\n----\n# vocabdrill-id: 7f3a9c2e\n----\n");
+
+        FileIdentity.EnsureId(path, () => "0b4d1e85");
+
+        Assert.Equal(
+            [.. Bom, .. Encoding.UTF8.GetBytes("# vocabdrill-id: 0b4d1e85\ncat\tchat\n----\n# vocabdrill-id: 7f3a9c2e\n----\n")],
+            File.ReadAllBytes(path));
+    }
+
+    [Theory]
+    [InlineData("cat\tchat\n----\n# vocabdrill-id: 7f3a9c2e\n----")]
+    [InlineData("# animals\n# vocabdrill-id: 7f3a9c2e\ncat\tchat")]
+    public void EnsureId_IdLineNotOnFirstLine_ReturnsFoundNewId(string content)
+    {
+        var path = _folder.CreateFile(content);
+
+        var result = FileIdentity.EnsureId(path, () => "0b4d1e85");
+
+        var found = Assert.IsType<IdResult.Found>(result);
+        Assert.Equal("0b4d1e85", found.Id);
+    }
+
+    [Theory]
     [InlineData("cat\tchat\n")]
     [InlineData("")]
     public void EnsureId_FileWithoutId_ReturnsFoundNewId(string content)
@@ -400,9 +472,9 @@ public sealed class FileIdentityTests : IDisposable
 
     [Theory]
     [InlineData("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n")]
-    [InlineData("cat\tchat\r\ndog\tchien\r\n  # vocabdrill-id: 7f3a9c2e \r\n")]
+    [InlineData("  # vocabdrill-id: 7f3a9c2e \r\ncat\tchat\r\ndog\tchien\r\n")]
     [InlineData("﻿# vocabdrill-id: 7f3a9c2e\ncat\tchat")]
-    [InlineData("# vocabdrill-id: 7F3A9C2E\n# vocabdrill-id: 7f3a9c2e")]
+    [InlineData("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n----\n# vocabdrill-id: 0b4d1e85\n----")]
     public void EnsureId_FileWithId_ReturnsFoundExistingId(string content)
     {
         var path = _folder.CreateFile(content);
@@ -415,9 +487,9 @@ public sealed class FileIdentityTests : IDisposable
 
     [Theory]
     [InlineData("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n")]
-    [InlineData("cat\tchat\r\ndog\tchien\r\n  # vocabdrill-id: 7f3a9c2e \r\n")]
+    [InlineData("  # vocabdrill-id: 7f3a9c2e \r\ncat\tchat\r\ndog\tchien\r\n")]
     [InlineData("﻿# vocabdrill-id: 7f3a9c2e\ncat\tchat")]
-    [InlineData("# vocabdrill-id: 7F3A9C2E\n# vocabdrill-id: 7f3a9c2e")]
+    [InlineData("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n----\n# vocabdrill-id: 0b4d1e85\n----")]
     public void EnsureId_FileWithId_LeavesBytesUnchanged(string content)
     {
         var original = Encoding.UTF8.GetBytes(content);
@@ -751,7 +823,7 @@ public sealed class FileIdentityTests : IDisposable
     public void EnsureUniqueIds_DistinctIds_ReturnsFoundExistingIdsInInputOrder()
     {
         var verbs = _folder.CreateFile("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "verbs.txt");
-        var animals = _folder.CreateFile("dog\tchien\n# vocabdrill-id: 0b4d1e85\n", "animals.txt");
+        var animals = _folder.CreateFile("# vocabdrill-id: 0b4d1e85\ndog\tchien\n", "animals.txt");
 
         var results = FileIdentity.EnsureUniqueIds([verbs, animals], new ScriptedIds("c1d2e3f4").Next);
 
@@ -762,7 +834,7 @@ public sealed class FileIdentityTests : IDisposable
     public void EnsureUniqueIds_DistinctIds_LeavesBytesUnchanged()
     {
         var verbsBytes = Encoding.UTF8.GetBytes("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n");
-        var animalsBytes = Encoding.UTF8.GetBytes("dog\tchien\r\n# vocabdrill-id: 0b4d1e85\r\n");
+        var animalsBytes = Encoding.UTF8.GetBytes("# vocabdrill-id: 0b4d1e85\r\ndog\tchien\r\n----\r\n# vocabdrill-id: 7f3a9c2e\r\n----\r\n");
         var verbs = _folder.CreateFile(verbsBytes, "verbs.txt");
         var animals = _folder.CreateFile(animalsBytes, "animals.txt");
 
@@ -1145,18 +1217,14 @@ public sealed class FileIdentityTests : IDisposable
 
     [Theory]
     [InlineData("﻿# vocabdrill-id: 7f3a9c2e\r\ncat\tchat\r\n", "﻿# vocabdrill-id: 0b4d1e85\r\ncat\tchat\r\n")]
-    [InlineData("cat\tchat\r\n# vocabdrill-id: 7f3a9c2e\r\n# vocabdrill-id: 7f3a9c2e\r\n", "cat\tchat\r\n# vocabdrill-id: 0b4d1e85\r\n# vocabdrill-id: 7f3a9c2e\r\n")]
+    [InlineData("# vocabdrill-id: 7f3a9c2e\r\ncat\tchat\r\n----\r\n# vocabdrill-id: 7f3a9c2e\r\n----\r\n", "# vocabdrill-id: 0b4d1e85\r\ncat\tchat\r\n----\r\n# vocabdrill-id: 7f3a9c2e\r\n----\r\n")]
     [InlineData("# vocabdrill-id: 7f3a9c2e\n# vocabdrill-id: 5a6b7c8d\ndog\tchien", "# vocabdrill-id: 0b4d1e85\n# vocabdrill-id: 5a6b7c8d\ndog\tchien")]
     [InlineData("  # vocabdrill-id: 7f3a9c2e \r\ndog\tchien", "  # vocabdrill-id: 0b4d1e85 \r\ndog\tchien")]
     [InlineData("\t# vocabdrill-id: 7f3a9c2e\t\ncat\tchat\n", "\t# vocabdrill-id: 0b4d1e85\t\ncat\tchat\n")]
-    [InlineData("summer\tété\nboy\tgarçon\n# vocabdrill-id: 7f3a9c2e\nfather\tpère", "summer\tété\nboy\tgarçon\n# vocabdrill-id: 0b4d1e85\nfather\tpère")]
-    [InlineData("cat\t7f3a9c2e\n# vocabdrill-id: 7f3a9c2e\n", "cat\t7f3a9c2e\n# vocabdrill-id: 0b4d1e85\n")]
-    [InlineData("# vocabdrill-id: 7f3a9c2e old\n# vocabdrill-id: 7F3A9C2E\n# vocabdrill-id: 7f3a9c2e\n", "# vocabdrill-id: 7f3a9c2e old\n# vocabdrill-id: 7F3A9C2E\n# vocabdrill-id: 0b4d1e85\n")]
-    [InlineData("cat\tchat\n# vocabdrill-id: 7f3a9c2e", "cat\tchat\n# vocabdrill-id: 0b4d1e85")]
-    [InlineData("cat\tchat\r\ndog\tchien\n# vocabdrill-id: 7f3a9c2e\r\n", "cat\tchat\r\ndog\tchien\n# vocabdrill-id: 0b4d1e85\r\n")]
+    [InlineData("# vocabdrill-id: 7f3a9c2e\nsummer\tété\nboy\tgarçon\n# vocabdrill-id: 7f3a9c2e\nfather\tpère", "# vocabdrill-id: 0b4d1e85\nsummer\tété\nboy\tgarçon\n# vocabdrill-id: 7f3a9c2e\nfather\tpère")]
     [InlineData("　# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "　# vocabdrill-id: 0b4d1e85\ncat\tchat\n")]
     [InlineData(" 　# vocabdrill-id: 7f3a9c2e \r\ndog\tchien", " 　# vocabdrill-id: 0b4d1e85 \r\ndog\tchien")]
-    public void EnsureUniqueIds_CopyCreatedLater_ReplacesOnlyIdCharactersOfFirstIdLine(string content, string expected)
+    public void EnsureUniqueIds_CopyCreatedLater_ReplacesOnlyIdCharactersOfFirstLine(string content, string expected)
     {
         var verbs = _folder.CreateFile("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "verbs.txt");
         var copy = _folder.CreateFile(content, "a-verbs.txt");
@@ -1164,6 +1232,61 @@ public sealed class FileIdentityTests : IDisposable
         FileIdentity.EnsureUniqueIds([copy, verbs], new ScriptedIds("0b4d1e85").Next, CreatedAt((verbs, January1), (copy, February1)));
 
         Assert.Equal(Encoding.UTF8.GetBytes(expected), File.ReadAllBytes(copy));
+    }
+
+    [Theory]
+    [InlineData("cat\tchat\n----\n# vocabdrill-id: 7f3a9c2e\n----", "# vocabdrill-id: 0b4d1e85\ncat\tchat\n----\n# vocabdrill-id: 7f3a9c2e\n----")]
+    [InlineData("# animals\n# vocabdrill-id: 7f3a9c2e\ncat\tchat", "# vocabdrill-id: 0b4d1e85\n# animals\n# vocabdrill-id: 7f3a9c2e\ncat\tchat")]
+    [InlineData("cat\tchat\r\n# vocabdrill-id: 7f3a9c2e\r\n# vocabdrill-id: 7f3a9c2e\r\n", "# vocabdrill-id: 0b4d1e85\r\ncat\tchat\r\n# vocabdrill-id: 7f3a9c2e\r\n# vocabdrill-id: 7f3a9c2e\r\n")]
+    [InlineData("summer\tété\nboy\tgarçon\n# vocabdrill-id: 7f3a9c2e\nfather\tpère", "# vocabdrill-id: 0b4d1e85\nsummer\tété\nboy\tgarçon\n# vocabdrill-id: 7f3a9c2e\nfather\tpère")]
+    [InlineData("# vocabdrill-id: 7f3a9c2e old\n# vocabdrill-id: 7f3a9c2e\n", "# vocabdrill-id: 0b4d1e85\n# vocabdrill-id: 7f3a9c2e old\n# vocabdrill-id: 7f3a9c2e\n")]
+    [InlineData("cat\tchat\r\ndog\tchien\n# vocabdrill-id: 7f3a9c2e\r\n", "# vocabdrill-id: 0b4d1e85\r\ncat\tchat\r\ndog\tchien\n# vocabdrill-id: 7f3a9c2e\r\n")]
+    public void EnsureUniqueIds_SameIdTextNotOnFirstLineOfLaterFile_InsertsNewIdLineAndKeepsIdText(string content, string expected)
+    {
+        var verbs = _folder.CreateFile("# vocabdrill-id: 7f3a9c2e\ncat\tchat\n", "verbs.txt");
+        var copy = _folder.CreateFile(content, "a-verbs.txt");
+
+        FileIdentity.EnsureUniqueIds([copy, verbs], new ScriptedIds("0b4d1e85").Next, CreatedAt((verbs, January1), (copy, February1)));
+
+        Assert.Equal(Encoding.UTF8.GetBytes(expected), File.ReadAllBytes(copy));
+    }
+
+    [Fact]
+    public void EnsureUniqueIds_IdTextInsideNotesOfOlderFile_LaterFileKeepsFirstLineId()
+    {
+        var a = _folder.CreateFile("cat\tchat\n----\n# vocabdrill-id: 7f3a9c2e\n----\n", "a.txt");
+        var verbs = _folder.CreateFile("# vocabdrill-id: 7f3a9c2e\ndog\tchien\n", "verbs.txt");
+
+        var results = FileIdentity.EnsureUniqueIds(
+            [a, verbs],
+            new ScriptedIds("0b4d1e85").Next,
+            CreatedAt((a, January1), (verbs, February1)));
+
+        Assert.Equal([new IdResult.Found("0b4d1e85"), new IdResult.Found("7f3a9c2e")], results);
+    }
+
+    [Fact]
+    public void EnsureUniqueIds_IdTextInsideNotesOfOlderFile_LeavesLaterFileBytesUnchanged()
+    {
+        var a = _folder.CreateFile("cat\tchat\n----\n# vocabdrill-id: 7f3a9c2e\n----\n", "a.txt");
+        var verbs = _folder.CreateFile("# vocabdrill-id: 7f3a9c2e\ndog\tchien\n", "verbs.txt");
+
+        FileIdentity.EnsureUniqueIds([a, verbs], new ScriptedIds("0b4d1e85").Next, CreatedAt((a, January1), (verbs, February1)));
+
+        Assert.Equal(Encoding.UTF8.GetBytes("# vocabdrill-id: 7f3a9c2e\ndog\tchien\n"), File.ReadAllBytes(verbs));
+    }
+
+    [Fact]
+    public void EnsureUniqueIds_IdTextInsideNotesOfOlderFile_InsertsNewIdLineAndKeepsNote()
+    {
+        var a = _folder.CreateFile("cat\tchat\n----\n# vocabdrill-id: 7f3a9c2e\n----\n", "a.txt");
+        var verbs = _folder.CreateFile("# vocabdrill-id: 7f3a9c2e\ndog\tchien\n", "verbs.txt");
+
+        FileIdentity.EnsureUniqueIds([a, verbs], new ScriptedIds("0b4d1e85").Next, CreatedAt((a, January1), (verbs, February1)));
+
+        Assert.Equal(
+            Encoding.UTF8.GetBytes("# vocabdrill-id: 0b4d1e85\ncat\tchat\n----\n# vocabdrill-id: 7f3a9c2e\n----\n"),
+            File.ReadAllBytes(a));
     }
 
     [Fact]

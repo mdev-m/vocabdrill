@@ -8,7 +8,7 @@ internal static class InputReader
     private const string Erase = "\b \b";
     private const char PlayKey = 'p';
 
-    internal static InputLine ReadLine(ITerminal terminal, bool pagesEnabled, Action? play)
+    internal static InputLine ReadLine(ITerminal terminal, bool pagesEnabled, Action? play, Action? tip = null)
     {
         var text = new StringBuilder();
         var playPending = false;

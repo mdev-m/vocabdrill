@@ -12,6 +12,7 @@ internal static class Messages
     internal const string Vocabulary = "VOCABULARY";
     internal const string TranslationPrompt = "Enter the translation:";
     internal const string Correct = "Great!";
+    internal const string WrongStatus = "Wrong.";
     internal const string ExitSession = "End this session? (y/n)";
     internal const string Congratulations = "CONGRATULATIONS!!!";
     internal const string ReturnToMenu = "Press any key to return to the menu.";
@@ -53,7 +54,7 @@ internal static class Messages
     internal static string RepetitionsPrompt(int defaultRepetitions) =>
         Format("Enter repetitions per word ({0}):", defaultRepetitions);
 
-    internal static string Wrong(string translation) => Format("Wrong. The correct answer is: {0}", translation);
+    internal static string Wrong(string translation) => $"{WrongStatus} {Skipped(translation)}";
 
     internal static string Skipped(string translation) => Format("The correct answer is: {0}", translation);
 

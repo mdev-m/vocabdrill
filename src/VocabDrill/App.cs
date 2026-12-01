@@ -247,7 +247,7 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
             Foreground(Theme.Theme.Success),
             Foreground(Theme.Theme.Error),
             Foreground(Theme.Theme.Notes),
-            string.Empty);
+            Foreground(ThemeModule.Muted(Theme.Theme)));
         Action<string>? speak = Voice is VoiceResolution.Available available
             ? translation => VoiceModule.Speak(_processes, available.Voice, translation)
             : null;

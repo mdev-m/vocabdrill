@@ -5,6 +5,7 @@ namespace VocabDrill.Tests;
 public sealed class InputReaderTests
 {
     private int _plays;
+    private int _tips;
 
     [Fact]
     public void ReadLine_WordThenEnter_ReturnsEnteredWord()
@@ -573,6 +574,318 @@ public sealed class InputReaderTests
         Assert.Equal(0, _plays);
     }
 
+    [Fact]
+    public void ReadLine_TtOnEmptyInput_ShowsTipOnce()
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("tt"), Keys.Enter]);
+
+        InputReader.ReadLine(terminal, false, null, Tip);
+
+        Assert.Equal(1, _tips);
+    }
+
+    [Fact]
+    public void ReadLine_TtOnEmptyInput_EchoesFirstTAndErasesItBeforeTip()
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("tt"), Keys.Enter]);
+
+        InputReader.ReadLine(terminal, false, null, WritingTip(terminal));
+
+        Assert.Equal("t\b \b<tip>\n", terminal.Output);
+    }
+
+    [Fact]
+    public void ReadLine_TtOnEmptyInput_ReturnsEmptyEntered()
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("tt"), Keys.Enter]);
+
+        var line = InputReader.ReadLine(terminal, false, null, Tip);
+
+        AssertEntered("", line);
+    }
+
+    [Fact]
+    public void ReadLine_TtThenWord_ReturnsWordOnly()
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("ttune fenêtre"), Keys.Enter]);
+
+        var line = InputReader.ReadLine(terminal, false, null, Tip);
+
+        AssertEntered("une fenêtre", line);
+    }
+
+    [Fact]
+    public void ReadLine_TtThenWord_EchoesEraseTipThenWord()
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("ttune fenêtre"), Keys.Enter]);
+
+        InputReader.ReadLine(terminal, false, null, WritingTip(terminal));
+
+        Assert.Equal("t\b \b<tip>une fenêtre\n", terminal.Output);
+    }
+
+    [Fact]
+    public void ReadLine_TtTwice_ShowsTipOnce()
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("tttt"), Keys.Enter]);
+
+        InputReader.ReadLine(terminal, false, null, Tip);
+
+        Assert.Equal(1, _tips);
+    }
+
+    [Fact]
+    public void ReadLine_TtTwice_ReturnsSecondTtAsText()
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("tttt"), Keys.Enter]);
+
+        var line = InputReader.ReadLine(terminal, false, null, Tip);
+
+        AssertEntered("tt", line);
+    }
+
+    [Fact]
+    public void ReadLine_TtTwice_EchoesSecondTt()
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("tttt"), Keys.Enter]);
+
+        InputReader.ReadLine(terminal, false, null, WritingTip(terminal));
+
+        Assert.Equal("t\b \b<tip>tt\n", terminal.Output);
+    }
+
+    [Fact]
+    public void ReadLine_TtThenSingleT_ReturnsT()
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("ttt"), Keys.Enter]);
+
+        var line = InputReader.ReadLine(terminal, false, null, Tip);
+
+        AssertEntered("t", line);
+    }
+
+    [Fact]
+    public void ReadLine_TtAfterInputErased_ShowsTip()
+    {
+        var terminal = new ScriptedTerminal([Keys.Char('a'), Keys.Backspace, .. Keys.Text("tt"), Keys.Enter]);
+
+        InputReader.ReadLine(terminal, false, null, Tip);
+
+        Assert.Equal(1, _tips);
+    }
+
+    [Fact]
+    public void ReadLine_BackspaceAfterTt_EchoesNothing()
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("tt"), Keys.Backspace, Keys.Enter]);
+
+        InputReader.ReadLine(terminal, false, null, WritingTip(terminal));
+
+        Assert.Equal("t\b \b<tip>\n", terminal.Output);
+    }
+
+    [Theory]
+    [InlineData("ta")]
+    [InlineData("att")]
+    [InlineData("TT")]
+    [InlineData("tT")]
+    [InlineData("Tt")]
+    [InlineData("t")]
+    public void ReadLine_NotTtOnEmptyInput_ReturnsTextAsTyped(string text)
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text(text), Keys.Enter]);
+
+        var line = InputReader.ReadLine(terminal, false, null, Tip);
+
+        AssertEntered(text, line);
+    }
+
+    [Theory]
+    [InlineData("ta")]
+    [InlineData("att")]
+    [InlineData("TT")]
+    [InlineData("tT")]
+    [InlineData("Tt")]
+    [InlineData("t")]
+    public void ReadLine_NotTtOnEmptyInput_DoesNotShowTip(string text)
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text(text), Keys.Enter]);
+
+        InputReader.ReadLine(terminal, false, null, Tip);
+
+        Assert.Equal(0, _tips);
+    }
+
+    [Fact]
+    public void ReadLine_TtWithoutTip_ReturnsTt()
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("tt"), Keys.Enter]);
+
+        var line = InputReader.ReadLine(terminal, false, Play);
+
+        AssertEntered("tt", line);
+    }
+
+    [Fact]
+    public void ReadLine_TtWithoutTip_EchoesTt()
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("tt"), Keys.Enter]);
+
+        InputReader.ReadLine(terminal, false, Play);
+
+        Assert.Equal("tt\n", terminal.Output);
+    }
+
+    [Fact]
+    public void ReadLine_TBackspaceT_DoesNotShowTip()
+    {
+        var terminal = new ScriptedTerminal(Keys.Char('t'), Keys.Backspace, Keys.Char('t'), Keys.Enter);
+
+        InputReader.ReadLine(terminal, false, null, Tip);
+
+        Assert.Equal(0, _tips);
+    }
+
+    [Fact]
+    public void ReadLine_TBackspaceT_ReturnsT()
+    {
+        var terminal = new ScriptedTerminal(Keys.Char('t'), Keys.Backspace, Keys.Char('t'), Keys.Enter);
+
+        var line = InputReader.ReadLine(terminal, false, null, Tip);
+
+        AssertEntered("t", line);
+    }
+
+    [Theory]
+    [InlineData('\t', ConsoleKey.Tab)]
+    [InlineData('\0', ConsoleKey.UpArrow)]
+    public void ReadLine_IgnoredKeyBetweenTs_ReturnsTt(char keyChar, ConsoleKey key)
+    {
+        var terminal = new ScriptedTerminal(Keys.Char('t'), Keys.Special(keyChar, key), Keys.Char('t'), Keys.Enter);
+
+        var line = InputReader.ReadLine(terminal, false, null, Tip);
+
+        AssertEntered("tt", line);
+    }
+
+    [Theory]
+    [InlineData('\t', ConsoleKey.Tab)]
+    [InlineData('\0', ConsoleKey.UpArrow)]
+    public void ReadLine_IgnoredKeyBetweenTs_DoesNotShowTip(char keyChar, ConsoleKey key)
+    {
+        var terminal = new ScriptedTerminal(Keys.Char('t'), Keys.Special(keyChar, key), Keys.Char('t'), Keys.Enter);
+
+        InputReader.ReadLine(terminal, false, null, Tip);
+
+        Assert.Equal(0, _tips);
+    }
+
+    [Theory]
+    [InlineData("pt")]
+    [InlineData("tp")]
+    public void ReadLine_MixedPairOnEmptyInput_ReturnsTextAsTyped(string text)
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text(text), Keys.Enter]);
+
+        var line = InputReader.ReadLine(terminal, false, Play, Tip);
+
+        AssertEntered(text, line);
+    }
+
+    [Theory]
+    [InlineData("pt")]
+    [InlineData("tp")]
+    public void ReadLine_MixedPairOnEmptyInput_DoesNotPlay(string text)
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text(text), Keys.Enter]);
+
+        InputReader.ReadLine(terminal, false, Play, Tip);
+
+        Assert.Equal(0, _plays);
+    }
+
+    [Theory]
+    [InlineData("pt")]
+    [InlineData("tp")]
+    public void ReadLine_MixedPairOnEmptyInput_DoesNotShowTip(string text)
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text(text), Keys.Enter]);
+
+        InputReader.ReadLine(terminal, false, Play, Tip);
+
+        Assert.Equal(0, _tips);
+    }
+
+    [Fact]
+    public void ReadLine_TtWithPlayAndTip_ShowsTipWithoutPlaying()
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("tt"), Keys.Enter]);
+
+        InputReader.ReadLine(terminal, false, Play, Tip);
+
+        Assert.Equal((0, 1), (_plays, _tips));
+    }
+
+    [Fact]
+    public void ReadLine_PpWithPlayAndTip_PlaysWithoutShowingTip()
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("pp"), Keys.Enter]);
+
+        InputReader.ReadLine(terminal, false, Play, Tip);
+
+        Assert.Equal((1, 0), (_plays, _tips));
+    }
+
+    [Fact]
+    public void ReadLine_PpThenTt_PlaysAndShowsTip()
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("pptt"), Keys.Enter]);
+
+        InputReader.ReadLine(terminal, false, Play, Tip);
+
+        Assert.Equal((1, 1), (_plays, _tips));
+    }
+
+    [Fact]
+    public void ReadLine_TtThenPp_ShowsTipAndPlays()
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("ttpp"), Keys.Enter]);
+
+        InputReader.ReadLine(terminal, false, Play, Tip);
+
+        Assert.Equal((1, 1), (_plays, _tips));
+    }
+
+    [Fact]
+    public void ReadLine_TtThenPp_ReturnsEmptyEntered()
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("ttpp"), Keys.Enter]);
+
+        var line = InputReader.ReadLine(terminal, false, Play, Tip);
+
+        AssertEntered("", line);
+    }
+
+    [Fact]
+    public void ReadLine_PpWithTipOnly_ReturnsPp()
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("pp"), Keys.Enter]);
+
+        var line = InputReader.ReadLine(terminal, false, null, Tip);
+
+        AssertEntered("pp", line);
+    }
+
+    [Fact]
+    public void ReadLine_TThenEscape_DoesNotShowTip()
+    {
+        var terminal = new ScriptedTerminal(Keys.Char('t'), Keys.Escape);
+
+        InputReader.ReadLine(terminal, false, null, Tip);
+
+        Assert.Equal(0, _tips);
+    }
+
     [Theory]
     [InlineData('y')]
     [InlineData('Y')]
@@ -759,6 +1072,13 @@ public sealed class InputReaderTests
     {
         _plays++;
     }
+
+    private void Tip()
+    {
+        _tips++;
+    }
+
+    private static Action WritingTip(ScriptedTerminal terminal) => () => terminal.Write("<tip>");
 
     private static void AssertEntered(string expected, InputLine line)
     {

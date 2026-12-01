@@ -778,6 +778,30 @@ public sealed class AppMenuTests : IDisposable
     }
 
     [Fact]
+    public void RunMenu_NotesOnScreenExampleAutoTipsFalseWithTt_PrintsTipInMutedItalicInPlaceOfPrompt()
+    {
+        WriteConfig(displayVocabularyOnStart: "true", autoTips: "false");
+        AddRawFile(
+            "house.txt",
+            "# vocabdrill-id: 7f3a9c2e\n----\nSome theory about the practice\n----\na cat\tun chat\na window\tune fenêtre\n----\nWindow in a house\n----\n");
+        _random.WithPicks(0, 0, 0);
+        var app = StartApp();
+        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .Type("un chat").Press(Keys.Enter)
+            .Type("tt").Type("une fenetre").Press(Keys.Enter, Keys.Escape, Keys.Char('y')).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Contains(
+            "a cat\n" + TranslationPrompt + "un chat\n" + SuccessColor + "Great!" + TextColor + "\n\n"
+            + "a window\n" + TranslationPrompt + "t\b \b\r\u001b[2K"
+            + MutedColor + "\u001b[3m  Window in a house\u001b[23m" + TextColor + "\n" + TranslationPrompt + "une fenetre\n"
+            + ErrorColor + "Wrong." + TextColor + " The correct answer is: une fenêtre\n\n",
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void RunMenu_DisplayVocabularyOnStartFalse_PrintsFirstExerciseRightAfterClear()
     {
         WriteConfig(displayVocabularyOnStart: "false");

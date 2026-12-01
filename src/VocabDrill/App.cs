@@ -212,6 +212,7 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
     {
         ReadResult.Empty => Messages.FileEmpty,
         ReadResult.InvalidStructure invalid => Messages.FileInvalidStructure(invalid.Line),
+        ReadResult.NotesNotClosed notClosed => Messages.NotesNotClosed(notClosed.Line),
         ReadResult.InvalidEncoding => Messages.FileInvalidEncoding,
         ReadResult.NotFound => Messages.FileNotFound,
         ReadResult.AccessDenied => Messages.FileAccessDenied,

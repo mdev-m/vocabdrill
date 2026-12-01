@@ -12,7 +12,7 @@ internal static class InputReader
     internal static InputLine ReadLine(ITerminal terminal, bool pagesEnabled, Action? play, Action? tip = null)
     {
         var text = new StringBuilder();
-        KeyPair[] pairs = [new(PlayKey, play, false), new(TipKey, tip, true)];
+        KeyPair[] pairs = [new(PlayKey, play, once: false), new(TipKey, tip, once: true)];
         KeyPair? pending = null;
         while (true)
         {

@@ -133,7 +133,8 @@ internal static partial class ConfigurationModule
             targetLanguage,
             voice,
             AutoPlay: autoPlay,
-            DisplayVocabularyOnStart: displayVocabularyOnStart);
+            DisplayVocabularyOnStart: displayVocabularyOnStart,
+            AutoTips: false);
     }
 
     private static bool IsKnownTheme(string theme, string themesFolder)

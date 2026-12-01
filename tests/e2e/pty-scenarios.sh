@@ -129,7 +129,7 @@ scenario_success() {
   perl -0777 -ne 'exit(/Enter a file name or number: \r?\nQuit vocabdrill\? \(y\/n\) y\r?\n\e\[0m\e\[2J\e\[H/ ? 0 : 1)' "$folder/output.raw" \
     || fail "exit sequence after Esc and y at the menu"
 
-  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "en_US",\n  "Voice": "",\n  "AutoPlay": false,\n  "DisplayVocabularyOnStart": true\n}\n' > "$work/expected-config.json"
+  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "en_US",\n  "Voice": "",\n  "AutoPlay": false,\n  "DisplayVocabularyOnStart": true,\n  "AutoTips": false\n}\n' > "$work/expected-config.json"
   cmp -s "$work/expected-config.json" "$folder/configuration/config.json" || fail "restored config.json"
   [[ -f "$folder/configuration/themes/Dark.json" ]] || fail "Dark.json recreated"
 
@@ -228,7 +228,7 @@ scenario_config_upgrade() {
     'Quit vocabdrill\? \(y/n\) y'
   grep -q 'The config file is invalid' "$folder/output.txt" && fail "1.0.0 config treated as invalid"
 
-  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "fr_FR",\n  "Voice": "",\n  "AutoPlay": false,\n  "DisplayVocabularyOnStart": true\n}\n' > "$work/expected-upgraded-config.json"
+  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "fr_FR",\n  "Voice": "",\n  "AutoPlay": false,\n  "DisplayVocabularyOnStart": true,\n  "AutoTips": false\n}\n' > "$work/expected-upgraded-config.json"
   cmp -s "$work/expected-upgraded-config.json" "$folder/configuration/config.json" || fail "1.0.0 config.json completed with optional fields"
   echo "PASS: 1.0.0 config completed at startup"
 }

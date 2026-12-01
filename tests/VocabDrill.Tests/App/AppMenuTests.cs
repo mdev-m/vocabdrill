@@ -576,6 +576,40 @@ public sealed class AppMenuTests : IDisposable
     }
 
     [Fact]
+    public void RunMenu_IdTextInsideNotes_WritesNewIdOnFirstLineAndKeepsNote()
+    {
+        WriteConfig();
+        AddRawFile("animals.txt", "cat\tchat\n----\n# vocabdrill-id: 7f3a9c2e\n----\n");
+        _random.WithId("a1b2c3d4");
+        var app = StartApp();
+        _terminal.QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Equal(
+            "# vocabdrill-id: a1b2c3d4\ncat\tchat\n----\n# vocabdrill-id: 7f3a9c2e\n----\n",
+            File.ReadAllText(ContentPath("animals.txt")));
+    }
+
+    [Fact]
+    public void RunMenu_IdTextInsideNotesAndPracticeFinished_RecordsPracticeUnderNewFirstLineId()
+    {
+        WriteConfig();
+        AddRawFile("animals.txt", "cat\tchat\n----\n# vocabdrill-id: 7f3a9c2e\n----\n");
+        _random.WithId("a1b2c3d4").WithPicks(0);
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(7)))
+            .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+
+        app.RunMenu();
+
+        var record = Assert.Single(StoredStatistics());
+        Assert.Equal("a1b2c3d4", record.FileId);
+    }
+
+    [Fact]
     public void RunMenu_EscYesBeforeAllExercisesShown_RecordsPracticeSecondsWithoutCompletion()
     {
         WriteConfig();

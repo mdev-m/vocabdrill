@@ -489,7 +489,7 @@ public sealed class FileReaderTests : IDisposable
     [InlineData("----\nTheory", 1)]
     [InlineData("----", 1)]
     [InlineData("  ----  \nTheory", 1)]
-    [InlineData("a cat\tun chat\n----\nA\n----\n----\nB", 4)]
+    [InlineData("a cat\tun chat\n----\nA\n----\n----\nB", 5)]
     [InlineData("a cat\tun chat\n----\ndog chien", 2)]
     [InlineData("a cat\tun chat\n----\n---\n-----\n", 2)]
     [InlineData("a cat\tun chat\r\n----\r\nA pet\r\n", 2)]

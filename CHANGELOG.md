@@ -14,6 +14,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Optional `Notes` color in themes; each built-in theme has its own. Existing theme files stay valid.
 - Message `Notes are not closed: "----" on line N has no closing "----".` for a notes block without its closing line.
 
+### Changed
+
+- The file ID (`# vocabdrill-id: …`) is read only from the first line of a word list. The same text on another line, for example inside notes, is ordinary text and is never changed.
+
 ## [1.2.0] - 2026-11-30
 
 ### Added

@@ -30,24 +30,54 @@ internal static class FileReader
         _ => new ReadResult.ReadFailed(),
     };
 
+    private const string NotesDelimiter = "----";
+
+    private enum LineKind
+    {
+        Ignored,
+        Exercise,
+        NotesOpening,
+        NotesText,
+        NotesClosing,
+    }
+
     private static ReadResult Parse(string text)
     {
-        var exercises = new List<Exercise>();
+        var exercises = new List<(string Original, string Translation)>();
+        List<List<string>> notes = [[]];
+        var block = new List<string>();
+        int? openingLine = null;
         var lines = text.Split('\n');
-        for (var index = 0; index < lines.Length; index++)
+        foreach (var (index, kind) in Classify(lines).Index())
         {
-            var line = lines[index];
-            if (IsIgnored(line))
+            switch (kind)
             {
-                continue;
-            }
+                case LineKind.Exercise:
+                    if (!TryParseExercise(lines[index], out var exercise))
+                    {
+                        return new ReadResult.InvalidStructure(index + 1);
+                    }
 
-            if (!TryParseExercise(line, out var exercise))
-            {
-                return new ReadResult.InvalidStructure(index + 1);
+                    exercises.Add(exercise.Value);
+                    notes.Add([]);
+                    break;
+                case LineKind.NotesOpening:
+                    openingLine = index + 1;
+                    block.Clear();
+                    break;
+                case LineKind.NotesText:
+                    block.Add(lines[index].TrimEnd());
+                    break;
+                case LineKind.NotesClosing:
+                    openingLine = null;
+                    AddBlock(notes[^1], block);
+                    break;
             }
+        }
 
-            exercises.Add(exercise);
+        if (openingLine is not null)
+        {
+            return new ReadResult.NotesNotClosed(openingLine.Value);
         }
 
         if (exercises.Count == 0)
@@ -55,10 +85,45 @@ internal static class FileReader
             return new ReadResult.Empty();
         }
 
-        return new ReadResult.Exercises(exercises, string.Empty);
+        var items = exercises
+            .Select((exercise, index) => new Exercise(exercise.Original, exercise.Translation, JoinBlocks(notes[index + 1])))
+            .ToList();
+        return new ReadResult.Exercises(items, JoinBlocks(notes[0]));
     }
 
-    private static bool TryParseExercise(string line, [NotNullWhen(true)] out Exercise? exercise)
+    private static IEnumerable<LineKind> Classify(IEnumerable<string> lines)
+    {
+        var insideNotes = false;
+        foreach (var line in lines)
+        {
+            if (line.Trim() == NotesDelimiter)
+            {
+                yield return insideNotes ? LineKind.NotesClosing : LineKind.NotesOpening;
+                insideNotes = !insideNotes;
+            }
+            else if (insideNotes)
+            {
+                yield return LineKind.NotesText;
+            }
+            else
+            {
+                yield return IsIgnored(line) ? LineKind.Ignored : LineKind.Exercise;
+            }
+        }
+    }
+
+    private static void AddBlock(List<string> target, List<string> block)
+    {
+        var text = string.Join('\n', block).Trim('\n');
+        if (text.Length > 0)
+        {
+            target.Add(text);
+        }
+    }
+
+    private static string JoinBlocks(List<string> blocks) => string.Join("\n\n", blocks);
+
+    private static bool TryParseExercise(string line, [NotNullWhen(true)] out (string Original, string Translation)? exercise)
     {
         var parts = line.Split('\t')
             .Select(part => part.Trim())
@@ -70,11 +135,12 @@ internal static class FileReader
             return false;
         }
 
-        exercise = new Exercise(CollapseWhitespace(parts[0]), CollapseWhitespace(parts[1]));
+        exercise = (CollapseWhitespace(parts[0]), CollapseWhitespace(parts[1]));
         return true;
     }
 
-    internal static int CountExerciseLines(string text) => text.Split('\n').Count(line => !IsIgnored(line));
+    internal static int CountExerciseLines(string text) =>
+        Classify(text.Split('\n')).Count(kind => kind == LineKind.Exercise);
 
     private static bool IsIgnored(string line)
     {

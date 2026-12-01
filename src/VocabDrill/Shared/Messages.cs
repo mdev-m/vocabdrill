@@ -30,7 +30,8 @@ internal static class Messages
     internal static string FileInvalidStructure(int line) =>
         Format("Invalid file structure on line {0}. Each line must be: original<Tab>translation.", line);
 
-    internal static string NotesNotClosed(int line) => throw new NotImplementedException();
+    internal static string NotesNotClosed(int line) =>
+        Format("Notes are not closed: \"----\" on line {0} has no closing \"----\".", line);
 
     internal static string PageFirst(int from, int to, int total) =>
         Format("{0}–{1} of {2}. Press → for the next page.", from, to, total);

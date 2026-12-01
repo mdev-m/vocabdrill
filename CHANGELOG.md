@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-01
+
 ### Added
 
 - Notes in word lists: text between two `----` lines is shown during a practice in a contrasting color, wrapped at 80 columns. Notes above the first word are shown once at the start, before the vocabulary; notes below a word are shown under it each time it appears. Notes are not spoken, checked, or counted as words.
@@ -47,7 +49,8 @@ First release.
 - Confirmation questions before ending a practice (`End this session? (y/n)`) and before quitting from the menu (`Quit vocabdrill? (y/n)`).
 - Install script for macOS on Apple silicon, with 15 English–French demo word lists.
 
-[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/mdev-m/vocabdrill/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/mdev-m/vocabdrill/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/mdev-m/vocabdrill/compare/v1.0.0...v1.1.0
 [1.0.0]: https://github.com/mdev-m/vocabdrill/releases/tag/v1.0.0

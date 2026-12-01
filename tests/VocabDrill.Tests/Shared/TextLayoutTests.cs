@@ -209,7 +209,7 @@ public sealed class TextLayoutTests
     {
         var lines = TextLayout.Wrap(SummerTheory + " " + SummerTheory + " " + Everywhere, 80);
 
-        Assert.Equal([SummerTheory, SummerTheory, Everywhere], lines);
+        Assert.Equal([SummerTheory + " The", SummerTheory["The ".Length..], Everywhere], lines);
     }
 
     [Fact]

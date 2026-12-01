@@ -103,7 +103,7 @@ Exercise
 
 ### 5.5 File ID
 
-- Format: a comment line `# vocabdrill-id: <id>`, where `<id>` is 8 lowercase hex characters. The line may appear anywhere in the file. When a file contains several ID lines, the first one is used.
+- Format: a comment line `# vocabdrill-id: <id>`, where `<id>` is 8 lowercase hex characters. The line may appear anywhere in the file, also inside a notes block (§5.7). When a file contains several ID lines, the first one is used.
 - Every menu scan (§9.1) ensures each listed file has a unique ID:
   - A file without an ID gets a new ID line inserted as its first line, after the BOM if present.
   - When several files share an ID, the file with the earliest creation time keeps it; on equal times, the first in menu order keeps it. Each other file gets its ID line replaced with a new ID.

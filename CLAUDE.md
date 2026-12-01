@@ -76,6 +76,6 @@ Per cycle: `test-writer` (red) → verify red → commit → `implementer` (gree
 - Branches: `feature/<name>` from `main`, for every kind of change.
 - Conventional Commits; one commit per TDD step.
 - `main` is protected: PRs only, required checks, rebase merge only (no squash). Branches are deleted after merge.
-- One PR ≈ one module; large modules (MenuBuilder, InputReader, PracticeModule) are split so each PR reviews in 15–20 minutes.
+- One PR = one whole feature, split into commits (one per TDD step, several cycles on one branch). The release PR stays separate.
 - Releases follow Semantic Versioning, as tags `vX.Y.Z` on `main`. Tagging needs the user's explicit approval; it is not part of autonomous mode.
 - Release steps: in a PR, set `<Version>` in `src/VocabDrill/VocabDrill.csproj` and move `CHANGELOG.md` `[Unreleased]` into a dated `## [X.Y.Z] - YYYY-MM-DD` section; after the merge, run the `Release` workflow manually as a dry run on `main`; then push the tag `vX.Y.Z`. The workflow checks the version, tests, packages, attests, and publishes the GitHub release with notes from `CHANGELOG.md`.

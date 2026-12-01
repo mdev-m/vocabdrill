@@ -41,36 +41,38 @@ internal static class FileReader
         NotesClosing,
     }
 
+    private sealed record ClassifiedLine(string Text, int Number, LineKind Kind);
+
+    private sealed record Entry(string Original, string Translation, List<string> Blocks);
+
     private static ReadResult Parse(string text)
     {
-        var exercises = new List<(string Original, string Translation)>();
-        List<List<string>> notes = [[]];
+        var fileNotes = new List<string>();
+        var entries = new List<Entry>();
         var block = new List<string>();
         int? openingLine = null;
-        var lines = text.Split('\n');
-        foreach (var (index, kind) in Classify(lines).Index())
+        foreach (var line in Classify(text.Split('\n')))
         {
-            switch (kind)
+            switch (line.Kind)
             {
                 case LineKind.Exercise:
-                    if (!TryParseExercise(lines[index], out var exercise))
+                    if (!TryParseExercise(line.Text, out var exercise))
                     {
-                        return new ReadResult.InvalidStructure(index + 1);
+                        return new ReadResult.InvalidStructure(line.Number);
                     }
 
-                    exercises.Add(exercise.Value);
-                    notes.Add([]);
+                    entries.Add(new Entry(exercise.Value.Original, exercise.Value.Translation, []));
                     break;
                 case LineKind.NotesOpening:
-                    openingLine = index + 1;
+                    openingLine = line.Number;
                     block.Clear();
                     break;
                 case LineKind.NotesText:
-                    block.Add(lines[index].TrimEnd());
+                    block.Add(line.Text.TrimEnd());
                     break;
                 case LineKind.NotesClosing:
                     openingLine = null;
-                    AddBlock(notes[^1], block);
+                    AddBlock(entries.Count == 0 ? fileNotes : entries[^1].Blocks, block);
                     break;
             }
         }
@@ -80,35 +82,38 @@ internal static class FileReader
             return new ReadResult.NotesNotClosed(openingLine.Value);
         }
 
-        if (exercises.Count == 0)
+        if (entries.Count == 0)
         {
             return new ReadResult.Empty();
         }
 
-        var items = exercises
-            .Select((exercise, index) => new Exercise(exercise.Original, exercise.Translation, JoinBlocks(notes[index + 1])))
+        var items = entries
+            .Select(entry => new Exercise(entry.Original, entry.Translation, JoinBlocks(entry.Blocks)))
             .ToList();
-        return new ReadResult.Exercises(items, JoinBlocks(notes[0]));
+        return new ReadResult.Exercises(items, JoinBlocks(fileNotes));
     }
 
-    private static IEnumerable<LineKind> Classify(IEnumerable<string> lines)
+    private static IEnumerable<ClassifiedLine> Classify(IEnumerable<string> lines)
     {
         var insideNotes = false;
-        foreach (var line in lines)
+        foreach (var (index, line) in lines.Index())
         {
+            LineKind kind;
             if (line.Trim() == NotesDelimiter)
             {
-                yield return insideNotes ? LineKind.NotesClosing : LineKind.NotesOpening;
+                kind = insideNotes ? LineKind.NotesClosing : LineKind.NotesOpening;
                 insideNotes = !insideNotes;
             }
             else if (insideNotes)
             {
-                yield return LineKind.NotesText;
+                kind = LineKind.NotesText;
             }
             else
             {
-                yield return IsIgnored(line) ? LineKind.Ignored : LineKind.Exercise;
+                kind = IsIgnored(line) ? LineKind.Ignored : LineKind.Exercise;
             }
+
+            yield return new ClassifiedLine(line, index + 1, kind);
         }
     }
 
@@ -140,7 +145,7 @@ internal static class FileReader
     }
 
     internal static int CountExerciseLines(string text) =>
-        Classify(text.Split('\n')).Count(kind => kind == LineKind.Exercise);
+        Classify(text.Split('\n')).Count(line => line.Kind == LineKind.Exercise);
 
     private static bool IsIgnored(string line)
     {

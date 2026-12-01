@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-01
+
 ### Changed
 
 - The file ID (`# vocabdrill-id: …`) is read only from the first line of a word list. The same text on another line, for example inside notes, is ordinary text and is never changed.
@@ -53,7 +55,8 @@ First release.
 - Confirmation questions before ending a practice (`End this session? (y/n)`) and before quitting from the menu (`Quit vocabdrill? (y/n)`).
 - Install script for macOS on Apple silicon, with 15 English–French demo word lists.
 
-[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/mdev-m/vocabdrill/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/mdev-m/vocabdrill/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/mdev-m/vocabdrill/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/mdev-m/vocabdrill/compare/v1.0.0...v1.1.0

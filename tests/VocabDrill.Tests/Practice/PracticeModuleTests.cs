@@ -12,9 +12,17 @@ public sealed class PracticeModuleTests
         + "a chair  une chaise\n"
         + "\n";
 
+    private const string FileNotes = "Some theory about the practice";
+
+    private const string WindowNote = "Window in a house";
+
+    private const string SummerTheory = "The French word for summer is été and it is a masculine noun: un été chaud";
+
+    private const string Everywhere = "everywhere in the country";
+
     private const string DogWrongAnswer = "Dog\nEnter the translation: shien\n<E>Wrong. The correct answer is: chien<T>\n\n";
 
-    private static readonly PracticeColors Colors = new("<T>", "<S>", "<E>");
+    private static readonly PracticeColors Colors = new("<T>", "<S>", "<E>", "<N>");
 
     private readonly ManualTimeProvider _clock = new();
     private readonly List<(long Seconds, bool Completed)> _records = [];
@@ -960,6 +968,191 @@ public sealed class PracticeModuleTests
         Assert.Equal([(5L, true)], _records);
     }
 
+    [Fact]
+    public void Run_NotesOnScreenExample_PrintsFileNotesVocabularyAndExerciseNote()
+    {
+        var terminal = new ScriptedTerminal().Type("un chat").Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [ACat(), AWindow()], 2, new ScriptedRandom(2, 0, 1), displayVocabularyOnStart: true, notes: FileNotes);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear
+            + "<N>Some theory about the practice<T>\n"
+            + "\n"
+            + "================================== VOCABULARY ==================================\n"
+            + "a cat     un chat\n"
+            + "a window  une fenêtre\n"
+            + "\n"
+            + "a cat\nEnter the translation: un chat\n<S>Great!<T>\n\n"
+            + "a window\n<N>Window in a house<T>\nEnter the translation: ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_FileNotesWithoutVocabulary_PrintsNotesAndEmptyLineBeforeFirstExercise()
+    {
+        var terminal = new ScriptedTerminal();
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 0), notes: FileNotes);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + "<N>Some theory about the practice<T>\n\nCat\nEnter the translation: ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_FileNotesEscThenNo_DoesNotPrintFileNotesAgain()
+    {
+        var terminal = new ScriptedTerminal().Type("ch").Press(Keys.Escape, Keys.Char('n'));
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 0), notes: FileNotes);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + "<N>Some theory about the practice<T>\n\n"
+            + "Cat\nEnter the translation: ch\nEnd this session? (y/n) n\n"
+            + "Cat\nEnter the translation: ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_MultiLineFileNotesWithLongLine_WrapsEachLineAtEightyColumns()
+    {
+        var terminal = new ScriptedTerminal();
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 0), notes: "Summer words\n" + SummerTheory + " " + Everywhere);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + "<N>Summer words\n" + SummerTheory + "\n" + Everywhere + "<T>\n\nCat\nEnter the translation: ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_ExerciseNote_PrintsNoteBetweenOriginalAndPrompt()
+    {
+        var terminal = new ScriptedTerminal();
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [AWindow(), ACat()], 2, new ScriptedRandom(2, 0));
+
+        module.Run();
+
+        Assert.Equal(Clear + "a window\n<N>Window in a house<T>\nEnter the translation: ", screen());
+    }
+
+    [Fact]
+    public void Run_ExerciseWithNoteShownAgain_PrintsNoteEachTime()
+    {
+        var terminal = new ScriptedTerminal().Type("une fenêtre").Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [AWindow()], 2, new ScriptedRandom(1, 0, 0));
+
+        module.Run();
+
+        Assert.Equal(
+            Clear
+            + "a window\n<N>Window in a house<T>\nEnter the translation: une fenêtre\n<S>Great!<T>\n\n"
+            + "a window\n<N>Window in a house<T>\nEnter the translation: ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_ExerciseNoteEscThenNo_PrintsExerciseAgainWithNote()
+    {
+        var terminal = new ScriptedTerminal().Type("une fen").Press(Keys.Escape, Keys.Char('n'));
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [AWindow(), ACat()], 2, new ScriptedRandom(2, 0));
+
+        module.Run();
+
+        Assert.Equal(
+            Clear
+            + "a window\n<N>Window in a house<T>\nEnter the translation: une fen\nEnd this session? (y/n) n\n"
+            + "a window\n<N>Window in a house<T>\nEnter the translation: ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_MultiLineExerciseNoteWithEmptyLine_PrintsLinesAsOneNotesBlock()
+    {
+        var terminal = new ScriptedTerminal();
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [AWindow("Window in a house\n\nPlural: des fenêtres"), ACat()], 2, new ScriptedRandom(2, 0));
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + "a window\n<N>Window in a house\n\nPlural: des fenêtres<T>\nEnter the translation: ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_LongExerciseNoteInWideWindow_WrapsAtEightyColumns()
+    {
+        var terminal = new ScriptedTerminal { Width = 120 };
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [AWindow(SummerTheory + " " + Everywhere), ACat()], 2, new ScriptedRandom(2, 0));
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + "a window\n<N>" + SummerTheory + "\n" + Everywhere + "<T>\nEnter the translation: ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_ExerciseNotesWithVocabulary_VocabularyListsOnlyOriginalsAndTranslations()
+    {
+        var terminal = new ScriptedTerminal();
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [ACat("Cat in a house"), AWindow()], 2, new ScriptedRandom(2, 1), displayVocabularyOnStart: true);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear
+            + "================================== VOCABULARY ==================================\n"
+            + "a cat     un chat\n"
+            + "a window  une fenêtre\n"
+            + "\n"
+            + "a window\n<N>Window in a house<T>\nEnter the translation: ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_AutoPlayExerciseWithNote_SpeaksOnlyTranslationAfterNoteAndPrompt()
+    {
+        var terminal = new ScriptedTerminal().Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [AWindow(), ACat()], 2, new ScriptedRandom(2, 0), SpeakAndCapture(terminal), autoPlay: true, notes: FileNotes);
+
+        module.Run();
+
+        Assert.Equal(["une fenêtre"], _spoken);
+        Assert.Equal(
+            Clear + "<N>Some theory about the practice<T>\n\na window\n<N>Window in a house<T>\nEnter the translation: ",
+            Assert.Single(_outputsAtSpeak));
+    }
+
+    private static Exercise ACat(string note = "") => new("a cat", "un chat", note);
+
+    private static Exercise AWindow(string note = WindowNote) => new("a window", "une fenêtre", note);
+
     private static Exercise Sofa() => new("a sofa", "un canapé");
 
     private static Exercise Chair() => new("a chair", "une chaise");
@@ -995,11 +1188,13 @@ public sealed class PracticeModuleTests
         Random random,
         Action<string>? speak = null,
         bool autoPlay = false,
-        bool displayVocabularyOnStart = false)
+        bool displayVocabularyOnStart = false,
+        string notes = "")
     {
         return new PracticeModule(
             terminal,
             exercises,
+            notes,
             repetitions,
             random,
             _clock,

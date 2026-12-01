@@ -15,6 +15,8 @@ public sealed class AppMenuTests : IDisposable
 
     private const string ErrorColor = "\u001b[38;2;241;76;76m";
 
+    private const string NotesColor = "\u001b[38;2;255;215;0m";
+
     private const string LightTextColor = "\u001b[38;2;30;30;30m";
 
     private const string LightSuccessColor = "\u001b[38;2;16;124;16m";
@@ -682,6 +684,34 @@ public sealed class AppMenuTests : IDisposable
             + "a chair  une chaise\n"
             + "\n"
             + "a sofa\nEnter the translation: ",
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_NotesOnScreenExample_PrintsFileNotesAndExerciseNoteInNotesColor()
+    {
+        WriteConfig(displayVocabularyOnStart: "true");
+        AddRawFile(
+            "house.txt",
+            "# vocabdrill-id: 7f3a9c2e\n----\nSome theory about the practice\n----\na cat\tun chat\na window\tune fenêtre\n----\nWindow in a house\n----\n");
+        _random.WithPicks(0, 0);
+        var app = StartApp();
+        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .Type("un chat").Press(Keys.Enter, Keys.Escape, Keys.Char('y')).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Contains(
+            "Enter repetitions per word (5): 1\n" + ClearScreen
+            + NotesColor + "Some theory about the practice" + TextColor + "\n"
+            + "\n"
+            + "================================== VOCABULARY ==================================\n"
+            + "a cat     un chat\n"
+            + "a window  une fenêtre\n"
+            + "\n"
+            + "a cat\nEnter the translation: un chat\n" + SuccessColor + "Great!" + TextColor + "\n\n"
+            + "a window\n" + NotesColor + "Window in a house" + TextColor + "\nEnter the translation: ",
             MenuOutput,
             StringComparison.Ordinal);
     }

@@ -4,6 +4,10 @@ namespace VocabDrill.Tests;
 
 public sealed class TextLayoutTests
 {
+    private const string SummerTheory = "The French word for summer is été and it is a masculine noun: un été chaud";
+
+    private const string Everywhere = "everywhere in the country";
+
     [Theory]
     [InlineData("French", "==================================== FRENCH ====================================")]
     [InlineData("Verbs 1", "=================================== VERBS 1 ====================================")]
@@ -122,5 +126,135 @@ public sealed class TextLayoutTests
         var padded = TextLayout.PadRight("cafe\u0301", 7);
 
         Assert.Equal("cafe\u0301   ", padded, StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public void Wrap_NotesLineExampleOfHundredCharacters_BreaksAtSpaceInColumnSeventyFive()
+    {
+        var lines = TextLayout.Wrap(SummerTheory + " " + Everywhere, 80);
+
+        Assert.Equal([SummerTheory, Everywhere], lines);
+    }
+
+    [Fact]
+    public void Wrap_NotesLineExampleOfHundredCharacters_ReturnsLinesOfSeventyFourAndTwentyFive()
+    {
+        var lines = TextLayout.Wrap(SummerTheory + " " + Everywhere, 80);
+
+        Assert.Equal([74, 25], lines.Select(TextLayout.Length));
+    }
+
+    [Theory]
+    [InlineData("Window in a house")]
+    [InlineData("The French word for summer is été and it is a masculine noun: un été chaud today")]
+    public void Wrap_LineOfEightyCharactersOrFewer_ReturnsLineUnchanged(string line)
+    {
+        var lines = TextLayout.Wrap(line, 80);
+
+        Assert.Equal([line], lines);
+    }
+
+    [Fact]
+    public void Wrap_LineOfEightyOneCharactersWithSpaceInColumnEighty_BreaksAtThatSpace()
+    {
+        var first = new string('é', 79);
+
+        var lines = TextLayout.Wrap(first + " " + "a", 80);
+
+        Assert.Equal([first, "a"], lines);
+    }
+
+    [Fact]
+    public void Wrap_EmptyLine_ReturnsOneEmptyLine()
+    {
+        var lines = TextLayout.Wrap(string.Empty, 80);
+
+        Assert.Equal([string.Empty], lines);
+    }
+
+    [Fact]
+    public void Wrap_LineWithLeadingSpaces_KeepsLeadingSpaces()
+    {
+        var lines = TextLayout.Wrap("    Plural: des fenêtres", 80);
+
+        Assert.Equal(["    Plural: des fenêtres"], lines);
+    }
+
+    [Fact]
+    public void Wrap_LongLineWithLeadingSpaces_KeepsLeadingSpacesOnFirstLine()
+    {
+        var lines = TextLayout.Wrap("  " + SummerTheory + " " + Everywhere, 80);
+
+        Assert.Equal(["  " + SummerTheory, Everywhere], lines);
+    }
+
+    [Fact]
+    public void Wrap_WordLongerThanWidth_BreaksWordAtWidth()
+    {
+        var lines = TextLayout.Wrap(new string('é', 100), 80);
+
+        Assert.Equal([new string('é', 80), new string('é', 20)], lines);
+    }
+
+    [Fact]
+    public void Wrap_WordLongerThanTwiceTheWidth_BreaksWordAtEveryWidth()
+    {
+        var lines = TextLayout.Wrap(new string('é', 170), 80);
+
+        Assert.Equal([new string('é', 80), new string('é', 80), new string('é', 10)], lines);
+    }
+
+    [Fact]
+    public void Wrap_LineLongerThanTwiceTheWidth_WrapsEveryContinuation()
+    {
+        var lines = TextLayout.Wrap(SummerTheory + " " + SummerTheory + " " + Everywhere, 80);
+
+        Assert.Equal([SummerTheory, SummerTheory, Everywhere], lines);
+    }
+
+    [Fact]
+    public void Wrap_DoubleSpaceBeforeBreak_KeepsDoubleSpace()
+    {
+        var first = "Summer:  " + new string('é', 65);
+
+        var lines = TextLayout.Wrap(first + " " + Everywhere, 80);
+
+        Assert.Equal([first, Everywhere], lines);
+    }
+
+    [Fact]
+    public void Wrap_DecomposedLineOfEightyUserPerceivedCharacters_ReturnsLineUnchanged()
+    {
+        var line = string.Concat(Enumerable.Repeat("e\u0301", 80));
+
+        var lines = TextLayout.Wrap(line, 80);
+
+        Assert.Equal([line], lines);
+    }
+
+    [Fact]
+    public void Wrap_DecomposedWordOfEightyOneUserPerceivedCharacters_BreaksAfterEightyCharacters()
+    {
+        var lines = TextLayout.Wrap(string.Concat(Enumerable.Repeat("e\u0301", 81)), 80);
+
+        Assert.Equal([string.Concat(Enumerable.Repeat("e\u0301", 80)), "e\u0301"], lines);
+    }
+
+    [Fact]
+    public void Wrap_DecomposedAccentsBeforeBreak_CountsUserPerceivedCharacters()
+    {
+        var first = string.Concat(Enumerable.Repeat("e\u0301", 74));
+
+        var lines = TextLayout.Wrap(first + " " + Everywhere, 80);
+
+        Assert.Equal([first, Everywhere], lines);
+    }
+
+    [Fact]
+    public void Wrap_NarrowWidth_BreaksAfterLastSpaceThatFits()
+    {
+        var lines = TextLayout.Wrap("a cat and a dog", 7);
+
+        Assert.Equal(["a cat", "and a", "dog"], lines);
     }
 }

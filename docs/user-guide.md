@@ -54,7 +54,7 @@ Window in a house
 ----
 ```
 
-During the practice, when `a window` appears, type `tt` before answering: the tip `Window in a house` appears under the word, and you can answer. Notes appear in a contrasting color, tips in muted italics; neither is spoken or checked. If vocabdrill shows `Notes are not closed: "----" on line N has no closing "----".`, add the missing `----` below the notes that start on line `N`. See [Notes](reference.md#notes) for all rules.
+During the practice, when `a window` appears, type `tt` before answering: the tip `Window in a house` appears under the word, and you can answer. Notes appear in a contrasting color, tips in muted italics; neither is spoken or checked. If vocabdrill shows `Notes are not closed: "----" on line N has no closing "----".`, add the missing `----` below the notes that start on line `N`. See [Notes and tips](reference.md#notes-and-tips) for all rules.
 
 ## Show tips without asking
 

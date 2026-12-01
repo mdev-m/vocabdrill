@@ -9,6 +9,7 @@ vocabdrill is a single-user macOS console application for memorizing foreign wor
 | App folder | The folder that contains the `vocabdrill` executable. All paths are relative to it. |
 | Content file | A `.txt` file inside `content/` with exercises. |
 | Exercise | One line of a content file: an original and its translation. An original may be a word, a phrase, or a sentence. |
+| Notes | Text of a content file between two `----` lines (§5.7), shown during a practice but not drilled. |
 | Category | A first-level subfolder of `content/`. |
 | File ID | A unique identifier stored inside a content file. |
 | Practice | One session of drilling the exercises of one content file. |
@@ -61,6 +62,7 @@ The executable resolves every path from its own location. The executable require
   - **Blank line** — empty or whitespace only. Ignored.
   - **Comment** — first non-whitespace character is `#`. Ignored. A `#` in the middle of an exercise line is part of the text.
   - **Exercise** — `original<TAB>translation`.
+  - **Notes delimiter** — `----` after trimming. Lines between an opening and a closing delimiter are notes (§5.7), not blank lines, comments, or exercises.
 - There is no header line.
 
 ### 5.2 Exercise line parsing
@@ -76,15 +78,16 @@ The reader returns one of:
 
 | Result | Condition | Message |
 |---|---|---|
-| Exercises | At least one valid exercise, no invalid lines | — |
-| Empty | Zero exercises (empty file, or only blank and comment lines) | `The file is empty.` |
+| Exercises | At least one valid exercise, no invalid lines, every notes block closed. The result also holds the file notes (§5.7). | — |
+| Empty | Zero exercises (empty file, or only blank, comment, and notes lines) | `The file is empty.` |
 | Invalid structure | At least one invalid line. The first invalid line is reported. | `Invalid file structure on line {line}. Each line must be: original<Tab>translation.` |
+| Notes not closed | An opening `----` without a closing one; no invalid line above it. `{line}` is the line of the opening `----`. | `Notes are not closed: "----" on line {line} has no closing "----".` |
 | Invalid encoding | The file is not valid UTF-8 | `The file must be UTF-8 encoded.` |
 | Not found | The file or its folder was deleted or moved after the menu was shown | `File not found.` |
 | Access denied | The file exists, but the user has no permission to read it | `Cannot read the file: permission denied.` |
 | Read failed | Any other I/O error while reading the file | `Could not read the file: general error.` |
 
-Encoding is checked before structure: a file that is not valid UTF-8 returns Invalid encoding, whatever its lines contain.
+Encoding is checked before structure: a file that is not valid UTF-8 returns Invalid encoding, whatever its lines contain. Lines are checked from the top: an invalid line above an unclosed `----` is reported as Invalid structure; lines below it are notes text.
 
 After any message the menu prompt `Enter a file name or number:` appears again.
 
@@ -95,6 +98,7 @@ Exercise
   string Original
   string Translation
   int    SuccessAmount   // 0 on load
+  string Note            // notes that follow the exercise (§5.7); empty when none
 ```
 
 ### 5.5 File ID
@@ -114,6 +118,14 @@ An answer matches a translation when both strings are equal after:
 3. Comparison with `StringComparison.OrdinalIgnoreCase`.
 
 Accents and diacritics are significant: `e`, `é`, `è`, `ê` are different letters, as are `c` and `ç`.
+
+### 5.7 Notes
+
+- A notes block starts at a delimiter line (`----` after trimming) and ends at the next one. The delimiters are not shown. Other runs of dashes (`---`, `-----`) are ordinary lines.
+- Inside a block every line is text: lines starting with `#` and lines with tabs are not parsed. Trailing whitespace is trimmed; blank lines are kept, except at the start and end of the block, which are dropped. A block without text adds nothing.
+- A block above the first exercise belongs to the file (file notes). A block below an exercise belongs to the nearest exercise above it.
+- Several blocks that belong to the same file or exercise are joined with one empty line between them.
+- Notes are not spoken, not compared with answers, not counted in the Words column (§9.2), and not shown in the vocabulary (§10.2).
 
 ## 6. Configuration
 
@@ -450,7 +462,7 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | InputReader | Key-by-key line input: text, Backspace, Enter, Esc, arrows, `pp`. |
 | MenuBuilder | Scans `content/`, builds categories, pages and rows, resolves file selection. |
 | FileIdentity | Reads, assigns, and deduplicates File IDs. |
-| FileReader | Reads and parses a content file into exercises or an error. |
+| FileReader | Reads and parses a content file into exercises and notes, or an error. |
 | PracticeModule | Practice loop, selection algorithm, timer with idle handling. |
 | VoiceModule | Voice resolution and playback. |
 | StatisticsModule | Reads and writes `statistics.json`, recovers from corruption. |
@@ -476,6 +488,7 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | FileInvalidEncoding | `The file must be UTF-8 encoded.` |
 | FileAccessDenied | `Cannot read the file: permission denied.` |
 | FileReadFailed | `Could not read the file: general error.` |
+| NotesNotClosed | `Notes are not closed: "----" on line {line} has no closing "----".` |
 | Vocabulary | `VOCABULARY` |
 | TranslationPrompt | `Enter the translation:` |
 | Correct | `Great!` |
@@ -513,6 +526,17 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | BOM + `cat⇥chat` | 1 exercise: `cat` / `chat` |
 | `cat⇥chat\r\ndog⇥chien\r\n` | 2 exercises |
 | `# vocabdrill-id: 7f3a9c2e`, `cat⇥chat` | 1 exercise, File ID `7f3a9c2e` |
+| `----`, `Some theory`, `----`, `a cat⇥un chat` | 1 exercise; file notes `Some theory` |
+| `a cat⇥un chat`, `a window⇥une fenêtre`, `----`, `Window in a house`, `----` | 2 exercises; `a window` has the note `Window in a house` |
+| `a cat⇥un chat`, `----`, `# not a comment`, (blank), `two⇥words`, `----` | 1 exercise with the note `# not a comment`, (blank), `two⇥words` |
+| `a cat⇥un chat`, `----`, `A`, `----`, `----`, `B`, `----` | 1 exercise with the note `A`, (blank), `B` |
+| `----`, `----`, `a cat⇥un chat` | 1 exercise; no file notes |
+| `  ---- `, `Theory`, `----`, `a cat⇥un chat` | 1 exercise; file notes `Theory` |
+| `---`, `a cat⇥un chat` | Invalid structure, line 1 |
+| `----`, `Only theory`, `----` | Empty |
+| `a cat⇥un chat`, `----`, `Window in a house` | Notes not closed, line 2 |
+| `a b`, `----`, `Theory` | Invalid structure, line 1 |
+| `cat⇥chat`, `# x`, `----`, `note`, `----`, `dog⇥chien` (in the menu) | Words: 2 |
 
 ### 17.2 Answer comparison
 

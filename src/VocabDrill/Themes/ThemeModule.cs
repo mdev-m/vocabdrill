@@ -65,6 +65,8 @@ internal static partial class ThemeModule
         return best;
     }
 
+    internal static string Muted(Theme theme) => throw new NotImplementedException();
+
     internal static string Foreground(string color, bool trueColor) => Sequence(ForegroundCode, color, trueColor);
 
     internal static string Background(string color, bool trueColor) => Sequence(BackgroundCode, color, trueColor);

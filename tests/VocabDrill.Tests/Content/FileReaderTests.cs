@@ -398,13 +398,13 @@ public sealed class FileReaderTests : IDisposable
     }
 
     [Fact]
-    public void Read_FileNotesBlockAboveFirstExercise_ReturnsExerciseWithoutNote()
+    public void Read_FileNotesBlockAboveFirstExercise_ReturnsExerciseWithoutTip()
     {
         var path = _folder.CreateFile("----\nSome theory\n----\na cat\tun chat");
 
         var result = FileReader.Read(path);
 
-        AssertExercisesWithNotes(result, ("a cat", "un chat", ""));
+        AssertExercisesWithTips(result, ("a cat", "un chat", ""));
     }
 
     [Theory]
@@ -427,43 +427,43 @@ public sealed class FileReaderTests : IDisposable
     [InlineData("a cat\tun chat\n----\nA pet\n----\n----\n----", "A pet")]
     [InlineData("a cat\tun chat\r\n----\r\n  \r\nA pet\r\n----", "A pet")]
     [InlineData("a cat\tun chat\r\n  ----\r\nA pet\r\n  ----  \r\n", "A pet")]
-    public void Read_NotesBlockBelowOnlyExercise_ReturnsNoteOfExercise(string content, string expectedNote)
+    public void Read_NotesBlockBelowOnlyExercise_ReturnsTipOfExercise(string content, string expectedTip)
     {
         var path = _folder.CreateFile(content);
 
         var result = FileReader.Read(path);
 
-        AssertExercisesWithNotes(result, ("a cat", "un chat", expectedNote));
+        AssertExercisesWithTips(result, ("a cat", "un chat", expectedTip));
     }
 
     [Fact]
-    public void Read_NotesBlockAfterLastExercise_AttachesNoteToLastExercise()
+    public void Read_NotesBlockAfterLastExercise_AttachesTipToLastExercise()
     {
         var path = _folder.CreateFile("a cat\tun chat\na window\tune fenêtre\n----\nWindow in a house\n----");
 
         var result = FileReader.Read(path);
 
-        AssertExercisesWithNotes(result, ("a cat", "un chat", ""), ("a window", "une fenêtre", "Window in a house"));
+        AssertExercisesWithTips(result, ("a cat", "un chat", ""), ("a window", "une fenêtre", "Window in a house"));
     }
 
     [Fact]
-    public void Read_NotesBlockBetweenExercises_AttachesNoteToExerciseAbove()
+    public void Read_NotesBlockBetweenExercises_AttachesTipToExerciseAbove()
     {
         var path = _folder.CreateFile("a cat\tun chat\n----\nA pet\n----\na window\tune fenêtre");
 
         var result = FileReader.Read(path);
 
-        AssertExercisesWithNotes(result, ("a cat", "un chat", "A pet"), ("a window", "une fenêtre", ""));
+        AssertExercisesWithTips(result, ("a cat", "un chat", "A pet"), ("a window", "une fenêtre", ""));
     }
 
     [Fact]
-    public void Read_NotesBlockAfterBlankAndCommentLinesBelowExercise_AttachesNoteToExerciseAbove()
+    public void Read_NotesBlockAfterBlankAndCommentLinesBelowExercise_AttachesTipToExerciseAbove()
     {
         var path = _folder.CreateFile("a cat\tun chat\n\n# animals\n----\nA pet\n----\n\na window\tune fenêtre");
 
         var result = FileReader.Read(path);
 
-        AssertExercisesWithNotes(result, ("a cat", "un chat", "A pet"), ("a window", "une fenêtre", ""));
+        AssertExercisesWithTips(result, ("a cat", "un chat", "A pet"), ("a window", "une fenêtre", ""));
     }
 
     [Fact]
@@ -473,7 +473,7 @@ public sealed class FileReaderTests : IDisposable
 
         var result = FileReader.Read(path);
 
-        AssertExercisesWithNotes(result, ("a cat", "un chat", "A pet"), ("a window", "une fenêtre", ""));
+        AssertExercisesWithTips(result, ("a cat", "un chat", "A pet"), ("a window", "une fenêtre", ""));
     }
 
     [Theory]
@@ -542,14 +542,14 @@ public sealed class FileReaderTests : IDisposable
         Assert.Equal(expected, actual, EqualityComparer<(string Original, string Translation)>.Default);
     }
 
-    private static void AssertExercisesWithNotes(
+    private static void AssertExercisesWithTips(
         ReadResult result,
-        params (string Original, string Translation, string Note)[] expected)
+        params (string Original, string Translation, string Tip)[] expected)
     {
         var exercises = Assert.IsType<ReadResult.Exercises>(result);
-        (string Original, string Translation, string Note)[] actual =
-            [.. exercises.Items.Select(e => (e.Original, e.Translation, e.Note))];
-        Assert.Equal(expected, actual, EqualityComparer<(string Original, string Translation, string Note)>.Default);
+        (string Original, string Translation, string Tip)[] actual =
+            [.. exercises.Items.Select(e => (e.Original, e.Translation, e.Tip))];
+        Assert.Equal(expected, actual, EqualityComparer<(string Original, string Translation, string Tip)>.Default);
     }
 
     private static string FileNotes(ReadResult result) => Assert.IsType<ReadResult.Exercises>(result).Notes;

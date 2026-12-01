@@ -96,18 +96,13 @@ internal static class FileIdentity
             return new IdResult.Unreadable();
         }
 
-        var lineStart = 0;
-        foreach (var line in text.Split('\n'))
+        var firstLine = text.Split('\n')[0];
+        var trimmed = firstLine.Trim();
+        if (IsIdLine(trimmed))
         {
-            var trimmed = line.Trim();
-            if (IsIdLine(trimmed))
-            {
-                var idStart = lineStart + line.Length - line.TrimStart().Length + IdPrefix.Length;
-                idOffset = BomLength(bytes) + Encoding.UTF8.GetByteCount(text.AsSpan(0, idStart));
-                return new IdResult.Found(trimmed[IdPrefix.Length..]);
-            }
-
-            lineStart += line.Length + 1;
+            var idStart = firstLine.Length - firstLine.TrimStart().Length + IdPrefix.Length;
+            idOffset = BomLength(bytes) + Encoding.UTF8.GetByteCount(text.AsSpan(0, idStart));
+            return new IdResult.Found(trimmed[IdPrefix.Length..]);
         }
 
         return new IdResult.Missing();

@@ -178,11 +178,12 @@ Keys other than `y` and `n` (case-insensitive) are ignored.
   "Background": "#1E1E1E",
   "Text": "#FFFFFF",
   "Success": "#4EC94E",
-  "Error": "#F14C4C"
+  "Error": "#F14C4C",
+  "Notes": "#FFD700"
 }
 ```
 
-All four fields are required, each a JSON string in `#RRGGBB` format (hex digits in either case). Unknown fields are ignored. A UTF-8 BOM is accepted. A file that cannot be read is invalid.
+`Background`, `Text`, `Success`, and `Error` are required; `Notes` is optional. Each color is a JSON string in `#RRGGBB` format (hex digits in either case). A missing `Notes` is the built-in theme's Notes color (§7.2) when the file name is a built-in theme name, and the theme's `Text` color otherwise; the file is not changed. Unknown fields are ignored. A UTF-8 BOM is accepted. A file that cannot be read is invalid.
 
 | Color | Used for |
 |---|---|
@@ -190,23 +191,24 @@ All four fields are required, each a JSON string in `#RRGGBB` format (hex digits
 | Text | All regular text |
 | Success | `Great!`, `CONGRATULATIONS!!!`, menu rows of mastered files |
 | Error | `Wrong. The correct answer is: …` |
+| Notes | Notes (§5.7) |
 
 ### 7.2 Built-in themes
 
-| Name | Background | Text | Success | Error |
-|---|---|---|---|---|
-| Dark | #1E1E1E | #FFFFFF | #4EC94E | #F14C4C |
-| Light | #FFFFFF | #1E1E1E | #107C10 | #C50F1F |
-| Blue | #012456 | #FFFFFF | #3BD16F | #FF6B6B |
-| SolarizedDark | #002B36 | #93A1A1 | #859900 | #DC322F |
-| Nord | #2E3440 | #ECEFF4 | #A3BE8C | #BF616A |
-| Gruvbox | #282828 | #EBDBB2 | #B8BB26 | #FB4934 |
-| Dracula | #282A36 | #F8F8F2 | #50FA7B | #FF5555 |
-| Monokai | #272822 | #F8F8F2 | #A6E22E | #F92672 |
+| Name | Background | Text | Success | Error | Notes |
+|---|---|---|---|---|---|
+| Dark | #1E1E1E | #FFFFFF | #4EC94E | #F14C4C | #FFD700 |
+| Light | #FFFFFF | #1E1E1E | #107C10 | #C50F1F | #986801 |
+| Blue | #012456 | #FFFFFF | #3BD16F | #FF6B6B | #FFD700 |
+| SolarizedDark | #002B36 | #93A1A1 | #859900 | #DC322F | #B58900 |
+| Nord | #2E3440 | #ECEFF4 | #A3BE8C | #BF616A | #EBCB8B |
+| Gruvbox | #282828 | #EBDBB2 | #B8BB26 | #FB4934 | #FABD2F |
+| Dracula | #282A36 | #F8F8F2 | #50FA7B | #FF5555 | #F1FA8C |
+| Monokai | #272822 | #F8F8F2 | #A6E22E | #F92672 | #E6DB74 |
 
 ### 7.3 Loading and recovery
 
-- Built-in theme file missing or invalid (including a missing `themes/` folder): recreate it from the hard-coded definition without asking. The file is written in the layout of §7.1 (UTF-8 without BOM, LF line endings, upper-case hex). When it cannot be written, the hard-coded definition is used for this session without a message.
+- Built-in theme file missing or invalid (including a missing `themes/` folder): recreate it from the hard-coded definition without asking. The file is written in the layout of §7.1, with all five colors (UTF-8 without BOM, LF line endings, upper-case hex). When it cannot be written, the hard-coded definition is used for this session without a message.
 - Custom theme file invalid: use the hard-coded Dark theme for this session and show `Theme file {name}.json is invalid. Using Dark.` above the menu.
 - Rendering: 24-bit color when the `COLORTERM` environment variable is `truecolor` or `24bit`; otherwise the nearest color of the 256-color palette. Colors are set with SGR sequences: `ESC[38;2;{r};{g};{b}m` and `ESC[48;2;{r};{g};{b}m` for 24-bit, `ESC[38;5;{n}m` and `ESC[48;5;{n}m` for 256 colors; `ESC[0m` resets.
 - Nearest color: the palette entry 16–255 with the smallest squared RGB distance; on a tie, the lowest index. Cube levels are 0, 95, 135, 175, 215, 255; grays are 8 + 10·k for k = 0…23. Entries 0–15 are skipped.
@@ -313,7 +315,7 @@ A practice is recorded under the file's ID read when the practice starts; a file
 - Keys not listed for a prompt (for example Tab, Delete, ↑, ↓) are ignored. Esc echoes nothing; the caller prints what follows on a new line.
 - At a `(y/n)` question the accepted key is echoed, followed by a new line.
 - A prompt or a `(y/n)` question is followed by one space, and the input appears after it (as in the example of §10.2).
-- Clearing the screen writes `ESC[2J` and `ESC[H` while the theme colors are active. A line in the Success or Error color switches back to the Text color after the line.
+- Clearing the screen writes `ESC[2J` and `ESC[H` while the theme colors are active. A line in the Success, Error, or Notes color switches back to the Text color after the line.
 
 ## 10. Practice
 
@@ -330,10 +332,12 @@ The screen is cleared. When DisplayVocabularyOnStart is `true`, the vocabulary i
 - one line per exercise, in file order: the `Original`, padded with spaces to the length of the longest `Original` plus two, then the `Translation`. Lengths are counted as in §9.2; nothing is cut; lines have no trailing spaces;
 - an empty line.
 
+When the file has notes (§5.7), the file notes are printed right after the screen is cleared, before the vocabulary, followed by one empty line.
+
 The timer starts when the first exercise appears.
 
 1. Pick a random exercise from the remaining collection with uniform probability. When the collection has more than one exercise, repeat the pick until it differs from the last shown exercise.
-2. Print the exercise's `Original`.
+2. Print the exercise's `Original`. When the exercise has a note, print it on the next lines, with no empty line before or after it.
 3. On a new line print `Enter the translation:` and read input.
 4. On Enter:
 
@@ -365,10 +369,12 @@ The correct answer is: chat
 
 Every shown exercise counts as practiced, including exercises answered with empty input. Input that is empty after the trimming of §5.6 counts as empty.
 
+Notes are printed in the Notes color (§7.1). Each notes line is wrapped at `W` columns: a line longer than `W` is broken after the last space that fits, and that space is dropped; a word longer than `W` is broken at `W`. Lengths are counted as in §9.2. Leading spaces of a line are kept; an empty notes line is printed as an empty line.
+
 ### 10.3 Exit with Esc
 
 - Esc at any moment of input discards the typed text and prints `End this session? (y/n)`.
-- `n` — print the same exercise again and continue (in the pause of §10.2 step 5, continue with the next exercise instead). SuccessAmount values and the collection stay unchanged.
+- `n` — print the same exercise again, with its note, and continue (in the pause of §10.2 step 5, continue with the next exercise instead). SuccessAmount values and the collection stay unchanged.
 - `y` — stop the timer and update statistics: add the practice time; add 1 file completion when every exercise of the file was shown at least once. Clear the screen and show the menu.
 - The question is printed on a new line after the discarded input.
 - Keys other than `y` and `n` (case-insensitive) are ignored.
@@ -463,7 +469,7 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | MenuBuilder | Scans `content/`, builds categories, pages and rows, resolves file selection. |
 | FileIdentity | Reads, assigns, and deduplicates File IDs. |
 | FileReader | Reads and parses a content file into exercises and notes, or an error. |
-| PracticeModule | Practice loop, selection algorithm, timer with idle handling. |
+| PracticeModule | Practice loop, selection algorithm, timer with idle handling, notes output. |
 | VoiceModule | Voice resolution and playback. |
 | StatisticsModule | Reads and writes `statistics.json`, recovers from corruption. |
 | Models | `Exercise`, `StatisticsRecord`, `Config`, `Theme`. |
@@ -652,3 +658,25 @@ a sofa   un canapé
 a chair  une chaise
 
 ```
+
+### 17.13 Notes on screen (DisplayVocabularyOnStart = `true`)
+
+File: `----`, `Some theory about the practice`, `----`, `a cat⇥un chat`, `a window⇥une fenêtre`, `----`, `Window in a house`, `----`. Notes lines (here in brackets) are in the Notes color.
+
+```
+[Some theory about the practice]
+
+================================== VOCABULARY ==================================
+a cat     un chat
+a window  une fenêtre
+
+a cat
+Enter the translation: un chat
+Great!
+
+a window
+[Window in a house]
+Enter the translation:
+```
+
+A notes line of 100 characters with a space at column 75 and none in columns 76–80 → a line of 74 characters, then a line of 25.

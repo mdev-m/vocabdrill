@@ -41,7 +41,7 @@ When `content/` is missing, vocabdrill creates it. A missing built-in theme file
 | Exercise line | `original<Tab>translation` |
 | Comment line | First non-blank character is `#` |
 | Blank line | Empty or only spaces; skipped |
-| Notes | Lines between two `----` lines; shown during a practice, see [Notes](#notes) |
+| Notes | Lines between two `----` lines; shown during a practice, see [Notes and tips](#notes-and-tips) |
 
 An exercise line is split at Tabs. Each part is trimmed, empty parts are dropped, and exactly two parts must remain. Runs of spaces inside a part count as one space. A `#` inside an exercise line is part of the text.
 
@@ -56,9 +56,9 @@ An exercise line is split at Tabs. Each part is trimmed, empty parts are dropped
 
 `⇥` is a Tab. A file with an invalid line cannot be practiced until the line is fixed.
 
-### Notes
+### Notes and tips
 
-A notes block is the text between two lines that are `----` (spaces around it are allowed). Use it for theory or hints.
+A notes block is the text between two lines that are `----` (spaces around it are allowed). Above the first word it holds notes for the whole list, such as theory; below a word it is that word's tip, a hint you can ask for.
 
 ```
 ----
@@ -71,10 +71,10 @@ Window in a house
 ----
 ```
 
-- A block above the first exercise is shown once when the practice starts, before the vocabulary, followed by an empty line.
-- A block below an exercise belongs to that exercise and is shown under the word each time it appears, before `Enter the translation:`.
+- A block above the first exercise is shown once when the practice starts, before the vocabulary, followed by an empty line, in the theme's `Notes` color.
+- A block below an exercise is that word's tip. With `"AutoTips": false` (the default) it is hidden until you type `tt` at an empty `Enter the translation:`; with `"AutoTips": true` it is shown under the word each time the word appears. A tip is indented by two spaces, in italics, in a muted color.
 - Inside a block every line is text: `#` lines and Tabs are not special. Blank lines inside are kept; blank lines at the start and end of a block are dropped. Several blocks in the same place are shown one after another, separated by an empty line.
-- Notes are shown in the theme's `Notes` color and wrapped at 80 columns between words. They are not spoken, not checked as answers, not counted in the Words column, and not shown in the vocabulary.
+- Notes are wrapped at 80 columns between words (tips at 78, after the indent). Notes and tips are not spoken, not checked as answers, not counted in the Words column, and not shown in the vocabulary.
 - A `----` without a closing `----` makes the file invalid. `---` and `-----` are ordinary lines.
 
 ### File ID
@@ -146,6 +146,7 @@ Accents count: `e`, `é`, `è`, and `ê` are different letters, as are `c` and `
 | Repetitions | Esc | Returns to the file prompt |
 | Practice | Enter | Checks the answer; on empty input, shows the correct answer |
 | Practice | `p` `p` | On empty input: reads the translation aloud (lower-case `p`, twice in a row) |
+| Practice | `t` `t` | On empty input: shows the word's tip, when it has one and it is not shown yet (lower-case `t`, twice in a row) |
 | Practice | Esc | Asks `End this session? (y/n)`: `y` saves and returns to the menu, `n` continues with the same word |
 | After a wrong or empty answer, with `AutoPlay` | Enter or Space | Shows the next word; Esc asks `End this session? (y/n)`, and `n` shows the next word |
 | End of practice | any key | Returns to the menu |
@@ -166,7 +167,8 @@ Other keys, such as Tab, ↑, and ↓, are ignored.
   "TargetLanguage": "en_US",
   "Voice": "",
   "AutoPlay": false,
-  "DisplayVocabularyOnStart": true
+  "DisplayVocabularyOnStart": true,
+  "AutoTips": false
 }
 ```
 
@@ -179,8 +181,9 @@ Other keys, such as Tab, ↑, and ↓, are ignored.
 | `Voice` | A voice name from `say -v '?'`, or `""` | Voice for `pp` and `AutoPlay`; `""` means the first voice for `TargetLanguage` |
 | `AutoPlay` | `true` or `false`, without quotes; optional, `false` when missing | Speak each translation when its word appears, and wait for Enter or Space after a wrong or empty answer |
 | `DisplayVocabularyOnStart` | `true` or `false`, without quotes; optional, `true` when missing | Show every word of the list with its translation before the first word |
+| `AutoTips` | `true` or `false`, without quotes; optional, `false` when missing | Show each word's tip as soon as the word appears, instead of on `tt` |
 
-`AutoPlay` and `DisplayVocabularyOnStart` are optional; the other five settings are required. Numbers must be whole numbers without quotes. Unknown settings are ignored.
+`AutoPlay`, `DisplayVocabularyOnStart`, and `AutoTips` are optional; the other five settings are required. Numbers must be whole numbers without quotes. Unknown settings are ignored.
 
 vocabdrill reads the file at startup. It changes the file only when you ask it to restore the defaults, or when the file is valid but lacks optional settings: then it adds them at the end with their default values, keeps your settings, their order, and any settings it does not know, and rewrites the file with two-space indentation. The old file is replaced only after the new one is fully written, and a read-only file is left as it is. The defaults are the values shown above. The install script creates the file with `"TargetLanguage": "fr_FR"`, to match the French demo lists.
 
@@ -205,9 +208,11 @@ A theme file `configuration/themes/NAME.json` has four required colors and one o
 | `Text` | All regular text |
 | `Success` | `Great!`, `CONGRATULATIONS!!!`, and menu rows of mastered lists |
 | `Error` | `Wrong. The correct answer is: …` |
-| `Notes` | [Notes](#notes); optional. Without it, a built-in theme uses its color from the table above and a custom theme uses `Text`. |
+| `Notes` | Notes above the first word, see [Notes and tips](#notes-and-tips); optional. Without it, a built-in theme uses its color from the table above and a custom theme uses `Text`. |
 
 Built-in theme files are recreated when they are missing or invalid. A built-in theme file written by an earlier version has no `Notes` and stays as it is.
+
+During a practice, `Enter the translation:` and tips use a muted color that vocabdrill computes from the theme: 55 % of `Text` mixed with 45 % of `Background`. Only `Great!` and `Wrong.` are shown in color; the correct answer after `Wrong.` is regular text.
 
 vocabdrill uses 24-bit color when the `COLORTERM` environment variable is `truecolor` or `24bit`, as in iTerm2. Otherwise it uses the nearest of the 256 standard terminal colors, as in Terminal.app.
 

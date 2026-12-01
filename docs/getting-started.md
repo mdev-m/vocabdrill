@@ -55,7 +55,7 @@ ________________________________________________________________________________
 
    Capital letters and extra spaces do not matter, but accents do: `peche` is not `pêche`.
 
-4. Answer a word wrong on purpose. vocabdrill shows the correct answer in red:
+4. Answer a word wrong on purpose. vocabdrill shows `Wrong.` in red, followed by the correct answer:
 
    ```
    a peach

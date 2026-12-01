@@ -5,6 +5,8 @@ Each section below shows how to do one task. For the exact rules behind them, se
 All paths are relative to the vocabdrill folder, `~/vocabdrill` after a [quick install](../README.md#quick-install).
 
 - [Add a word list](#add-a-word-list)
+- [Add notes and tips to a word list](#add-notes-and-tips-to-a-word-list)
+- [Show tips without asking](#show-tips-without-asking)
 - [Organize word lists into categories](#organize-word-lists-into-categories)
 - [Archive a word list](#archive-a-word-list)
 - [Practice another language](#practice-another-language)
@@ -37,9 +39,9 @@ The file name, without `.txt`, is the name shown in the menu. The menu reads `co
 
 vocabdrill adds a line such as `# vocabdrill-id: 7f3a9c2e` at the top of each file. Keep it: it links your progress to the file, even after you rename or move it.
 
-## Add notes to a word list
+## Add notes and tips to a word list
 
-Put theory or hints between two `----` lines. Notes above the first word are shown once when the practice starts; notes below a word are shown under that word each time it appears.
+Put text between two `----` lines. Above the first word it is a note for the whole list, shown once when the practice starts. Below a word it is that word's tip: a hint you see only when you ask for it.
 
 ```
 ----
@@ -52,7 +54,16 @@ Window in a house
 ----
 ```
 
-Notes appear in a contrasting color and are not part of the drill: they are not spoken or checked. If vocabdrill shows `Notes are not closed: "----" on line N has no closing "----".`, add the missing `----` below the notes that start on line `N`. See [Notes](reference.md#notes) for all rules.
+During the practice, when `a window` appears, type `tt` before answering: the tip `Window in a house` appears under the word, and you can answer. Notes appear in a contrasting color, tips in muted italics; neither is spoken or checked. If vocabdrill shows `Notes are not closed: "----" on line N has no closing "----".`, add the missing `----` below the notes that start on line `N`. See [Notes](reference.md#notes) for all rules.
+
+## Show tips without asking
+
+To see each word's tip as soon as the word appears:
+
+1. In `configuration/config.json`, set `"AutoTips": true`.
+2. Restart vocabdrill.
+
+`tt` is then not needed. Set `"AutoTips": false`, or remove the line, to go back to tips on request.
 
 ## Organize word lists into categories
 

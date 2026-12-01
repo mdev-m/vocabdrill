@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- The file ID (`# vocabdrill-id: …`) is read only from the first line of a word list. The same text on another line, for example inside notes, is ordinary text and is never changed.
+
 ## [1.3.0] - 2026-12-01
 
 ### Added
@@ -13,10 +17,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Notes in word lists: text between two `----` lines is shown during a practice in a contrasting color, wrapped at 80 columns. Notes above the first word are shown once at the start, before the vocabulary; notes below a word are shown under it each time it appears. Notes are not spoken, checked, or counted as words.
 - Optional `Notes` color in themes; each built-in theme has its own. Existing theme files stay valid.
 - Message `Notes are not closed: "----" on line N has no closing "----".` for a notes block without its closing line.
-
-### Changed
-
-- The file ID (`# vocabdrill-id: …`) is read only from the first line of a word list. The same text on another line, for example inside notes, is ordinary text and is never changed.
 
 ## [1.2.0] - 2026-11-30
 

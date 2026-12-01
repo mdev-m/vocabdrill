@@ -12,7 +12,8 @@ internal static class Defaults
         "  \"TargetLanguage\": \"en_US\",\n" +
         "  \"Voice\": \"\",\n" +
         "  \"AutoPlay\": false,\n" +
-        "  \"DisplayVocabularyOnStart\": true\n" +
+        "  \"DisplayVocabularyOnStart\": true,\n" +
+        "  \"AutoTips\": false\n" +
         "}\n";
 
     internal static Theme Dark { get; } = new("#1E1E1E", "#FFFFFF", "#4EC94E", "#F14C4C", "#FFD700");

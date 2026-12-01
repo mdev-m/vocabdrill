@@ -121,6 +121,7 @@ internal static partial class ConfigurationModule
             || !JsonFields.TryGetString(root, nameof(Config.Voice), out var voice)
             || !JsonFields.TryGetOptionalBoolean(root, nameof(Config.AutoPlay), Defaults.DefaultConfig.AutoPlay, out var autoPlay)
             || !JsonFields.TryGetOptionalBoolean(root, nameof(Config.DisplayVocabularyOnStart), Defaults.DefaultConfig.DisplayVocabularyOnStart, out var displayVocabularyOnStart)
+            || !JsonFields.TryGetOptionalBoolean(root, nameof(Config.AutoTips), Defaults.DefaultConfig.AutoTips, out var autoTips)
             || !TargetLanguagePattern().IsMatch(targetLanguage))
         {
             return null;
@@ -134,7 +135,7 @@ internal static partial class ConfigurationModule
             voice,
             AutoPlay: autoPlay,
             DisplayVocabularyOnStart: displayVocabularyOnStart,
-            AutoTips: false);
+            AutoTips: autoTips);
     }
 
     private static bool IsKnownTheme(string theme, string themesFolder)

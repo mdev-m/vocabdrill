@@ -72,6 +72,7 @@ State the detected direction in one line before writing, for example `English �
 
 - UTF-8 without BOM, LF line endings, one `original<Tab>translation` per line, no header.
 - Do not write a `# vocabdrill-id:` line; vocabdrill adds it.
+- Notes (theory, hints) go between two `----` lines: above the first pair for the whole file, or right below the pair they explain. Add them only when the user asks or the source has them; inside a block, lines are free text.
 - Keep the source order. 10–25 pairs per file practice well; for a longer list propose splitting it into several files in one category (`food 1`, `food 2` or by topic).
 
 Example (English → French):

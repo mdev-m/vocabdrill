@@ -4,6 +4,10 @@ namespace VocabDrill.Tests;
 
 public sealed class MenuLayoutTests
 {
+    private static readonly PracticeTotals NoPractice = new(0, 0, 0);
+
+    private static readonly PracticeTotals LayoutExampleTotals = new(2100, 7800, 91200);
+
     [Fact]
     public void HeaderLine_Always_ReturnsColumnTitles()
     {
@@ -117,7 +121,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void Render_LayoutExample_ReturnsExampleScreenLines()
     {
-        var lines = MenuLayout.Render(LayoutExampleRows(), 0, 3, 91200, []);
+        var lines = MenuLayout.Render(LayoutExampleRows(), 0, 3, LayoutExampleTotals, []);
 
         AssertTexts(
             [
@@ -131,6 +135,8 @@ public sealed class MenuLayoutTests
                 "3      irregular verbs                                        112    1",
                 "4      food                                                   35     5",
                 "",
+                "Today practice time: 35 minutes",
+                "Week practice time: 2 hours, 10 minutes",
                 "Total practice time: 25 hours, 20 minutes",
             ],
             lines);
@@ -139,11 +145,30 @@ public sealed class MenuLayoutTests
     [Fact]
     public void Render_LayoutExample_MarksOnlyRowsAtOrAboveThresholdAsSuccess()
     {
-        var lines = MenuLayout.Render(LayoutExampleRows(), 0, 3, 91200, []);
+        var lines = MenuLayout.Render(LayoutExampleRows(), 0, 3, LayoutExampleTotals, []);
 
         Assert.Equal(
-            [false, false, false, false, true, false, false, false, true, false, false],
+            [false, false, false, false, true, false, false, false, true, false, false, false, false],
             lines.Select(line => line.Success));
+    }
+
+    [Theory]
+    [InlineData(0, 0, 0, "0 minutes", "0 minutes", "0 minutes")]
+    [InlineData(2700, 3660, 5730, "45 minutes", "1 hour, 1 minute", "1 hour, 35 minutes")]
+    [InlineData(59, 7800, 91200, "0 minutes", "2 hours, 10 minutes", "25 hours, 20 minutes")]
+    public void Render_PracticeTotals_EndsWithTodayWeekAndTotalLinesInOrder(
+        long todaySeconds, long weekSeconds, long totalSeconds, string today, string week, string total)
+    {
+        var lines = MenuLayout.Render([Row(1, "cat", 2, 0)], 0, 3, new PracticeTotals(todaySeconds, weekSeconds, totalSeconds), []);
+
+        AssertTexts(
+            [
+                "",
+                "Today practice time: " + today,
+                "Week practice time: " + week,
+                "Total practice time: " + total,
+            ],
+            [.. lines.TakeLast(4)]);
     }
 
     [Theory]
@@ -154,7 +179,7 @@ public sealed class MenuLayoutTests
     public void Render_CompletionsAroundThreshold_MarksRowSuccessOnlyAtOrAboveThreshold(
         int completions, int threshold, bool expected)
     {
-        var lines = MenuLayout.Render([Row(1, "cat", 2, completions)], 0, threshold, 0, []);
+        var lines = MenuLayout.Render([Row(1, "cat", 2, completions)], 0, threshold, NoPractice, []);
 
         var row = Assert.Single(
             lines,
@@ -169,7 +194,7 @@ public sealed class MenuLayoutTests
             [Row(1, "cat", 2, 3)],
             0,
             3,
-            0,
+            NoPractice,
             ["Theme file Solar.json is invalid. Using Dark.", "Please widen the window to at least 80 columns."]);
 
         AssertTexts(
@@ -182,6 +207,8 @@ public sealed class MenuLayoutTests
                 "________________________________________________________________________________",
                 "1      cat                                                    2      3",
                 "",
+                "Today practice time: 0 minutes",
+                "Week practice time: 0 minutes",
                 "Total practice time: 0 minutes",
             ],
             lines);
@@ -194,16 +221,16 @@ public sealed class MenuLayoutTests
             [Row(1, "cat", 2, 3)],
             0,
             3,
-            0,
+            NoPractice,
             ["Theme file Solar.json is invalid. Using Dark.", "Please widen the window to at least 80 columns."]);
 
-        Assert.Equal([false, false, false, false, false, false, true, false, false], lines.Select(line => line.Success));
+        Assert.Equal([false, false, false, false, false, false, true, false, false, false, false], lines.Select(line => line.Success));
     }
 
     [Fact]
     public void Render_NoFiles_ShowsNoFilesMessageInListAreaWithoutPageLine()
     {
-        var lines = MenuLayout.Render([], 0, 3, 0, []);
+        var lines = MenuLayout.Render([], 0, 3, NoPractice, []);
 
         AssertTexts(
             [
@@ -213,6 +240,8 @@ public sealed class MenuLayoutTests
                 "________________________________________________________________________________",
                 "No files found. Add .txt files to the content folder.",
                 "",
+                "Today practice time: 0 minutes",
+                "Week practice time: 0 minutes",
                 "Total practice time: 0 minutes",
             ],
             lines);
@@ -221,7 +250,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void Render_NoFiles_MarksNoLineAsSuccess()
     {
-        var lines = MenuLayout.Render([], 0, 1, 0, []);
+        var lines = MenuLayout.Render([], 0, 1, NoPractice, []);
 
         Assert.All(lines, line => Assert.False(line.Success));
     }
@@ -243,22 +272,24 @@ public sealed class MenuLayoutTests
     [Fact]
     public void Render_FirstOfThreePages_ShowsFilesOneToHundredThenFirstPageLine()
     {
-        var lines = MenuLayout.Render(Lessons(250), 0, 3, 0, []);
+        var lines = MenuLayout.Render(Lessons(250), 0, 3, NoPractice, []);
 
-        Assert.Equal(107, lines.Count);
+        Assert.Equal(109, lines.Count);
         Assert.Equal("1      lesson 1                                               10     0", lines[4].Text, StringComparer.Ordinal);
         Assert.Equal("100    lesson 100                                             10     0", lines[103].Text, StringComparer.Ordinal);
         Assert.Equal("1–100 of 250. Press → for the next page.", lines[104].Text, StringComparer.Ordinal);
         Assert.Equal("", lines[105].Text, StringComparer.Ordinal);
-        Assert.Equal("Total practice time: 0 minutes", lines[106].Text, StringComparer.Ordinal);
+        Assert.Equal("Today practice time: 0 minutes", lines[106].Text, StringComparer.Ordinal);
+        Assert.Equal("Week practice time: 0 minutes", lines[107].Text, StringComparer.Ordinal);
+        Assert.Equal("Total practice time: 0 minutes", lines[108].Text, StringComparer.Ordinal);
     }
 
     [Fact]
     public void Render_MiddleOfThreePages_ShowsFilesHundredOneToTwoHundredThenMiddlePageLine()
     {
-        var lines = MenuLayout.Render(Lessons(250), 1, 3, 0, []);
+        var lines = MenuLayout.Render(Lessons(250), 1, 3, NoPractice, []);
 
-        Assert.Equal(107, lines.Count);
+        Assert.Equal(109, lines.Count);
         Assert.Equal("101    lesson 101                                             10     0", lines[4].Text, StringComparer.Ordinal);
         Assert.Equal("200    lesson 200                                             10     0", lines[103].Text, StringComparer.Ordinal);
         Assert.Equal(
@@ -266,31 +297,37 @@ public sealed class MenuLayoutTests
             lines[104].Text,
             StringComparer.Ordinal);
         Assert.Equal("", lines[105].Text, StringComparer.Ordinal);
-        Assert.Equal("Total practice time: 0 minutes", lines[106].Text, StringComparer.Ordinal);
+        Assert.Equal("Today practice time: 0 minutes", lines[106].Text, StringComparer.Ordinal);
+        Assert.Equal("Week practice time: 0 minutes", lines[107].Text, StringComparer.Ordinal);
+        Assert.Equal("Total practice time: 0 minutes", lines[108].Text, StringComparer.Ordinal);
     }
 
     [Fact]
     public void Render_LastOfThreePages_ShowsRemainingFilesThenLastPageLine()
     {
-        var lines = MenuLayout.Render(Lessons(250), 2, 3, 0, []);
+        var lines = MenuLayout.Render(Lessons(250), 2, 3, NoPractice, []);
 
-        Assert.Equal(57, lines.Count);
+        Assert.Equal(59, lines.Count);
         Assert.Equal("201    lesson 201                                             10     0", lines[4].Text, StringComparer.Ordinal);
         Assert.Equal("250    lesson 250                                             10     0", lines[53].Text, StringComparer.Ordinal);
         Assert.Equal("201–250 of 250. Press ← for the previous page.", lines[54].Text, StringComparer.Ordinal);
         Assert.Equal("", lines[55].Text, StringComparer.Ordinal);
-        Assert.Equal("Total practice time: 0 minutes", lines[56].Text, StringComparer.Ordinal);
+        Assert.Equal("Today practice time: 0 minutes", lines[56].Text, StringComparer.Ordinal);
+        Assert.Equal("Week practice time: 0 minutes", lines[57].Text, StringComparer.Ordinal);
+        Assert.Equal("Total practice time: 0 minutes", lines[58].Text, StringComparer.Ordinal);
     }
 
     [Fact]
     public void Render_ExactlyHundredFiles_ShowsNoPageLine()
     {
-        var lines = MenuLayout.Render(Lessons(100), 0, 3, 0, []);
+        var lines = MenuLayout.Render(Lessons(100), 0, 3, NoPractice, []);
 
-        Assert.Equal(106, lines.Count);
+        Assert.Equal(108, lines.Count);
         Assert.Equal("100    lesson 100                                             10     0", lines[103].Text, StringComparer.Ordinal);
         Assert.Equal("", lines[104].Text, StringComparer.Ordinal);
-        Assert.Equal("Total practice time: 0 minutes", lines[105].Text, StringComparer.Ordinal);
+        Assert.Equal("Today practice time: 0 minutes", lines[105].Text, StringComparer.Ordinal);
+        Assert.Equal("Week practice time: 0 minutes", lines[106].Text, StringComparer.Ordinal);
+        Assert.Equal("Total practice time: 0 minutes", lines[107].Text, StringComparer.Ordinal);
     }
 
     [Fact]
@@ -298,7 +335,7 @@ public sealed class MenuLayoutTests
     {
         var rows = Lessons(102, number => number >= 99 ? "French" : null);
 
-        var lines = MenuLayout.Render(rows, 1, 3, 0, []);
+        var lines = MenuLayout.Render(rows, 1, 3, NoPractice, []);
 
         AssertTexts(
             [
@@ -311,6 +348,8 @@ public sealed class MenuLayoutTests
                 "102    lesson 102                                             10     0",
                 "101–102 of 102. Press ← for the previous page.",
                 "",
+                "Today practice time: 0 minutes",
+                "Week practice time: 0 minutes",
                 "Total practice time: 0 minutes",
             ],
             lines);
@@ -321,7 +360,7 @@ public sealed class MenuLayoutTests
     {
         var rows = Lessons(102, number => number >= 101 ? "French" : null);
 
-        var lines = MenuLayout.Render(rows, 1, 3, 0, []);
+        var lines = MenuLayout.Render(rows, 1, 3, NoPractice, []);
 
         AssertTexts(
             [
@@ -334,6 +373,8 @@ public sealed class MenuLayoutTests
                 "102    lesson 102                                             10     0",
                 "101–102 of 102. Press ← for the previous page.",
                 "",
+                "Today practice time: 0 minutes",
+                "Week practice time: 0 minutes",
                 "Total practice time: 0 minutes",
             ],
             lines);
@@ -342,7 +383,7 @@ public sealed class MenuLayoutTests
     [Fact]
     public void Render_FilesWithoutCategoryOnNextPage_ShowsNoSeparator()
     {
-        var lines = MenuLayout.Render(Lessons(102), 1, 3, 0, []);
+        var lines = MenuLayout.Render(Lessons(102), 1, 3, NoPractice, []);
 
         AssertTexts(
             [
@@ -354,6 +395,8 @@ public sealed class MenuLayoutTests
                 "102    lesson 102                                             10     0",
                 "101–102 of 102. Press ← for the previous page.",
                 "",
+                "Today practice time: 0 minutes",
+                "Week practice time: 0 minutes",
                 "Total practice time: 0 minutes",
             ],
             lines);
@@ -369,7 +412,7 @@ public sealed class MenuLayoutTests
             new(3, new MenuFile("/content/Spanish/irregular.txt", "irregular", "Spanish"), 80, 0),
         ];
 
-        var lines = MenuLayout.Render(rows, 0, 3, 0, []);
+        var lines = MenuLayout.Render(rows, 0, 3, NoPractice, []);
 
         AssertTexts(
             [
@@ -383,6 +426,8 @@ public sealed class MenuLayoutTests
                 "=================================== SPANISH ====================================",
                 "3      irregular                                              80     0",
                 "",
+                "Today practice time: 0 minutes",
+                "Week practice time: 0 minutes",
                 "Total practice time: 0 minutes",
             ],
             lines);
@@ -395,10 +440,10 @@ public sealed class MenuLayoutTests
             Lessons(250),
             0,
             3,
-            0,
+            NoPractice,
             ["Theme file Solar.json is invalid. Using Dark.", "Please widen the window to at least 80 columns."]);
 
-        Assert.Equal(109, lines.Count);
+        Assert.Equal(111, lines.Count);
         AssertTexts(
             [
                 "Theme file Solar.json is invalid. Using Dark.",
@@ -415,6 +460,8 @@ public sealed class MenuLayoutTests
                 "100    lesson 100                                             10     0",
                 "1–100 of 250. Press → for the next page.",
                 "",
+                "Today practice time: 0 minutes",
+                "Week practice time: 0 minutes",
                 "Total practice time: 0 minutes",
             ],
             [.. lines.Skip(105)]);

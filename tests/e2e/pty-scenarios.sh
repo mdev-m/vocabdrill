@@ -98,6 +98,8 @@ scenario_success() {
     'No\.    File name {46}Words  Completions' \
     '_{80}' \
     "${menu_row}0" \
+    'Today practice time: 0 minutes' \
+    'Week practice time: 0 minutes' \
     'Total practice time: 0 minutes' \
     'Enter a file name or number: winter' \
     'File not found\.' \
@@ -119,6 +121,8 @@ scenario_success() {
     'Press any key to return to the menu\.' \
     'WELCOME TO VOCABDRILL!' \
     "${menu_row}1" \
+    'Today practice time: 0 minutes' \
+    'Week practice time: 0 minutes' \
     'Total practice time: 0 minutes' \
     'Enter a file name or number:' \
     'Quit vocabdrill\? \(y/n\) y'

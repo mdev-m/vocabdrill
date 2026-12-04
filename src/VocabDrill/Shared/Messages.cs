@@ -43,6 +43,10 @@ internal static class Messages
     internal static string PageLast(int from, int to, int total) =>
         Format("{0}–{1} of {2}. Press ← for the previous page.", from, to, total);
 
+    internal static string TodayTime(string time) => throw new NotImplementedException();
+
+    internal static string WeekTime(string time) => throw new NotImplementedException();
+
     internal static string TotalTime(string time) => $"Total practice time: {time}";
 
     internal static string DuplicateNames(string name, IReadOnlyList<int> numbers) =>

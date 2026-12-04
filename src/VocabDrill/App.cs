@@ -132,7 +132,7 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
             rows,
             page,
             Config.FileCompletionsForSuccess,
-            StatisticsModule.TotalPracticeSeconds(statistics),
+            new PracticeTotals(0, 0, StatisticsModule.TotalPracticeSeconds(statistics)),
             MenuMessages());
         foreach (var line in lines)
         {

@@ -7,6 +7,10 @@ internal sealed class ManualTimeProvider : TimeProvider
 
     public override DateTimeOffset GetUtcNow() => _utcNow;
 
+    public TimeZoneInfo Zone { get; set; } = TimeZoneInfo.Utc;
+
+    public override TimeZoneInfo LocalTimeZone => Zone;
+
     public override long TimestampFrequency => TimeSpan.TicksPerSecond;
 
     public override long GetTimestamp() => _timestamp;
@@ -16,6 +20,8 @@ internal sealed class ManualTimeProvider : TimeProvider
         _utcNow += delta;
         _timestamp += delta.Ticks;
     }
+
+    public void SetWallClock(DateTimeOffset utcNow) => _utcNow = utcNow;
 
     public void JumpWallClock(TimeSpan delta) => _utcNow += delta;
 }

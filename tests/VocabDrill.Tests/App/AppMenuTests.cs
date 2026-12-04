@@ -48,6 +48,8 @@ public sealed class AppMenuTests : IDisposable
         "Albert              en_US    # Hello! My name is Albert.\n" +
         "Thomas              fr_FR    # Bonjour, je m’appelle Thomas.\n";
 
+    private static readonly DateOnly PracticeDay = new(2026, 7, 14);
+
     private readonly TemporaryFolder _folder = new();
     private readonly ScriptedTerminal _terminal = new();
     private readonly MenuRandom _random = new();
@@ -357,7 +359,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Equal(("2026-12-04", 7L, 7L), StoredRecentPractice());
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 1, 7, new RecentPractice(new DateOnly(2026, 12, 4), 7, 7))], StoredStatistics());
     }
 
     [Fact]
@@ -378,7 +380,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Equal(("2026-12-07", 15L, 15L), StoredRecentPractice());
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 1, 3015, new RecentPractice(new DateOnly(2026, 12, 7), 15, 15))], StoredStatistics());
     }
 
     [Fact]
@@ -730,10 +732,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        var record = Assert.Single(StoredStatistics());
-        Assert.Equal("7f3a9c2e", record.FileId);
-        Assert.Equal(1, record.FileCompletions);
-        Assert.Equal(7, record.TotalPracticeSeconds);
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 1, 7, new RecentPractice(PracticeDay, 7, 7))], StoredStatistics());
     }
 
     [Fact]
@@ -766,8 +765,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        var record = Assert.Single(StoredStatistics());
-        Assert.Equal("a1b2c3d4", record.FileId);
+        Assert.Equal([new StatisticsRecord("a1b2c3d4", 1, 7, new RecentPractice(PracticeDay, 7, 7))], StoredStatistics());
     }
 
     [Fact]
@@ -784,10 +782,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        var record = Assert.Single(StoredStatistics());
-        Assert.Equal("7f3a9c2e", record.FileId);
-        Assert.Equal(0, record.FileCompletions);
-        Assert.Equal(4, record.TotalPracticeSeconds);
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 0, 4, new RecentPractice(PracticeDay, 4, 4))], StoredStatistics());
     }
 
     [Fact]
@@ -1169,8 +1164,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        var record = Assert.Single(StoredStatistics());
-        Assert.Equal("0b1c2d3e", record.FileId);
+        Assert.Equal([new StatisticsRecord("0b1c2d3e", 1, 0, new RecentPractice(PracticeDay, 0, 0))], StoredStatistics());
     }
 
     [Fact]
@@ -1237,9 +1231,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        var record = Assert.Single(StoredStatistics());
-        Assert.Equal("7f3a9c2e", record.FileId);
-        Assert.Equal(1, record.FileCompletions);
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 1, 0, new RecentPractice(PracticeDay, 0, 0))], StoredStatistics());
     }
 
     [Fact]
@@ -1259,9 +1251,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        var record = Assert.Single(StoredStatistics());
-        Assert.Equal(0, record.FileCompletions);
-        Assert.Equal(6, record.TotalPracticeSeconds);
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 0, 6, new RecentPractice(PracticeDay, 6, 6))], StoredStatistics());
     }
 
     [Fact]
@@ -1373,7 +1363,7 @@ public sealed class AppMenuTests : IDisposable
         _folder.CreateFile(json, ".vocabdrill/statistics.json");
     }
 
-    private string StatisticsPath => Path.Combine(_folder.Path, ".vocabdrill", "statistics.json");
+    private string StatisticsPath => SavedStatistics.PathIn(_folder.Path);
 
     private IEnumerable<string> DataFolderEntries()
     {
@@ -1381,24 +1371,7 @@ public sealed class AppMenuTests : IDisposable
         return Directory.Exists(dataFolder) ? Directory.EnumerateFileSystemEntries(dataFolder) : [];
     }
 
-    private List<(string FileId, int FileCompletions, long TotalPracticeSeconds)> StoredStatistics()
-    {
-        using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(StatisticsPath));
-        return [.. document.RootElement.EnumerateArray().Select(record => (
-            record.GetProperty("FileId").GetString()!,
-            record.GetProperty("FileCompletions").GetInt32(),
-            record.GetProperty("TotalPracticeSeconds").GetInt64()))];
-    }
-
-    private (string Date, long DaySeconds, long WeekSeconds) StoredRecentPractice()
-    {
-        using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(StatisticsPath));
-        var record = Assert.Single(document.RootElement.EnumerateArray());
-        return (
-            record.GetProperty("LastPracticeDate").GetString()!,
-            record.GetProperty("DayPracticeSeconds").GetInt64(),
-            record.GetProperty("WeekPracticeSeconds").GetInt64());
-    }
+    private IReadOnlyList<StatisticsRecord> StoredStatistics() => SavedStatistics.Read(_folder.Path);
 
     private void SetLocalClock(DateTimeOffset utcNow)
     {

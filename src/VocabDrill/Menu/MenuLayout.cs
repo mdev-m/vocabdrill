@@ -33,9 +33,14 @@ internal static class MenuLayout
         }
 
         lines.Add(Plain(string.Empty));
-        lines.Add(Plain(Messages.TotalTime(StatisticsModule.FormatTotalTime(totals.TotalSeconds))));
+        lines.Add(TimeLine(Messages.TodayTime, totals.TodaySeconds));
+        lines.Add(TimeLine(Messages.WeekTime, totals.WeekSeconds));
+        lines.Add(TimeLine(Messages.TotalTime, totals.TotalSeconds));
         return lines;
     }
+
+    private static MenuLine TimeLine(Func<string, string> message, long seconds) =>
+        Plain(message(StatisticsModule.FormatTotalTime(seconds)));
 
     internal static string HeaderLine() => Columns("No.", "File name", "Words", "Completions");
 

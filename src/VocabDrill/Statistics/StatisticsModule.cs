@@ -68,9 +68,6 @@ internal static class StatisticsModule
         Write(path, records);
     }
 
-    internal static long TotalPracticeSeconds(IEnumerable<StatisticsRecord> records) =>
-        records.Sum(record => record.TotalPracticeSeconds);
-
     internal static PracticeTotals Totals(IEnumerable<StatisticsRecord> records, DateOnly today)
     {
         var list = records.ToList();
@@ -78,7 +75,7 @@ internal static class StatisticsModule
         return new PracticeTotals(
             list.Sum(record => record.Recent is { } recent && recent.Date == today ? recent.DaySeconds : 0),
             list.Sum(record => record.Recent is { } recent && WeekStart(recent.Date) == weekStart ? recent.WeekSeconds : 0),
-            TotalPracticeSeconds(list));
+            list.Sum(record => record.TotalPracticeSeconds));
     }
 
     private static StoredStatistics Read(string path)

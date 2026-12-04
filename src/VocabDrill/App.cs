@@ -22,6 +22,8 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
 
     internal VoiceResolution Voice { get; private set; } = null!;
 
+    private DateOnly Today => DateOnly.FromDateTime(_timeProvider.GetLocalNow().DateTime);
+
     internal bool Start()
     {
         var config = LoadOrRestoreConfig();
@@ -132,7 +134,7 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
             rows,
             page,
             Config.FileCompletionsForSuccess,
-            new PracticeTotals(0, 0, StatisticsModule.TotalPracticeSeconds(statistics)),
+            StatisticsModule.Totals(statistics, Today),
             MenuMessages());
         foreach (var line in lines)
         {
@@ -253,7 +255,7 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
             : null;
         Action<long, bool> record = id is null
             ? (_, _) => { }
-            : (seconds, completed) => StatisticsModule.RecordPractice(_appFolder, id, seconds, completed, DateOnly.FromDateTime(_timeProvider.GetLocalNow().DateTime));
+            : (seconds, completed) => StatisticsModule.RecordPractice(_appFolder, id, seconds, completed, Today);
         var practice = new PracticeModule(_terminal, exercises, notes, repetitions, _random, _timeProvider, colors, speak, new PracticeOptions(Config.AutoPlay, Config.DisplayVocabularyOnStart, Config.AutoTips), record);
         Volatile.Write(ref _practice, practice);
         practice.Run();

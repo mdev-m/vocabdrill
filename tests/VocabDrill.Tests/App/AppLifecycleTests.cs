@@ -19,6 +19,8 @@ public sealed class AppLifecycleTests : IDisposable
         "Albert              en_US    # Hello! My name is Albert.\n" +
         "Thomas              fr_FR    # Bonjour, je m’appelle Thomas.\n";
 
+    private static readonly DateOnly PracticeDay = new(2026, 7, 14);
+
     private readonly TemporaryFolder _folder = new();
     private readonly ScriptedTerminal _terminal = new();
     private readonly MenuRandom _random = new();
@@ -111,7 +113,7 @@ public sealed class AppLifecycleTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Equal([("7f3a9c2e", 0, 10L)], StoredStatistics());
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 0, 10, new RecentPractice(PracticeDay, 10, 10))], StoredStatistics());
     }
 
     [Fact]
@@ -129,8 +131,7 @@ public sealed class AppLifecycleTests : IDisposable
 
         app.RunMenu();
 
-        var record = Assert.Single(StoredStatistics());
-        Assert.Equal(1, record.FileCompletions);
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 1, 0, new RecentPractice(PracticeDay, 0, 0))], StoredStatistics());
     }
 
     [Fact]
@@ -140,7 +141,7 @@ public sealed class AppLifecycleTests : IDisposable
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
         _random.WithPicks(0);
         var app = StartApp();
-        List<(string FileId, int FileCompletions, long TotalPracticeSeconds)>? statisticsAtReset = null;
+        IReadOnlyList<StatisticsRecord>? statisticsAtReset = null;
         _terminal
             .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
             .Do(() => _clock.Advance(TimeSpan.FromSeconds(6)))
@@ -154,7 +155,7 @@ public sealed class AppLifecycleTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Equal([("7f3a9c2e", 0, 6L)], statisticsAtReset);
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 0, 6, new RecentPractice(PracticeDay, 6, 6))], statisticsAtReset);
     }
 
     [Fact]
@@ -270,7 +271,7 @@ public sealed class AppLifecycleTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Equal([("7f3a9c2e", 0, 6L)], StoredStatistics());
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 0, 6, new RecentPractice(PracticeDay, 6, 6))], StoredStatistics());
     }
 
     private Exception? SignalWithFailingWrites(App app)
@@ -305,16 +306,9 @@ public sealed class AppLifecycleTests : IDisposable
             "configuration/config.json");
     }
 
-    private string StatisticsPath => Path.Combine(_folder.Path, ".vocabdrill", "statistics.json");
+    private string StatisticsPath => SavedStatistics.PathIn(_folder.Path);
 
-    private List<(string FileId, int FileCompletions, long TotalPracticeSeconds)> StoredStatistics()
-    {
-        using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(StatisticsPath));
-        return [.. document.RootElement.EnumerateArray().Select(record => (
-            record.GetProperty("FileId").GetString()!,
-            record.GetProperty("FileCompletions").GetInt32(),
-            record.GetProperty("TotalPracticeSeconds").GetInt64()))];
-    }
+    private IReadOnlyList<StatisticsRecord> StoredStatistics() => SavedStatistics.Read(_folder.Path);
 
     private static int Occurrences(string text, string value) =>
         (text.Length - text.Replace(value, string.Empty, StringComparison.Ordinal).Length) / value.Length;

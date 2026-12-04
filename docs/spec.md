@@ -255,6 +255,8 @@ ________________________________________________________________________________
 3      irregular verbs                                        112    1
 4      food                                                   35     5
 
+Today practice time: 35 minutes
+Week practice time: 2 hours, 10 minutes
 Total practice time: 25 hours, 20 minutes
 Enter a file name or number:
 ```
@@ -272,9 +274,9 @@ Columns, left-aligned, separated by two spaces (total width `W`):
 - Category separator: the category folder name in upper case, padded with one space on each side, centered in a line of `=` characters of length `W`. When the padding is odd, the extra `=` goes to the right. Names longer than `W − 6` are cut with `…`.
 - A row is drawn in the Success color when Completions ≥ FileCompletionsForSuccess.
 - Empty `content/`: the list area shows `No files found. Add .txt files to the content folder.`
-- The total practice time line follows the list (format in §11.3).
+- The practice time lines follow the list: today, week, total (§11.3).
 - Lengths are counted in user-perceived characters (a letter with a combining accent is one character). Lines have no trailing spaces. Upper case uses the invariant culture; a cut category name keeps its first `W − 7` characters plus `…`.
-- Screen order: messages above the menu, one per line, in startup order (ThemeInvalid, NarrowWindow, VoiceUnavailable); the welcome line; a blank line; the header; the underline; the list; the page line (§9.3), when shown; a blank line; the total practice time line; the prompt.
+- Screen order: messages above the menu, one per line, in startup order (ThemeInvalid, NarrowWindow, VoiceUnavailable); the welcome line; a blank line; the header; the underline; the list; the page line (§9.3), when shown; a blank line; the today, week, and total practice time lines; the prompt.
 
 ### 9.3 Pages
 
@@ -422,9 +424,13 @@ The practice time is the sum of the gaps between consecutive moments — the fir
 | FileId | File ID (§5.5) |
 | FileCompletions | Number of file completions (§1) |
 | TotalPracticeSeconds | Sum of practice times, in whole seconds |
+| LastPracticeDate | Local date of the last saved practice, `yyyy-MM-dd` |
+| DayPracticeSeconds | Sum of practice times saved on LastPracticeDate, in whole seconds |
+| WeekPracticeSeconds | Sum of practice times saved in the week of LastPracticeDate (Monday to Sunday), in whole seconds |
 
-- The file is valid when it is a JSON array of objects, each with a `FileId` in the format of §5.5 and `FileCompletions` and `TotalPracticeSeconds` as non-negative integers (at most 2147483647 and 9223372036854775807), and no `FileId` appears twice. Unknown fields are ignored and are not kept when the file is written. A UTF-8 BOM is accepted; the file is written without one.
+- The file is valid when it is a JSON array of objects, each with a `FileId` in the format of §5.5 and `FileCompletions` and `TotalPracticeSeconds` as non-negative integers (at most 2147483647 and 9223372036854775807), and no `FileId` appears twice. `LastPracticeDate`, `DayPracticeSeconds`, and `WeekPracticeSeconds` are optional and appear together or not at all: a valid calendar date in the exact form `yyyy-MM-dd`, and non-negative integers (at most 9223372036854775807). Unknown fields are ignored and are not kept when the file is written. A UTF-8 BOM is accepted; the file is written without one.
 - Read every time the menu is shown. Written when a practice ends (finish or Esc → y): the file is read again, the practiced file's record is updated or appended, and the other records are written unchanged.
+- Saving a practice uses the local date of the save: DayPracticeSeconds restarts from 0 when LastPracticeDate is another date, WeekPracticeSeconds restarts from 0 when LastPracticeDate is in another week (weeks start on Monday); then the practice time is added to both and LastPracticeDate becomes the date of the save. A practice that crosses midnight counts for the day it is saved.
 - Writes are atomic: write to a temporary file `.statistics.json.vocabdrill-tmp` in the same folder, then rename it over `statistics.json`. A leftover temporary file is overwritten.
 - Records of deleted files are kept.
 - Missing file or folder: statistics are empty. The folder and the file are created on the first save.
@@ -441,9 +447,11 @@ The practice time is the sum of the gaps between consecutive moments — the fir
 | Where | Format | Examples |
 |---|---|---|
 | Practice time | `{m} minute(s), {s} second(s)` — minutes are unbounded, hours are never shown | `0 minutes, 5 seconds`; `1 minute, 1 second`; `95 minutes, 30 seconds` |
-| Total practice time | `{h} hour(s), {m} minute(s)`; the hours part is omitted when 0 | `0 minutes`; `45 minutes`; `1 hour, 1 minute`; `25 hours, 20 minutes` |
+| Today, week, and total practice time | `{h} hour(s), {m} minute(s)`; the hours part is omitted when 0 | `0 minutes`; `45 minutes`; `1 hour, 1 minute`; `25 hours, 20 minutes` |
 
 Total practice time = sum of TotalPracticeSeconds of all records, including records of deleted and archived files. Seconds are truncated.
+
+Today practice time = sum of DayPracticeSeconds of the records whose LastPracticeDate is today's local date. Week practice time = sum of WeekPracticeSeconds of the records whose LastPracticeDate is in the current week (Monday to Sunday, local time). Both include deleted and archived files and drop to 0 when the day or the week ends: after 23:59:59 every day, and after Sunday 23:59:59 for the week. Records without LastPracticeDate count 0.
 
 ## 12. Voice
 
@@ -498,6 +506,8 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | PageFirst | `{from}–{to} of {total}. Press → for the next page.` |
 | PageMiddle | `{from}–{to} of {total}. Press ← for the previous page, → for the next page.` |
 | PageLast | `{from}–{to} of {total}. Press ← for the previous page.` |
+| TodayTime | `Today practice time: {time}` |
+| WeekTime | `Week practice time: {time}` |
 | TotalTime | `Total practice time: {time}` |
 | RepetitionsPrompt | `Enter repetitions per word ({default}):` |
 | InvalidRepetitions | `Invalid input. Enter a number from 1 to 99.` |
@@ -615,6 +625,17 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | 845 | `14 minutes, 5 seconds` | `14 minutes` |
 | 5730 | `95 minutes, 30 seconds` | `1 hour, 35 minutes` |
 | 91200 | `1520 minutes, 0 seconds` | `25 hours, 20 minutes` |
+
+Today and week practice time (today is Friday 2026-12-04, local time; the week is 2026-11-30 to 2026-12-06):
+
+| LastPracticeDate | DayPracticeSeconds | WeekPracticeSeconds | Today adds | Week adds |
+|---|---|---|---|---|
+| 2026-12-04 | 600 | 1800 | 600 | 1800 |
+| 2026-11-30 | 300 | 300 | 0 | 300 |
+| 2026-11-29 | 900 | 900 | 0 | 0 |
+| absent | — | — | 0 | 0 |
+
+Saving 120 s on 2026-12-04 to a record with LastPracticeDate `2026-12-02`, DayPracticeSeconds 50, WeekPracticeSeconds 400 → `2026-12-04`, 120, 520. The same save to a record with `2026-11-29`, 50, 400 → `2026-12-04`, 120, 120. To a record without the fields, or a new record → `2026-12-04`, 120, 120.
 
 ### 17.8 Category separator (W = 80)
 

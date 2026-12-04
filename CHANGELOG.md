@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Today and week practice time: the menu shows `Today practice time` and `Week practice time` above `Total practice time`. Today starts again from 0 after 23:59, the week (Monday to Sunday) after Sunday 23:59, both by the local clock. Earlier progress stays in the total.
+
 ## [1.4.0] - 2026-12-01
 
 ### Added

@@ -102,7 +102,7 @@ Sorting ignores case. Numbers continue across categories. Hidden files and folde
 | Words | Number of exercise lines; 0 when the file cannot be read |
 | Completions | How many times the file was completed |
 
-A row is shown in the Success color when its completions reach `FileCompletionsForSuccess`. Below the list, a line shows the total practice time of all files, including archived and deleted ones.
+A row is shown in the Success color when its completions reach `FileCompletionsForSuccess`. Below the list, three lines show the practice time of all files, including archived and deleted ones: today, this week (Monday to Sunday), and in total.
 
 A page holds up to 100 files. With more files, a line under the list shows the page and which arrow keys switch pages.
 
@@ -235,6 +235,8 @@ Progress is stored in `.vocabdrill/statistics.json` and updated when a practice 
 | Value | Meaning |
 |---|---|
 | Completions | Practices in which every word of the list was shown at least once |
+| Today practice time | Practice time saved today; starts again from 0 after 23:59 |
+| Week practice time | Practice time saved this week; starts again from 0 after Sunday 23:59 |
 | Total practice time | Time spent in practices, without pauses of 3 minutes or more |
 
 A practice adds a completion when it finishes, or when you end it with Esc after every word was shown. The time is saved in both cases, and also when you press Control-C or close the window.

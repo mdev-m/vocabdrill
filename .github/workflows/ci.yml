@@ -1,8 +1,6 @@
 name: CI
 
 on:
-  push:
-    branches: [main]
   pull_request:
     types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
@@ -55,7 +53,6 @@ jobs:
 
   mutation-testing:
     name: Mutation testing
-    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     timeout-minutes: 15
     needs: build-and-test

@@ -198,4 +198,20 @@ public sealed class MessagesTests
     {
         Assert.Equal("Could not read the file: general error.", Messages.FileReadFailed);
     }
+
+    [Theory]
+    [InlineData("0 minutes", "Today practice time: 0 minutes")]
+    [InlineData("35 minutes", "Today practice time: 35 minutes")]
+    public void TodayTime_Time_ReturnsSpecText(string time, string expected)
+    {
+        Assert.Equal(expected, Messages.TodayTime(time));
+    }
+
+    [Theory]
+    [InlineData("0 minutes", "Week practice time: 0 minutes")]
+    [InlineData("2 hours, 10 minutes", "Week practice time: 2 hours, 10 minutes")]
+    public void WeekTime_Time_ReturnsSpecText(string time, string expected)
+    {
+        Assert.Equal(expected, Messages.WeekTime(time));
+    }
 }

@@ -37,6 +37,11 @@ public sealed class AppMenuTests : IDisposable
 
     private const string FirstPageLine = "1–100 of 101. Press → for the next page.";
 
+    private const string NoPracticeTimes =
+        "Today practice time: 0 minutes\n"
+        + "Week practice time: 0 minutes\n"
+        + "Total practice time: 0 minutes\n";
+
     private const string LastPageLine = "101–101 of 101. Press ← for the previous page.";
 
     private const string Voices =
@@ -131,7 +136,7 @@ public sealed class AppMenuTests : IDisposable
             + new string('_', 80) + "\n"
             + "1      animals" + Spaces(48) + "1      0\n"
             + "\n"
-            + "Total practice time: 0 minutes\n"
+            + NoPracticeTimes
             + Prompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
@@ -150,7 +155,7 @@ public sealed class AppMenuTests : IDisposable
         var lastScreen = LastScreen();
         Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
         Assert.Contains("\n1      file001" + Spaces(48) + "1      0\n", lastScreen, StringComparison.Ordinal);
-        Assert.EndsWith(FirstPageLine + "\n\nTotal practice time: 0 minutes\n" + Prompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
+        Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + Prompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -223,9 +228,157 @@ public sealed class AppMenuTests : IDisposable
             + new string('=', 36) + " FRENCH " + new string('=', 36) + "\n"
             + "2      verbs" + Spaces(50) + "1      1\n"
             + "\n"
+            + "Today practice time: 0 minutes\n"
+            + "Week practice time: 0 minutes\n"
             + "Total practice time: 1 hour, 7 minutes\n"
             + Prompt + QuitAnswered,
             MenuOutput);
+    }
+
+    [Fact]
+    public void RunMenu_StatisticsWithRecentPractice_ShowsTodayWeekAndTotalPracticeTimes()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        WriteStatistics(
+            "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 2, \"TotalPracticeSeconds\": 3720," +
+            " \"LastPracticeDate\": \"2026-07-14\", \"DayPracticeSeconds\": 2100, \"WeekPracticeSeconds\": 2700}," +
+            " {\"FileId\": \"0b1c2d3e\", \"FileCompletions\": 1, \"TotalPracticeSeconds\": 6000," +
+            " \"LastPracticeDate\": \"2026-07-13\", \"DayPracticeSeconds\": 600, \"WeekPracticeSeconds\": 5100}," +
+            " {\"FileId\": \"c1d2e3f4\", \"FileCompletions\": 1, \"TotalPracticeSeconds\": 900," +
+            " \"LastPracticeDate\": \"2026-07-12\", \"DayPracticeSeconds\": 900, \"WeekPracticeSeconds\": 900}]");
+        var app = StartApp();
+        _terminal.QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(
+            "\n\n"
+            + "Today practice time: 35 minutes\n"
+            + "Week practice time: 2 hours, 10 minutes\n"
+            + "Total practice time: 2 hours, 57 minutes\n"
+            + Prompt + QuitAnswered,
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_PracticeFinishedAfterEarlierPracticeToday_AddsSecondsToTodayWeekAndTotal()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        WriteStatistics(
+            "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 0, \"TotalPracticeSeconds\": 3000," +
+            " \"LastPracticeDate\": \"2026-07-14\", \"DayPracticeSeconds\": 600, \"WeekPracticeSeconds\": 1200}]");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(125)))
+            .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(
+            "\n\n"
+            + "Today practice time: 12 minutes\n"
+            + "Week practice time: 22 minutes\n"
+            + "Total practice time: 52 minutes\n"
+            + Prompt + QuitAnswered,
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(1, "2 minutes")]
+    [InlineData(5, "2 minutes")]
+    [InlineData(6, "0 minutes")]
+    public void RunMenu_MenuRedrawnDaysAfterPractice_ShowsTodayZeroAndWeekUntilMonday(int days, string week)
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(125)))
+            .Type("chat").Press(Keys.Enter, Keys.Char('x'))
+            .Do(() => _clock.JumpWallClock(TimeSpan.FromDays(days)))
+            .Press(Keys.Escape, Keys.Char('n')).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(
+            "\n\n"
+            + "Today practice time: 0 minutes\n"
+            + "Week practice time: " + week + "\n"
+            + "Total practice time: 2 minutes\n"
+            + Prompt + QuitAnswered,
+            LastScreen(),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_LocalDateAheadOfUtcDate_ShowsTodayAndWeekForLocalDate()
+    {
+        SetLocalClock(new DateTimeOffset(2026, 12, 3, 23, 30, 0, TimeSpan.Zero));
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        WriteStatistics(
+            "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 0, \"TotalPracticeSeconds\": 3000," +
+            " \"LastPracticeDate\": \"2026-12-04\", \"DayPracticeSeconds\": 2100, \"WeekPracticeSeconds\": 2700}]");
+        var app = StartApp();
+        _terminal.QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(
+            "\n\n"
+            + "Today practice time: 35 minutes\n"
+            + "Week practice time: 45 minutes\n"
+            + "Total practice time: 50 minutes\n"
+            + Prompt + QuitAnswered,
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_PracticeFinishedWhenLocalDateIsAheadOfUtcDate_SavesLocalDate()
+    {
+        SetLocalClock(new DateTimeOffset(2026, 12, 3, 23, 30, 0, TimeSpan.Zero));
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(7)))
+            .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Equal(("2026-12-04", 7L, 7L), StoredRecentPractice());
+    }
+
+    [Fact]
+    public void RunMenu_PracticeStartedSundayAndSavedAfterMidnight_SavesMondayWithOnlyThisPractice()
+    {
+        SetLocalClock(new DateTimeOffset(2026, 12, 6, 22, 59, 50, TimeSpan.Zero));
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        WriteStatistics(
+            "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 0, \"TotalPracticeSeconds\": 3000," +
+            " \"LastPracticeDate\": \"2026-12-06\", \"DayPracticeSeconds\": 600, \"WeekPracticeSeconds\": 1200}]");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(15)))
+            .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Equal(("2026-12-07", 15L, 15L), StoredRecentPractice());
     }
 
     [Fact]
@@ -529,6 +682,8 @@ public sealed class AppMenuTests : IDisposable
             + new string('_', 80) + "\n"
             + "1      animals" + Spaces(48) + "1      1\n"
             + "\n"
+            + "Today practice time: 2 minutes\n"
+            + "Week practice time: 2 minutes\n"
             + "Total practice time: 2 minutes\n"
             + Prompt + QuitAnswered,
             MenuOutput,
@@ -555,7 +710,7 @@ public sealed class AppMenuTests : IDisposable
             + new string('_', 80) + "\n"
             + "1      animals" + Spaces(48) + "2      0\n"
             + "\n"
-            + "Total practice time: 0 minutes\n"
+            + NoPracticeTimes
             + Prompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
@@ -857,7 +1012,7 @@ public sealed class AppMenuTests : IDisposable
             + "101    file101" + Spaces(48) + "1      0\n"
             + LastPageLine + "\n"
             + "\n"
-            + "Total practice time: 0 minutes\n"
+            + NoPracticeTimes
             + Prompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
@@ -876,7 +1031,7 @@ public sealed class AppMenuTests : IDisposable
         var lastScreen = LastScreen();
         Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
         Assert.Contains("\n1      file001" + Spaces(48) + "1      0\n", lastScreen, StringComparison.Ordinal);
-        Assert.EndsWith(FirstPageLine + "\n\nTotal practice time: 0 minutes\n" + Prompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
+        Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + Prompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -891,7 +1046,7 @@ public sealed class AppMenuTests : IDisposable
 
         Assert.Equal(1, Occurrences(MenuOutput, Welcome));
         Assert.EndsWith(
-            FirstPageLine + "\n\nTotal practice time: 0 minutes\n" + Prompt + "drinks\nFile not found.\n" + Prompt + QuitAnswered,
+            FirstPageLine + "\n\n" + NoPracticeTimes + Prompt + "drinks\nFile not found.\n" + Prompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -908,7 +1063,7 @@ public sealed class AppMenuTests : IDisposable
 
         Assert.Equal(2, Occurrences(MenuOutput, Welcome));
         Assert.EndsWith(
-            LastPageLine + "\n\nTotal practice time: 0 minutes\n" + Prompt + "drinks\nFile not found.\n" + Prompt + QuitAnswered,
+            LastPageLine + "\n\n" + NoPracticeTimes + Prompt + "drinks\nFile not found.\n" + Prompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -928,7 +1083,7 @@ public sealed class AppMenuTests : IDisposable
 
         var lastScreen = LastScreen();
         Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
-        Assert.EndsWith(FirstPageLine + "\n\nTotal practice time: 0 minutes\n" + Prompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
+        Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + Prompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1233,6 +1388,22 @@ public sealed class AppMenuTests : IDisposable
             record.GetProperty("FileId").GetString()!,
             record.GetProperty("FileCompletions").GetInt32(),
             record.GetProperty("TotalPracticeSeconds").GetInt64()))];
+    }
+
+    private (string Date, long DaySeconds, long WeekSeconds) StoredRecentPractice()
+    {
+        using var document = System.Text.Json.JsonDocument.Parse(File.ReadAllText(StatisticsPath));
+        var record = Assert.Single(document.RootElement.EnumerateArray());
+        return (
+            record.GetProperty("LastPracticeDate").GetString()!,
+            record.GetProperty("DayPracticeSeconds").GetInt64(),
+            record.GetProperty("WeekPracticeSeconds").GetInt64());
+    }
+
+    private void SetLocalClock(DateTimeOffset utcNow)
+    {
+        _clock.Zone = TimeZoneInfo.CreateCustomTimeZone("UTC+01", TimeSpan.FromHours(1), "UTC+01", "UTC+01");
+        _clock.SetWallClock(utcNow);
     }
 
     private string LastScreen()

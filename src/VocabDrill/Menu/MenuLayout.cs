@@ -18,7 +18,7 @@ internal static class MenuLayout
         IReadOnlyList<MenuRow> rows,
         int page,
         int fileCompletionsForSuccess,
-        long totalPracticeSeconds,
+        PracticeTotals totals,
         IReadOnlyList<string> messages)
     {
         var lines = messages.Select(Plain).ToList();
@@ -33,7 +33,7 @@ internal static class MenuLayout
         }
 
         lines.Add(Plain(string.Empty));
-        lines.Add(Plain(Messages.TotalTime(StatisticsModule.FormatTotalTime(totalPracticeSeconds))));
+        lines.Add(Plain(Messages.TotalTime(StatisticsModule.FormatTotalTime(totals.TotalSeconds))));
         return lines;
     }
 

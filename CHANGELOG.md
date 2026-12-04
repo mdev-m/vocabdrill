@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.5.0] - 2026-12-04
+
 ### Added
 
 - Today and week practice time: the menu shows `Today practice time` and `Week practice time` above `Total practice time`. Today starts again from 0 after 23:59, the week (Monday to Sunday) after Sunday 23:59, both by the local clock. Earlier progress stays in the total.
@@ -70,7 +72,8 @@ First release.
 - Confirmation questions before ending a practice (`End this session? (y/n)`) and before quitting from the menu (`Quit vocabdrill? (y/n)`).
 - Install script for macOS on Apple silicon, with 15 English–French demo word lists.
 
-[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.4.0...HEAD
+[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.5.0...HEAD
+[1.5.0]: https://github.com/mdev-m/vocabdrill/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/mdev-m/vocabdrill/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/mdev-m/vocabdrill/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/mdev-m/vocabdrill/compare/v1.2.0...v1.3.0

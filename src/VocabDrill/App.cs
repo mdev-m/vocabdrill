@@ -253,7 +253,7 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
             : null;
         Action<long, bool> record = id is null
             ? (_, _) => { }
-            : (seconds, completed) => StatisticsModule.RecordPractice(_appFolder, id, seconds, completed);
+            : (seconds, completed) => StatisticsModule.RecordPractice(_appFolder, id, seconds, completed, DateOnly.FromDateTime(_timeProvider.GetLocalNow().DateTime));
         var practice = new PracticeModule(_terminal, exercises, notes, repetitions, _random, _timeProvider, colors, speak, new PracticeOptions(Config.AutoPlay, Config.DisplayVocabularyOnStart, Config.AutoTips), record);
         Volatile.Write(ref _practice, practice);
         practice.Run();

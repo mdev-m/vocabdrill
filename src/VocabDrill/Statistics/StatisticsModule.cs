@@ -34,7 +34,7 @@ internal static class StatisticsModule
         }
     }
 
-    internal static void RecordPractice(string appFolder, string fileId, long seconds, bool completed)
+    internal static void RecordPractice(string appFolder, string fileId, long seconds, bool completed, DateOnly today)
     {
         var dataFolder = Path.Combine(appFolder, AppPaths.DataFolder);
         var path = Path.Combine(dataFolder, StatisticsFileName);
@@ -66,6 +66,9 @@ internal static class StatisticsModule
 
     internal static long TotalPracticeSeconds(IEnumerable<StatisticsRecord> records) =>
         records.Sum(record => record.TotalPracticeSeconds);
+
+    internal static PracticeTotals Totals(IEnumerable<StatisticsRecord> records, DateOnly today) =>
+        throw new NotImplementedException();
 
     private static StoredStatistics Read(string path)
     {

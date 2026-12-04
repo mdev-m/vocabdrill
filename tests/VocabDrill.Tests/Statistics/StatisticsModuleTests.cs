@@ -126,7 +126,7 @@ public sealed class StatisticsModuleTests : IDisposable
     }
 
     [Fact]
-    public void Totals_SeveralRecords_ReturnsSumOfAllRecordsAsTotal()
+    public void Totals_SeveralRecordsWithoutRecentPractice_ReturnsSumOfAllRecordsAsTotal()
     {
         StatisticsRecord[] records =
         [
@@ -135,31 +135,13 @@ public sealed class StatisticsModuleTests : IDisposable
             new("c1d2e3f4", 1, 845),
         ];
 
-        var result = StatisticsModule.Totals(records, Friday).TotalSeconds;
+        var result = StatisticsModule.Totals(records, Friday);
 
-        Assert.Equal(2685, result);
+        Assert.Equal(new PracticeTotals(0, 0, 2685), result);
     }
 
     [Fact]
-    public void Totals_OneRecord_ReturnsItsSecondsAsTotal()
-    {
-        StatisticsRecord[] records = [new("7f3a9c2e", 3, 1840)];
-
-        var result = StatisticsModule.Totals(records, Friday).TotalSeconds;
-
-        Assert.Equal(1840, result);
-    }
-
-    [Fact]
-    public void Totals_NoRecords_ReturnsZeroTotal()
-    {
-        var result = StatisticsModule.Totals([], Friday).TotalSeconds;
-
-        Assert.Equal(0, result);
-    }
-
-    [Fact]
-    public void Totals_SumAboveIntMaxValue_ReturnsExactTotal()
+    public void Totals_TotalSumAboveIntMaxValue_ReturnsExactTotal()
     {
         StatisticsRecord[] records =
         [
@@ -167,9 +149,9 @@ public sealed class StatisticsModuleTests : IDisposable
             new("0b4d1e85", 1, 2_147_483_647),
         ];
 
-        var result = StatisticsModule.Totals(records, Friday).TotalSeconds;
+        var result = StatisticsModule.Totals(records, Friday);
 
-        Assert.Equal(4_294_967_294, result);
+        Assert.Equal(new PracticeTotals(0, 0, 4_294_967_294), result);
     }
 
     [Fact]
@@ -577,7 +559,9 @@ public sealed class StatisticsModuleTests : IDisposable
     {
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed, Friday);
 
-        Assert.Equal([new StatisticsRecord("7f3a9c2e", expectedCompletions, 845)], ReadSavedRecords(_folder.Path));
+        Assert.Equal(
+            [new StatisticsRecord("7f3a9c2e", expectedCompletions, 845, new RecentPractice(Friday, 845, 845))],
+            ReadSavedRecords(_folder.Path));
     }
 
     [Fact]
@@ -597,7 +581,9 @@ public sealed class StatisticsModuleTests : IDisposable
 
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed, Friday);
 
-        Assert.Equal([new StatisticsRecord("7f3a9c2e", expectedCompletions, 845)], ReadSavedRecords(_folder.Path));
+        Assert.Equal(
+            [new StatisticsRecord("7f3a9c2e", expectedCompletions, 845, new RecentPractice(Friday, 845, 845))],
+            ReadSavedRecords(_folder.Path));
     }
 
     [Theory]
@@ -611,7 +597,9 @@ public sealed class StatisticsModuleTests : IDisposable
 
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed, Friday);
 
-        Assert.Equal([new StatisticsRecord("7f3a9c2e", expectedCompletions, 2685)], ReadSavedRecords(_folder.Path));
+        Assert.Equal(
+            [new StatisticsRecord("7f3a9c2e", expectedCompletions, 2685, new RecentPractice(Friday, 845, 845))],
+            ReadSavedRecords(_folder.Path));
     }
 
     [Fact]
@@ -623,7 +611,9 @@ public sealed class StatisticsModuleTests : IDisposable
 
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true, Friday);
 
-        Assert.Equal([new StatisticsRecord("7f3a9c2e", 4, 2685)], ReadSavedRecords(_folder.Path));
+        Assert.Equal(
+            [new StatisticsRecord("7f3a9c2e", 4, 2685, new RecentPractice(Friday, 845, 845))],
+            ReadSavedRecords(_folder.Path));
     }
 
     [Fact]
@@ -644,7 +634,7 @@ public sealed class StatisticsModuleTests : IDisposable
         Assert.Equal(
             [
                 new StatisticsRecord("0b4d1e85", 1, 61),
-                new StatisticsRecord("7f3a9c2e", 4, 1845),
+                new StatisticsRecord("7f3a9c2e", 4, 1845, new RecentPractice(Friday, 5, 5)),
                 new StatisticsRecord("c1d2e3f4", 0, 0),
             ],
             ReadSavedRecords(_folder.Path));
@@ -670,7 +660,7 @@ public sealed class StatisticsModuleTests : IDisposable
             [
                 new StatisticsRecord("7f3a9c2e", 3, 1840),
                 new StatisticsRecord("c1d2e3f4", 12, 5730),
-                new StatisticsRecord("0b4d1e85", expectedCompletions, 61),
+                new StatisticsRecord("0b4d1e85", expectedCompletions, 61, new RecentPractice(Friday, 61, 61)),
             ],
             ReadSavedRecords(_folder.Path));
     }
@@ -682,7 +672,9 @@ public sealed class StatisticsModuleTests : IDisposable
 
         StatisticsModule.RecordPractice(_folder.Path, "0b4d1e85", 61, completed: false, Friday);
 
-        Assert.Equal([new StatisticsRecord("0b4d1e85", 0, 61)], ReadSavedRecords(_folder.Path));
+        Assert.Equal(
+            [new StatisticsRecord("0b4d1e85", 0, 61, new RecentPractice(Friday, 61, 61))],
+            ReadSavedRecords(_folder.Path));
     }
 
     [Fact]
@@ -705,7 +697,7 @@ public sealed class StatisticsModuleTests : IDisposable
         Assert.Equal(
             [
                 new StatisticsRecord("0b4d1e85", 1, 61),
-                new StatisticsRecord("7f3a9c2e", 4, 2685),
+                new StatisticsRecord("7f3a9c2e", 4, 2685, new RecentPractice(Friday, 845, 845)),
             ],
             ReadSavedRecords(_folder.Path));
     }
@@ -719,7 +711,9 @@ public sealed class StatisticsModuleTests : IDisposable
 
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 2_147_483_647, completed: false, Friday);
 
-        Assert.Equal([new StatisticsRecord("7f3a9c2e", 3, 4_294_967_294)], ReadSavedRecords(_folder.Path));
+        Assert.Equal(
+            [new StatisticsRecord("7f3a9c2e", 3, 4_294_967_294, new RecentPractice(Friday, 2_147_483_647, 2_147_483_647))],
+            ReadSavedRecords(_folder.Path));
     }
 
     [Fact]
@@ -753,7 +747,9 @@ public sealed class StatisticsModuleTests : IDisposable
 
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true, Friday);
 
-        Assert.Equal([new StatisticsRecord("7f3a9c2e", 1, 845)], ReadSavedRecords(_folder.Path));
+        Assert.Equal(
+            [new StatisticsRecord("7f3a9c2e", 1, 845, new RecentPractice(Friday, 845, 845))],
+            ReadSavedRecords(_folder.Path));
     }
 
     [Theory]
@@ -895,18 +891,7 @@ public sealed class StatisticsModuleTests : IDisposable
     [Fact]
     public void Load_RecordWithRecentPracticeFields_ReturnsRecordWithRecentPractice()
     {
-        _folder.CreateFile(
-            """
-            [{
-              "FileId": "7f3a9c2e",
-              "FileCompletions": 3,
-              "TotalPracticeSeconds": 1840,
-              "LastPracticeDate": "2026-12-04",
-              "DayPracticeSeconds": 600,
-              "WeekPracticeSeconds": 1800
-            }]
-            """,
-            DataEntry(StatisticsFileName));
+        _folder.CreateFile(RecordWithRecentPractice("\"2026-12-04\"", "600", "1800"), DataEntry(StatisticsFileName));
 
         var result = StatisticsModule.Load(_folder.Path, Clock);
 
@@ -1020,7 +1005,7 @@ public sealed class StatisticsModuleTests : IDisposable
 
         Assert.Equal(
             [new StatisticsRecord("7f3a9c2e", 1, 120, new RecentPractice(Friday, 120, 120))],
-            ReadSavedFullRecords(_folder.Path));
+            ReadSavedRecords(_folder.Path));
     }
 
     [Fact]
@@ -1034,7 +1019,7 @@ public sealed class StatisticsModuleTests : IDisposable
 
         Assert.Equal(
             [new StatisticsRecord("7f3a9c2e", 4, 1960, new RecentPractice(Friday, 120, 120))],
-            ReadSavedFullRecords(_folder.Path));
+            ReadSavedRecords(_folder.Path));
     }
 
     [Theory]
@@ -1055,24 +1040,13 @@ public sealed class StatisticsModuleTests : IDisposable
         long expectedDaySeconds,
         long expectedWeekSeconds)
     {
-        _folder.CreateFile(
-            $$"""
-            [{
-              "FileId": "7f3a9c2e",
-              "FileCompletions": 3,
-              "TotalPracticeSeconds": 1840,
-              "LastPracticeDate": "{{lastPracticeDate}}",
-              "DayPracticeSeconds": 50,
-              "WeekPracticeSeconds": 400
-            }]
-            """,
-            DataEntry(StatisticsFileName));
+        _folder.CreateFile(RecordWithRecentPractice($"\"{lastPracticeDate}\"", "50", "400"), DataEntry(StatisticsFileName));
 
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 120, completed: true, Date(saveDate));
 
         Assert.Equal(
             [new StatisticsRecord("7f3a9c2e", 4, 1960, new RecentPractice(Date(saveDate), expectedDaySeconds, expectedWeekSeconds))],
-            ReadSavedFullRecords(_folder.Path));
+            ReadSavedRecords(_folder.Path));
     }
 
     [Fact]
@@ -1101,7 +1075,7 @@ public sealed class StatisticsModuleTests : IDisposable
                 new StatisticsRecord("c1d2e3f4", 12, 5730, new RecentPractice(new DateOnly(2026, 11, 29), 900, 900)),
                 new StatisticsRecord("7f3a9c2e", 3, 1960, new RecentPractice(Friday, 120, 120)),
             ],
-            ReadSavedFullRecords(_folder.Path));
+            ReadSavedRecords(_folder.Path));
     }
 
     [Fact]
@@ -1134,11 +1108,14 @@ public sealed class StatisticsModuleTests : IDisposable
         RecordWithRecentPractice("\"04.12.2026\"", "600", "1800"),
         RecordWithRecentPractice("\"2026-12-04T10:00:00\"", "600", "1800"),
         RecordWithRecentPractice("\"\"", "600", "1800"),
+        RecordWithRecentPractice("\" 2026-12-04\"", "600", "1800"),
+        RecordWithRecentPractice("\"2026-12-04 \"", "600", "1800"),
         RecordWithRecentPractice("20261204", "600", "1800"),
         RecordWithRecentPractice("null", "600", "1800"),
         RecordWithRecentPractice("\"2026-12-04\"", "-1", "1800"),
         RecordWithRecentPractice("\"2026-12-04\"", "1.5", "1800"),
         RecordWithRecentPractice("\"2026-12-04\"", "600.0", "1800"),
+        RecordWithRecentPractice("\"2026-12-04\"", "1e3", "1800"),
         RecordWithRecentPractice("\"2026-12-04\"", "\"600\"", "1800"),
         RecordWithRecentPractice("\"2026-12-04\"", "null", "1800"),
         RecordWithRecentPractice("\"2026-12-04\"", "9223372036854775808", "1800"),
@@ -1220,21 +1197,8 @@ public sealed class StatisticsModuleTests : IDisposable
     private static TimeZoneInfo LocalZone(TimeSpan offset) =>
         TimeZoneInfo.CreateCustomTimeZone("vocabdrill-test", offset, "vocabdrill-test", "vocabdrill-test");
 
-    private static List<StatisticsRecord> ReadSavedRecords(string appFolder)
-    {
-        using var document = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(appFolder, DataFolderName, StatisticsFileName)));
-        return document.RootElement.EnumerateArray()
-            .Select(element => new StatisticsRecord(
-                element.GetProperty("FileId").GetString()!,
-                element.GetProperty("FileCompletions").GetInt32(),
-                element.GetProperty("TotalPracticeSeconds").GetInt64()))
-            .ToList();
-    }
-
-    private static List<StatisticsRecord> ReadSavedFullRecords(string appFolder)
-    {
-        using var document = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(appFolder, DataFolderName, StatisticsFileName)));
-        return document.RootElement.EnumerateArray()
+    private static List<StatisticsRecord> ReadSavedRecords(string appFolder) =>
+        ReadSavedFile(appFolder, root => root.EnumerateArray()
             .Select(element => new StatisticsRecord(
                 element.GetProperty("FileId").GetString()!,
                 element.GetProperty("FileCompletions").GetInt32(),
@@ -1245,27 +1209,26 @@ public sealed class StatisticsModuleTests : IDisposable
                         element.GetProperty("DayPracticeSeconds").GetInt64(),
                         element.GetProperty("WeekPracticeSeconds").GetInt64())
                     : null))
-            .ToList();
-    }
+            .ToList());
 
-    private static Dictionary<string, string> ReadSavedRawFields(string appFolder, string fileId)
-    {
-        using var document = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(appFolder, DataFolderName, StatisticsFileName)));
-        return document.RootElement.EnumerateArray()
+    private static Dictionary<string, string> ReadSavedRawFields(string appFolder, string fileId) =>
+        ReadSavedFile(appFolder, root => root.EnumerateArray()
             .Single(element => element.GetProperty("FileId").GetString() == fileId)
             .EnumerateObject()
-            .ToDictionary(property => property.Name, property => property.Value.GetRawText(), StringComparer.Ordinal);
-    }
+            .ToDictionary(property => property.Name, property => property.Value.GetRawText(), StringComparer.Ordinal));
 
-    private static List<string[]> ReadSavedFieldNames(string appFolder)
-    {
-        using var document = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(appFolder, DataFolderName, StatisticsFileName)));
-        return document.RootElement.EnumerateArray()
+    private static List<string[]> ReadSavedFieldNames(string appFolder) =>
+        ReadSavedFile(appFolder, root => root.EnumerateArray()
             .Select(element => element.EnumerateObject()
                 .Select(property => property.Name)
                 .Order(StringComparer.Ordinal)
                 .ToArray())
-            .ToList();
+            .ToList());
+
+    private static T ReadSavedFile<T>(string appFolder, Func<JsonElement, T> read)
+    {
+        using var document = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(appFolder, DataFolderName, StatisticsFileName)));
+        return read(document.RootElement);
     }
 
     private string DataFolder => Path.Combine(_folder.Path, DataFolderName);

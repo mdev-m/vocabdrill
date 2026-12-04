@@ -4,7 +4,7 @@
     <OutputType>Exe</OutputType>
     <AssemblyName>vocabdrill</AssemblyName>
     <RootNamespace>VocabDrill</RootNamespace>
-    <Version>1.4.0</Version>
+    <Version>1.5.0</Version>
   </PropertyGroup>
 
   <!-- Applied by `dotnet publish -r osx-arm64` -->

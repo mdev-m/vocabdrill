@@ -68,7 +68,7 @@ ________________________________________________________________________________
 7. Keep answering until every word is done. vocabdrill then shows `CONGRATULATIONS!!!` and your practice time.
 8. Press any key to return to the menu.
 
-The `fruit` row now shows `1` under Completions, and the total practice time has grown. After 3 completions, the row turns green, the Success color of the default theme.
+The `fruit` row now shows `1` under Completions, and the practice time lines for today, this week, and the total have grown. After 3 completions, the row turns green, the Success color of the default theme.
 
 ## Stop a practice early
 

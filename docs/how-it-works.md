@@ -24,7 +24,9 @@ The Completions column is a simple measure of how well you know a list. When it 
 
 The timer starts when the first word appears and stops when the practice ends. If you don't press a key for 3 minutes, the time after your last key press does not count, so a break or an interruption does not inflate your practice time. The timer resumes with your next key press.
 
-Each practice adds its time to the total shown under the menu. The total includes archived and deleted lists, so it is the time you spent with vocabdrill overall.
+Each practice adds its time to the three lines under the menu: today, this week, and the total. All three include archived and deleted lists, so the total is the time you spent with vocabdrill overall.
+
+Today and this week follow your Mac's clock: today starts again from 0 after 23:59, and the week runs from Monday to Sunday, starting again from 0 after Sunday 23:59. A practice counts for the day it ends, so a practice that runs past midnight counts for the new day. Practices saved by vocabdrill 1.4 or earlier count only in the total.
 
 ## How progress stays with a file
 

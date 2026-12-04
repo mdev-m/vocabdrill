@@ -8,9 +8,13 @@ internal static class StatisticsModule
 {
     private const string StatisticsFileName = "statistics.json";
     private const string DateFormat = "yyyy-MM-dd";
+    private const string FileIdField = "FileId";
+    private const string FileCompletionsField = "FileCompletions";
+    private const string TotalPracticeSecondsField = "TotalPracticeSeconds";
     private const string LastPracticeDateField = "LastPracticeDate";
     private const string DayPracticeSecondsField = "DayPracticeSeconds";
     private const string WeekPracticeSecondsField = "WeekPracticeSeconds";
+    private static readonly string[] RecentPracticeFields = [LastPracticeDateField, DayPracticeSecondsField, WeekPracticeSecondsField];
 
     internal static string FormatPracticeTime(long seconds) =>
         $"{Quantity(seconds / 60, "minute")}, {Quantity(seconds % 60, "second")}";
@@ -68,15 +72,11 @@ internal static class StatisticsModule
         Write(path, records);
     }
 
-    internal static PracticeTotals Totals(IEnumerable<StatisticsRecord> records, DateOnly today)
-    {
-        var list = records.ToList();
-        var weekStart = WeekStart(today);
-        return new PracticeTotals(
-            list.Sum(record => record.Recent is { } recent && recent.Date == today ? recent.DaySeconds : 0),
-            list.Sum(record => record.Recent is { } recent && WeekStart(recent.Date) == weekStart ? recent.WeekSeconds : 0),
-            list.Sum(record => record.TotalPracticeSeconds));
-    }
+    internal static PracticeTotals Totals(IReadOnlyList<StatisticsRecord> records, DateOnly today) =>
+        new(
+            records.Sum(record => record.Recent?.DaySecondsOn(today) ?? 0),
+            records.Sum(record => record.Recent?.WeekSecondsIn(today) ?? 0),
+            records.Sum(record => record.TotalPracticeSeconds));
 
     private static StoredStatistics Read(string path)
     {
@@ -124,15 +124,8 @@ internal static class StatisticsModule
         };
     }
 
-    private static RecentPractice AddRecentPractice(RecentPractice? recent, long seconds, DateOnly today)
-    {
-        var daySeconds = recent is not null && recent.Date == today ? recent.DaySeconds : 0;
-        var weekSeconds = recent is not null && WeekStart(recent.Date) == WeekStart(today) ? recent.WeekSeconds : 0;
-        return new RecentPractice(today, daySeconds + seconds, weekSeconds + seconds);
-    }
-
-    private static DateOnly WeekStart(DateOnly date) =>
-        date.AddDays(-(((int)date.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7));
+    private static RecentPractice AddRecentPractice(RecentPractice? recent, long seconds, DateOnly today) =>
+        new(today, (recent?.DaySecondsOn(today) ?? 0) + seconds, (recent?.WeekSecondsIn(today) ?? 0) + seconds);
 
     private static void Write(string path, List<StatisticsRecord> records)
     {
@@ -148,9 +141,9 @@ internal static class StatisticsModule
         foreach (var record in records)
         {
             writer.WriteStartObject();
-            writer.WriteString("FileId", record.FileId);
-            writer.WriteNumber("FileCompletions", record.FileCompletions);
-            writer.WriteNumber("TotalPracticeSeconds", record.TotalPracticeSeconds);
+            writer.WriteString(FileIdField, record.FileId);
+            writer.WriteNumber(FileCompletionsField, record.FileCompletions);
+            writer.WriteNumber(TotalPracticeSecondsField, record.TotalPracticeSeconds);
             if (record.Recent is { } recent)
             {
                 writer.WriteString(LastPracticeDateField, recent.Date.ToString(DateFormat, CultureInfo.InvariantCulture));
@@ -205,8 +198,8 @@ internal static class StatisticsModule
         record = null;
         if (element.ValueKind != JsonValueKind.Object
             || !TryGetFileId(element, out var fileId)
-            || !JsonFields.TryGetInt32InRange(element, "FileCompletions", 0, int.MaxValue, out var fileCompletions)
-            || !JsonFields.TryGetInt64InRange(element, "TotalPracticeSeconds", 0, long.MaxValue, out var totalPracticeSeconds)
+            || !JsonFields.TryGetInt32InRange(element, FileCompletionsField, 0, int.MaxValue, out var fileCompletions)
+            || !JsonFields.TryGetInt64InRange(element, TotalPracticeSecondsField, 0, long.MaxValue, out var totalPracticeSeconds)
             || !TryGetRecentPractice(element, out var recent))
         {
             return false;
@@ -219,9 +212,7 @@ internal static class StatisticsModule
     private static bool TryGetRecentPractice(JsonElement element, out RecentPractice? recent)
     {
         recent = null;
-        if (!element.TryGetProperty(LastPracticeDateField, out _)
-            && !element.TryGetProperty(DayPracticeSecondsField, out _)
-            && !element.TryGetProperty(WeekPracticeSecondsField, out _))
+        if (!RecentPracticeFields.Any(field => element.TryGetProperty(field, out _)))
         {
             return true;
         }
@@ -240,7 +231,7 @@ internal static class StatisticsModule
 
     private static bool TryGetFileId(JsonElement element, [NotNullWhen(true)] out string? fileId)
     {
-        if (JsonFields.TryGetString(element, "FileId", out fileId) && FileIdentity.IsId(fileId))
+        if (JsonFields.TryGetString(element, FileIdField, out fileId) && FileIdentity.IsId(fileId))
         {
             return true;
         }

@@ -965,6 +965,134 @@ public sealed class InputReaderTests
     }
 
     [Fact]
+    public void ReadYesNoDefaultYes_Enter_ReturnsTrue()
+    {
+        var terminal = new ScriptedTerminal(Keys.Enter);
+
+        var result = InputReader.ReadYesNoDefaultYes(terminal);
+
+        Assert.True(result);
+    }
+
+    [Fact]
+    public void ReadYesNoDefaultYes_Enter_EchoesOnlyNewLine()
+    {
+        var terminal = new ScriptedTerminal(Keys.Enter);
+
+        InputReader.ReadYesNoDefaultYes(terminal);
+
+        Assert.Equal("\n", terminal.Output);
+    }
+
+    [Theory]
+    [InlineData('y')]
+    [InlineData('Y')]
+    public void ReadYesNoDefaultYes_Yes_ReturnsTrue(char answer)
+    {
+        var terminal = new ScriptedTerminal(Keys.Char(answer));
+
+        var result = InputReader.ReadYesNoDefaultYes(terminal);
+
+        Assert.True(result);
+    }
+
+    [Theory]
+    [InlineData('n')]
+    [InlineData('N')]
+    public void ReadYesNoDefaultYes_No_ReturnsFalse(char answer)
+    {
+        var terminal = new ScriptedTerminal(Keys.Char(answer));
+
+        var result = InputReader.ReadYesNoDefaultYes(terminal);
+
+        Assert.False(result);
+    }
+
+    [Theory]
+    [InlineData('y', "y\n")]
+    [InlineData('Y', "Y\n")]
+    [InlineData('n', "n\n")]
+    [InlineData('N', "N\n")]
+    public void ReadYesNoDefaultYes_Letter_EchoesLetterAsTypedAndNewLine(char answer, string expected)
+    {
+        var terminal = new ScriptedTerminal(Keys.Char(answer));
+
+        InputReader.ReadYesNoDefaultYes(terminal);
+
+        Assert.Equal(expected, terminal.Output);
+    }
+
+    [Fact]
+    public void ReadYesNoDefaultYes_XThenNo_ReturnsFalse()
+    {
+        var terminal = new ScriptedTerminal(Keys.Char('x'), Keys.Char('n'));
+
+        var result = InputReader.ReadYesNoDefaultYes(terminal);
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void ReadYesNoDefaultYes_OtherKeysBeforeNo_EchoOnlyAnswer()
+    {
+        var terminal = new ScriptedTerminal(Keys.Char('x'), Keys.Char('1'), Keys.Char('é'), Keys.Backspace, Keys.LeftArrow, Keys.Char('n'));
+
+        InputReader.ReadYesNoDefaultYes(terminal);
+
+        Assert.Equal("n\n", terminal.Output);
+    }
+
+    [Fact]
+    public void ReadYesNoDefaultYes_OtherKeysBeforeEnter_ReturnsTrue()
+    {
+        var terminal = new ScriptedTerminal(Keys.Char('x'), Keys.Char('1'), Keys.Backspace, Keys.RightArrow, Keys.Enter);
+
+        var result = InputReader.ReadYesNoDefaultYes(terminal);
+
+        Assert.True(result);
+    }
+
+    [Fact]
+    public void ReadYesNoDefaultYes_Escape_ReturnsNull()
+    {
+        var terminal = new ScriptedTerminal(Keys.Escape);
+
+        var result = InputReader.ReadYesNoDefaultYes(terminal);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public void ReadYesNoDefaultYes_Escape_EchoesNothing()
+    {
+        var terminal = new ScriptedTerminal(Keys.Escape);
+
+        InputReader.ReadYesNoDefaultYes(terminal);
+
+        Assert.Equal(string.Empty, terminal.Output);
+    }
+
+    [Fact]
+    public void ReadYesNoDefaultYes_XThenEscape_ReturnsNull()
+    {
+        var terminal = new ScriptedTerminal(Keys.Char('x'), Keys.Escape);
+
+        var result = InputReader.ReadYesNoDefaultYes(terminal);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
+    public void ReadYesNoDefaultYes_KeysAfterAnswer_AreNotRead()
+    {
+        var terminal = new ScriptedTerminal(Keys.Enter, Keys.Char('n'));
+
+        InputReader.ReadYesNoDefaultYes(terminal);
+
+        Assert.Equal(1, terminal.RemainingKeys);
+    }
+
+    [Fact]
     public void WaitForEnter_OtherKeysBeforeEnter_ReadsUpToEnter()
     {
         var terminal = new ScriptedTerminal(Keys.Char('x'), Keys.Escape, Keys.Char('y'), Keys.Backspace, Keys.Enter, Keys.Char('a'));

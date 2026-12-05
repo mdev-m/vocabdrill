@@ -33,6 +33,10 @@ public sealed class AppMenuTests : IDisposable
 
     private const string QuitQuestion = "\nQuit vocabdrill? (y/n) ";
 
+    private const string ShufflePrompt = "Shuffle the words? (Y/n) ";
+
+    private const string ShuffleKept = ShufflePrompt + "\n";
+
     private const string QuitAnswered = QuitQuestion + "y\n";
 
     private const string FirstPageLine = "1–100 of 101. Press → for the next page.";
@@ -275,7 +279,7 @@ public sealed class AppMenuTests : IDisposable
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
-            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .StartPractice("1", "1")
             .Do(() => _clock.Advance(TimeSpan.FromSeconds(125)))
             .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
@@ -302,7 +306,7 @@ public sealed class AppMenuTests : IDisposable
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
-            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .StartPractice("1", "1")
             .Do(() => _clock.Advance(TimeSpan.FromSeconds(125)))
             .Type("chat").Press(Keys.Enter, Keys.Char('x'))
             .Do(() => _clock.JumpWallClock(TimeSpan.FromDays(days)))
@@ -353,7 +357,7 @@ public sealed class AppMenuTests : IDisposable
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
-            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .StartPractice("1", "1")
             .Do(() => _clock.Advance(TimeSpan.FromSeconds(7)))
             .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
@@ -374,7 +378,7 @@ public sealed class AppMenuTests : IDisposable
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
-            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .StartPractice("1", "1")
             .Do(() => _clock.Advance(TimeSpan.FromSeconds(15)))
             .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
@@ -609,18 +613,138 @@ public sealed class AppMenuTests : IDisposable
     }
 
     [Fact]
+    public void RunMenu_AcceptedRepetitions_PrintsShufflePromptOnNextLine()
+    {
+        WriteConfig(repetitions: 5);
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        _terminal.Type("1").Press(Keys.Enter).Type("2").Press(Keys.Enter, Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Contains("Enter repetitions per word (5): 2\n" + ShufflePrompt, MenuOutput, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_EscAtShufflePrompt_PrintsFilePromptOnNewLine()
+    {
+        WriteConfig(repetitions: 5);
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(
+            Prompt + "1\nEnter repetitions per word (5): 1\n" + ShufflePrompt + "\n" + Prompt + QuitAnswered,
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_EscAtShufflePrompt_DoesNotRedrawMenu()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Equal(1, Occurrences(MenuOutput, Welcome));
+    }
+
+    [Fact]
+    public void RunMenu_EnterAtShufflePrompt_PracticeShowsRandomPick()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien", "sun\tsoleil");
+        _random.WithPicks(2);
+        var app = StartApp();
+        _terminal.StartPractice("1", "1").Press(Keys.Escape, Keys.Char('y')).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Contains(
+            "Enter repetitions per word (5): 1\n" + ShufflePrompt + "\n" + ClearScreen + "sun\n" + TranslationPrompt,
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData('y')]
+    [InlineData('Y')]
+    public void RunMenu_YesAtShufflePrompt_EchoesAnswerAndPracticeShowsRandomPick(char answer)
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien", "sun\tsoleil");
+        _random.WithPicks(2);
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Char(answer))
+            .Press(Keys.Escape, Keys.Char('y')).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Contains(
+            ShufflePrompt + answer + "\n" + ClearScreen + "sun\n" + TranslationPrompt,
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData('n')]
+    [InlineData('N')]
+    public void RunMenu_NoAtShufflePrompt_EchoesAnswerAndPracticeFollowsFileOrder(char answer)
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien", "sun\tsoleil");
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Char(answer))
+            .Type("chat").Press(Keys.Enter).Type("chien").Press(Keys.Enter).Type("soleil").Press(Keys.Enter, Keys.Char('x'))
+            .QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Contains(
+            ShufflePrompt + answer + "\n" + ClearScreen
+            + "cat\n" + TranslationPrompt + "chat\n" + SuccessColor + "Great!" + TextColor + "\n\n"
+            + "dog\n" + TranslationPrompt + "chien\n" + SuccessColor + "Great!" + TextColor + "\n\n"
+            + "sun\n" + TranslationPrompt + "soleil\n" + SuccessColor + "Great!" + TextColor + "\n\n"
+            + SuccessColor + "CONGRATULATIONS!!!",
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_OtherKeyThenNoAtShufflePrompt_IgnoresKeyAndPracticeFollowsFileOrder()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Char('x'), Keys.Char('n'))
+            .Press(Keys.Escape, Keys.Char('y')).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Contains(ShufflePrompt + "n\n" + ClearScreen + "cat\n" + TranslationPrompt, MenuOutput, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void RunMenu_EmptyRepetitions_PracticeStartsWithClearedScreenAndFirstOriginal()
     {
         WriteConfig(repetitions: 1);
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0);
         var app = StartApp();
-        _terminal.Type("1").Press(Keys.Enter, Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+        _terminal.StartPractice("1", "").Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 
         Assert.Contains(
-            "Enter repetitions per word (1): \n" + ClearScreen + "cat\n" + TranslationPrompt + "chat\n",
+            "Enter repetitions per word (1): \n" + ShuffleKept + ClearScreen + "cat\n" + TranslationPrompt + "chat\n",
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -632,7 +756,7 @@ public sealed class AppMenuTests : IDisposable
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0);
         var app = StartApp();
-        _terminal.Type("1").Press(Keys.Enter, Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+        _terminal.StartPractice("1", "").Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 
@@ -652,7 +776,7 @@ public sealed class AppMenuTests : IDisposable
         _random.WithPicks(0, 0);
         var app = StartApp();
         _terminal
-            .Type("1").Press(Keys.Enter).Type(repetitions).Press(Keys.Enter)
+            .StartPractice("1", repetitions)
             .Type("chat").Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
@@ -669,7 +793,7 @@ public sealed class AppMenuTests : IDisposable
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
-            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .StartPractice("1", "1")
             .Do(() => _clock.Advance(TimeSpan.FromSeconds(125)))
             .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
@@ -699,7 +823,7 @@ public sealed class AppMenuTests : IDisposable
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
         _random.WithPicks(0);
         var app = StartApp();
-        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Escape, Keys.Char('y')).QuitMenu();
+        _terminal.StartPractice("1", "1").Press(Keys.Escape, Keys.Char('y')).QuitMenu();
 
         app.RunMenu();
 
@@ -726,7 +850,7 @@ public sealed class AppMenuTests : IDisposable
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
-            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .StartPractice("1", "1")
             .Do(() => _clock.Advance(TimeSpan.FromSeconds(7)))
             .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
@@ -759,7 +883,7 @@ public sealed class AppMenuTests : IDisposable
         _random.WithId("a1b2c3d4").WithPicks(0);
         var app = StartApp();
         _terminal
-            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .StartPractice("1", "1")
             .Do(() => _clock.Advance(TimeSpan.FromSeconds(7)))
             .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
@@ -776,7 +900,7 @@ public sealed class AppMenuTests : IDisposable
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
-            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .StartPractice("1", "1")
             .Do(() => _clock.Advance(TimeSpan.FromSeconds(4)))
             .Press(Keys.Escape, Keys.Char('y')).QuitMenu();
 
@@ -794,7 +918,7 @@ public sealed class AppMenuTests : IDisposable
         _folder.MakeFolderReadOnly(ContentPath(string.Empty));
         _random.WithId("a1b2c3d4").WithPicks(0).WithId("a1b2c3d4");
         var app = StartApp();
-        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+        _terminal.StartPractice("1", "1").Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 
@@ -810,7 +934,7 @@ public sealed class AppMenuTests : IDisposable
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
-            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .StartPractice("1", "1")
             .Type("pp").Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
@@ -828,7 +952,7 @@ public sealed class AppMenuTests : IDisposable
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
-            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .StartPractice("1", "1")
             .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
@@ -847,7 +971,7 @@ public sealed class AppMenuTests : IDisposable
         var app = StartApp();
         int? callsBeforeAnswer = null;
         _terminal
-            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .StartPractice("1", "1")
             .Do(() => callsBeforeAnswer = _processes.StartCalls.Count)
             .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
@@ -868,7 +992,7 @@ public sealed class AppMenuTests : IDisposable
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
-            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .StartPractice("1", "1")
             .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
@@ -883,12 +1007,12 @@ public sealed class AppMenuTests : IDisposable
         AddFile("furniture.txt", "7f3a9c2e", "a sofa\tun canapé", "a chair\tune chaise");
         _random.WithPicks(0);
         var app = StartApp();
-        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Escape, Keys.Char('y')).QuitMenu();
+        _terminal.StartPractice("1", "1").Press(Keys.Escape, Keys.Char('y')).QuitMenu();
 
         app.RunMenu();
 
         Assert.Contains(
-            "Enter repetitions per word (5): 1\n" + ClearScreen
+            "Enter repetitions per word (5): 1\n" + ShuffleKept + ClearScreen
             + "================================== VOCABULARY ==================================\n"
             + "a sofa   un canapé\n"
             + "a chair  une chaise\n"
@@ -907,13 +1031,13 @@ public sealed class AppMenuTests : IDisposable
             "# vocabdrill-id: 7f3a9c2e\n----\nSome theory about the practice\n----\na cat\tun chat\na window\tune fenêtre\n----\nWindow in a house\n----\n");
         _random.WithPicks(0, 0);
         var app = StartApp();
-        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+        _terminal.StartPractice("1", "1")
             .Type("un chat").Press(Keys.Enter, Keys.Escape, Keys.Char('y')).QuitMenu();
 
         app.RunMenu();
 
         Assert.Contains(
-            "Enter repetitions per word (5): 1\n" + ClearScreen
+            "Enter repetitions per word (5): 1\n" + ShuffleKept + ClearScreen
             + NotesColor + "Some theory about the practice" + TextColor + "\n"
             + "\n"
             + "================================== VOCABULARY ==================================\n"
@@ -937,12 +1061,12 @@ public sealed class AppMenuTests : IDisposable
             "# vocabdrill-id: 7f3a9c2e\na window\tune fenêtre\n----\nWindow in a house\n----\n");
         _random.WithPicks(0);
         var app = StartApp();
-        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Escape, Keys.Char('y')).QuitMenu();
+        _terminal.StartPractice("1", "1").Press(Keys.Escape, Keys.Char('y')).QuitMenu();
 
         app.RunMenu();
 
         Assert.Contains(
-            "Enter repetitions per word (5): 1\n" + ClearScreen + "a window\n" + TranslationPrompt + "\nEnd this session? (y/n) y\n",
+            "Enter repetitions per word (5): 1\n" + ShuffleKept + ClearScreen + "a window\n" + TranslationPrompt + "\nEnd this session? (y/n) y\n",
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -956,7 +1080,7 @@ public sealed class AppMenuTests : IDisposable
             "# vocabdrill-id: 7f3a9c2e\n----\nSome theory about the practice\n----\na cat\tun chat\na window\tune fenêtre\n----\nWindow in a house\n----\n");
         _random.WithPicks(0, 0, 0);
         var app = StartApp();
-        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+        _terminal.StartPractice("1", "1")
             .Type("un chat").Press(Keys.Enter)
             .Type("tt").Type("une fenetre").Press(Keys.Enter, Keys.Escape, Keys.Char('y')).QuitMenu();
 
@@ -978,12 +1102,12 @@ public sealed class AppMenuTests : IDisposable
         AddFile("furniture.txt", "7f3a9c2e", "a sofa\tun canapé", "a chair\tune chaise");
         _random.WithPicks(0);
         var app = StartApp();
-        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Escape, Keys.Char('y')).QuitMenu();
+        _terminal.StartPractice("1", "1").Press(Keys.Escape, Keys.Char('y')).QuitMenu();
 
         app.RunMenu();
 
         Assert.Contains(
-            "Enter repetitions per word (5): 1\n" + ClearScreen + "a sofa\n" + TranslationPrompt,
+            "Enter repetitions per word (5): 1\n" + ShuffleKept + ClearScreen + "a sofa\n" + TranslationPrompt,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -996,7 +1120,7 @@ public sealed class AppMenuTests : IDisposable
         _random.WithPicks(0, 0);
         var app = StartApp();
         _terminal
-            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .StartPractice("1", "1")
             .Type("pp").Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
@@ -1091,7 +1215,7 @@ public sealed class AppMenuTests : IDisposable
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
-            .Press(Keys.RightArrow).Type("101").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .Press(Keys.RightArrow).StartPractice("101", "1")
             .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
@@ -1158,7 +1282,7 @@ public sealed class AppMenuTests : IDisposable
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0);
         var app = StartApp();
-        _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+        _terminal.StartPractice("1", "1").Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 
@@ -1180,7 +1304,7 @@ public sealed class AppMenuTests : IDisposable
         _terminal
             .Type("1").Press(Keys.Enter).Type("1")
             .Do(() => AddFile("animals.txt", "0b1c2d3e", "cat\tchat"))
-            .Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+            .Press(Keys.Enter).KeepShuffle().Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 
@@ -1195,7 +1319,7 @@ public sealed class AppMenuTests : IDisposable
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
-            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .StartPractice("1", "1")
             .Do(() => AddFile("birds.txt", "0b1c2d3e", "owl\thibou"))
             .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
@@ -1244,7 +1368,7 @@ public sealed class AppMenuTests : IDisposable
         _random.WithPicks(0, 0);
         var app = StartApp();
         _terminal
-            .Type("1").Press(Keys.Enter).Type("2").Press(Keys.Enter)
+            .StartPractice("1", "2")
             .Type("chat").Press(Keys.Enter)
             .Do(() => app.Interrupt())
             .Press(Keys.Escape, Keys.Char('y')).QuitMenu();
@@ -1262,7 +1386,7 @@ public sealed class AppMenuTests : IDisposable
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
-            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .StartPractice("1", "1")
             .Do(() => _clock.Advance(TimeSpan.FromSeconds(6)))
             .Press(Keys.Char('c'))
             .Do(() => app.Interrupt())
@@ -1297,13 +1421,13 @@ public sealed class AppMenuTests : IDisposable
         _terminal
             .Type("1").Press(Keys.Enter)
             .Press(Keys.LeftArrow, Keys.RightArrow)
-            .Type("1").Press(Keys.Enter)
+            .Type("1").Press(Keys.Enter).KeepShuffle()
             .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 
         Assert.Contains(
-            "Enter repetitions per word (5): 1\n" + ClearScreen + "cat\n" + TranslationPrompt + "chat\n",
+            "Enter repetitions per word (5): 1\n" + ShuffleKept + ClearScreen + "cat\n" + TranslationPrompt + "chat\n",
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -1318,7 +1442,7 @@ public sealed class AppMenuTests : IDisposable
         _terminal
             .Type("1").Press(Keys.Enter).Type("1")
             .Do(() => AddRawFile("animals.txt", "cat\tchat\n"))
-            .Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+            .Press(Keys.Enter).KeepShuffle().Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 

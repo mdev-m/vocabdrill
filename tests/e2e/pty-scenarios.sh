@@ -76,6 +76,7 @@ success_input() {
   sleep 1; printf 'winter\r'
   sleep 0.5; printf 'seasons\r'
   sleep 0.5; printf '1\r'
+  sleep 0.5; printf '\r'
   sleep 0.5; printf 'ete\r'
   sleep 0.5; printf '\r'
   sleep 0.5; printf 'été\r'
@@ -105,6 +106,7 @@ scenario_success() {
     'File not found\.' \
     'Enter a file name or number: seasons' \
     'Enter repetitions per word \(5\): 1' \
+    'Shuffle the words\? \(Y/n\)' \
     '={34} VOCABULARY ={34}' \
     'summer  été' \
     'summer' \
@@ -154,6 +156,7 @@ sigterm_input() {
   wait_for_text "$folder/output.raw" "restore the default" || true; printf 'y'
   sleep 1; printf 'seasons\r'
   sleep 0.5; printf '3\r'
+  sleep 0.5; printf '\r'
   sleep 2; printf 'ét'
   sleep 1; pkill -TERM -f "^$folder/vocabdrill"
   sleep 2
@@ -180,6 +183,7 @@ scenario_sigterm() {
 autoplay_pause_input() {
   wait_for_text "$1/output.raw" "Enter a file name or number:" || true; printf 'seasons\r'
   sleep 0.5; printf '1\r'
+  sleep 0.5; printf '\r'
   sleep 0.5; printf 'ete\r'
   sleep 0.5; printf 'x'
   sleep 0.5; printf ' '
@@ -201,6 +205,7 @@ scenario_autoplay_pause() {
     'Voice is unavailable: no voice found for xx_XX\.' \
     'Enter a file name or number: seasons' \
     'Enter repetitions per word \(5\): 1' \
+    'Shuffle the words\? \(Y/n\)' \
     'summer' \
     'Enter the translation: ete' \
     'Wrong\. The correct answer is: été' \

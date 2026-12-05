@@ -10,6 +10,7 @@ public sealed class DefaultsTests
         "  \"TargetLanguage\": \"en_US\",\n" +
         "  \"Voice\": \"\",\n" +
         "  \"AutoPlay\": false,\n" +
+        "  \"PlayAtStart\": true,\n" +
         "  \"DisplayVocabularyOnStart\": true,\n" +
         "  \"AutoTips\": false\n" +
         "}\n";
@@ -19,7 +20,7 @@ public sealed class DefaultsTests
     {
         var config = Defaults.DefaultConfig;
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, false), config);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, true, false), config);
     }
 
     [Fact]

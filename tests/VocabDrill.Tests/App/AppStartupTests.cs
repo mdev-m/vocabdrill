@@ -29,6 +29,7 @@ public sealed class AppStartupTests : IDisposable
         "  \"TargetLanguage\": \"en_US\",\n" +
         "  \"Voice\": \"\",\n" +
         "  \"AutoPlay\": false,\n" +
+        "  \"PlayAtStart\": true,\n" +
         "  \"DisplayVocabularyOnStart\": true,\n" +
         "  \"AutoTips\": false\n" +
         "}\n";
@@ -65,7 +66,7 @@ public sealed class AppStartupTests : IDisposable
 
         app.Start();
 
-        Assert.Equal(new Config(7, 2, "Nord", "fr_FR", "Thomas", false, true, false), app.Config);
+        Assert.Equal(new Config(7, 2, "Nord", "fr_FR", "Thomas", false, true, true, false), app.Config);
     }
 
     [Fact]
@@ -173,7 +174,7 @@ public sealed class AppStartupTests : IDisposable
 
         app.Start();
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, false), app.Config);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, true, false), app.Config);
     }
 
     [Theory]
@@ -209,7 +210,7 @@ public sealed class AppStartupTests : IDisposable
 
         app.Start();
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, false), app.Config);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, true, false), app.Config);
     }
 
     [Fact]
@@ -461,6 +462,7 @@ public sealed class AppStartupTests : IDisposable
                 "  \"TargetLanguage\": \"fr_FR\",\n" +
                 "  \"Voice\": \"Amélie (French (Canada))\",\n" +
                 "  \"AutoPlay\": false,\n" +
+                "  \"PlayAtStart\": true,\n" +
                 "  \"DisplayVocabularyOnStart\": true,\n" +
                 "  \"AutoTips\": false\n" +
                 "}\n"),
@@ -472,7 +474,7 @@ public sealed class AppStartupTests : IDisposable
     {
         const string content =
             "{\"Voice\":\"Thomas\",\"WordRepetitionsAmount\":7,\"FileCompletionsForSuccess\":2,\r\n" +
-            "\"Theme\":\"Nord\",\"TargetLanguage\":\"fr_FR\",\"Note\":\"chat 😺 été\",\"AutoPlay\":true,\"DisplayVocabularyOnStart\":false,\"AutoTips\":true}";
+            "\"Theme\":\"Nord\",\"TargetLanguage\":\"fr_FR\",\"Note\":\"chat 😺 été\",\"AutoPlay\":true,\"PlayAtStart\":false,\"DisplayVocabularyOnStart\":false,\"AutoTips\":true}";
         WriteRawConfig(content);
         var app = CreateApp(new ScriptedTerminal());
 
@@ -491,7 +493,7 @@ public sealed class AppStartupTests : IDisposable
         var started = app.Start();
 
         Assert.True(started);
-        Assert.Equal(new Config(7, 2, "Nord", "fr_FR", "Thomas", false, true, false), app.Config);
+        Assert.Equal(new Config(7, 2, "Nord", "fr_FR", "Thomas", false, true, true, false), app.Config);
     }
 
     [Fact]

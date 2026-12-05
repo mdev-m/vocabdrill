@@ -120,6 +120,7 @@ internal static partial class ConfigurationModule
             || !JsonFields.TryGetString(root, nameof(Config.TargetLanguage), out var targetLanguage)
             || !JsonFields.TryGetString(root, nameof(Config.Voice), out var voice)
             || !JsonFields.TryGetOptionalBoolean(root, nameof(Config.AutoPlay), Defaults.DefaultConfig.AutoPlay, out var autoPlay)
+            || !JsonFields.TryGetOptionalBoolean(root, nameof(Config.PlayAtStart), Defaults.DefaultConfig.PlayAtStart, out var playAtStart)
             || !JsonFields.TryGetOptionalBoolean(root, nameof(Config.DisplayVocabularyOnStart), Defaults.DefaultConfig.DisplayVocabularyOnStart, out var displayVocabularyOnStart)
             || !JsonFields.TryGetOptionalBoolean(root, nameof(Config.AutoTips), Defaults.DefaultConfig.AutoTips, out var autoTips)
             || !TargetLanguagePattern().IsMatch(targetLanguage))
@@ -134,7 +135,7 @@ internal static partial class ConfigurationModule
             targetLanguage,
             voice,
             AutoPlay: autoPlay,
-            PlayAtStart: default,
+            PlayAtStart: playAtStart,
             DisplayVocabularyOnStart: displayVocabularyOnStart,
             AutoTips: autoTips);
     }

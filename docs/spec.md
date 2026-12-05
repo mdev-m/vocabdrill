@@ -153,7 +153,7 @@ Accents and diacritics are significant: `e`, `é`, `è`, `ê` are different lett
 | Theme | non-empty string; a built-in theme name or the name of an existing file in `configuration/themes/` | Active theme |
 | TargetLanguage | string matching `^[a-z]{2}_[A-Z]{2}$` | Locale of translations, used to pick a voice |
 | Voice | string, may be empty | Name of a macOS voice; empty means the first listed voice for TargetLanguage (§12.1) |
-| AutoPlay | `true` or `false`; optional, a missing field means `false` | Speak the translation when an exercise appears (§12.2) |
+| AutoPlay | `true` or `false`; optional, a missing field means `false` | Speak the translation automatically, when an exercise appears or after the answer (PlayAtStart, §12.2) |
 | PlayAtStart | `true` or `false`; optional, a missing field means `true` | With AutoPlay `true`: `true` speaks the translation when an exercise appears, `false` speaks it after the answer (§12.2); ignored while AutoPlay is `false` |
 | DisplayVocabularyOnStart | `true` or `false`; optional, a missing field means `true` | Print the file's originals and translations before the first exercise (§10.2) |
 | AutoTips | `true` or `false`; optional, a missing field means `false` | Print each exercise's tip when the exercise appears, instead of on `tt` (§10.6) |

@@ -309,12 +309,20 @@ The selected file is read (§5.3). On success:
 - Any other input prints `Invalid input. Enter a number from 1 to 99.` and prompts again.
 - Esc returns to `Enter a file name or number:`.
 
+After accepted repetitions:
+
+`Shuffle the words? (Y/n)`
+- `y` or Enter — Shuffle is `y`: exercises are picked at random (§10.2).
+- `n` — Shuffle is `n`: exercises follow file order (§10.2).
+- `y` and `n` are case-insensitive. The accepted `y` or `n` is echoed; Enter echoes nothing. A new line follows. Other keys are ignored.
+- Esc returns to `Enter a file name or number:`.
+
 Esc at `Enter a file name or number:` discards the typed text and prints `Quit vocabdrill? (y/n)` on a new line:
 - `y` — exit the application.
 - `n` — clear the screen and show the menu at its first page, as at startup.
 - Keys other than `y` and `n` (case-insensitive) are ignored.
 
-A message after the input (file not found, several files, a reading error, invalid repetitions) is printed on its own line, and the prompt is printed again below it without redrawing the menu; Esc at the repetitions prompt prints `Enter a file name or number:` again in the same way. ← on the first page and → on the last page are ignored. After a practice the menu shows its first page.
+A message after the input (file not found, several files, a reading error, invalid repetitions) is printed on its own line, and the prompt is printed again below it without redrawing the menu; Esc at the repetitions prompt or at the shuffle question prints `Enter a file name or number:` again in the same way. ← on the first page and → on the last page are ignored. After a practice the menu shows its first page.
 
 A practice is recorded under the file's ID read when the practice starts; a file without an ID (§5.5, decision 45) is practiced without updating statistics.
 
@@ -332,6 +340,7 @@ A practice is recorded under the file's ID read when the practice starts; a file
 
 - The exercises returned by the reader.
 - `R` — the word repetitions chosen in the menu.
+- Shuffle — the answer to the shuffle question in the menu (§9.4).
 
 ### 10.2 Loop
 
@@ -345,7 +354,7 @@ When the file has notes (§5.7), the file notes are printed right after the scre
 
 The timer starts when the first exercise appears.
 
-1. Pick a random exercise from the remaining collection with uniform probability. When the collection has more than one exercise, repeat the pick until it differs from the last shown exercise.
+1. Shuffle `y`: pick a random exercise from the remaining collection with uniform probability. When the collection has more than one exercise, repeat the pick until it differs from the last shown exercise. Shuffle `n`: take the first exercise of the file at the start; after a wrong or empty answer, the same exercise; after a correct answer, the next remaining exercise after it in file order, continuing from the first remaining exercise after the last one.
 2. Print the exercise's `Original`. When AutoTips is `true` and the exercise has a tip, print the tip (§10.6) on the next lines.
 3. On a new line print `Enter the translation:` in the Muted color and read input; the input is in the Text color. At this prompt `tt` shows the tip (§10.6).
 4. On Enter:
@@ -512,6 +521,7 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | WeekTime | `Week practice time: {time}` |
 | TotalTime | `Total practice time: {time}` |
 | RepetitionsPrompt | `Enter repetitions per word ({default}):` |
+| ShufflePrompt | `Shuffle the words? (Y/n)` |
 | InvalidRepetitions | `Invalid input. Enter a number from 1 to 99.` |
 | FileEmpty | `The file is empty.` |
 | FileInvalidStructure | `Invalid file structure on line {line}. Each line must be: original<Tab>translation.` |
@@ -591,7 +601,7 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | `drinks` | `File not found.` |
 | `0`, `02`, `+2` | `File not found.` |
 
-### 17.4 Repetitions prompt (WordRepetitionsAmount = 5)
+### 17.4 Repetitions prompt (WordRepetitionsAmount = 5) and shuffle question
 
 | Input | Result |
 |---|---|
@@ -599,6 +609,16 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | `3` | 3 |
 | `99` | 99 |
 | `0`, `-3`, `abc`, `100`, `2.5`, `+3`, `03` | `Invalid input. Enter a number from 1 to 99.` |
+
+Shuffle question:
+
+| Input | Result |
+|---|---|
+| Enter | Shuffle `y`; nothing echoed |
+| `y`, `Y` | Shuffle `y`; the key echoed |
+| `n`, `N` | Shuffle `n`; the key echoed |
+| `x`, then `n` | `x` ignored; Shuffle `n` |
+| Esc | `Enter a file name or number:` |
 
 ### 17.5 Practice
 
@@ -609,6 +629,10 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 - File of 3 exercises, A and B shown, Esc → y → time added, file completions unchanged.
 - File of 3 exercises, A, B, C shown (C with empty input), Esc → y → time added, file completions + 1.
 - Esc → n with `bonj` typed → the same exercise is printed again, input is empty.
+- Shuffle `n`, file `cat`, `dog`, `sun` (A, B, C), R = 2, every answer correct → A, B, C, A, B, C, finish.
+- Shuffle `n`, file A, B, R = 1: A wrong, A correct, B empty, B correct → A, A, B, B, finish.
+- Shuffle `n`, file A, B, C, R = 1: A correct, B correct, C wrong, C correct → finish; C is not followed by A, which was removed.
+- Shuffle `n` → the random is not used.
 - AutoPlay `true`, PlayAtStart `false`, `cat` / `chat`: `chat` is spoken after `Great!`, after `Wrong. The correct answer is: chat`, and after `The correct answer is: chat`; not when `cat` appears, and not after Esc → `n`.
 - AutoPlay `false`, PlayAtStart `false` → nothing is spoken except on `pp`.
 

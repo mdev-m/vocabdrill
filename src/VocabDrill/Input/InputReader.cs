@@ -46,21 +46,12 @@ internal static class InputReader
 
     internal static bool ReadYesNo(ITerminal terminal)
     {
-        while (true)
-        {
-            var answer = terminal.ReadKey().KeyChar;
-            var lower = char.ToLowerInvariant(answer);
-            if (lower is 'y' or 'n')
-            {
-                terminal.Write($"{answer}\n");
-                return lower == 'y';
-            }
-        }
+        return ReadAnswer(terminal, acceptsEnterAndEscape: false)!.Value;
     }
 
     internal static bool? ReadYesNoDefaultYes(ITerminal terminal)
     {
-        throw new NotImplementedException();
+        return ReadAnswer(terminal, acceptsEnterAndEscape: true);
     }
 
     internal static void WaitForEnter(ITerminal terminal)
@@ -87,6 +78,31 @@ internal static class InputReader
     internal static void WaitForAnyKey(ITerminal terminal)
     {
         terminal.ReadKey();
+    }
+
+    private static bool? ReadAnswer(ITerminal terminal, bool acceptsEnterAndEscape)
+    {
+        while (true)
+        {
+            var key = terminal.ReadKey();
+            if (acceptsEnterAndEscape && key.Key == ConsoleKey.Enter)
+            {
+                terminal.Write("\n");
+                return true;
+            }
+
+            if (acceptsEnterAndEscape && key.Key == ConsoleKey.Escape)
+            {
+                return null;
+            }
+
+            var lower = char.ToLowerInvariant(key.KeyChar);
+            if (lower is 'y' or 'n')
+            {
+                terminal.Write($"{key.KeyChar}\n");
+                return lower == 'y';
+            }
+        }
     }
 
     private static KeyPair? AppendOrRunPair(ITerminal terminal, StringBuilder text, char keyChar, KeyPair? pending, KeyPair[] pairs)

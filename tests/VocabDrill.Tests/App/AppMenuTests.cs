@@ -733,6 +733,26 @@ public sealed class AppMenuTests : IDisposable
     }
 
     [Fact]
+    public void RunMenu_SecondPracticeAfterNoAtShufflePrompt_AsksAgainAndEnterKeepsRandomOrder()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
+        _random.WithPicks(1);
+        var app = StartApp();
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Char('n'))
+            .Type("chat").Press(Keys.Enter).Type("chien").Press(Keys.Enter, Keys.Char('x'))
+            .StartPractice("1", "1").Press(Keys.Escape, Keys.Char('y')).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Contains(
+            "Enter repetitions per word (5): 1\n" + ShufflePrompt + "\n" + ClearScreen + "dog\n" + TranslationPrompt,
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void RunMenu_EmptyRepetitions_PracticeStartsWithClearedScreenAndFirstOriginal()
     {
         WriteConfig(repetitions: 1);

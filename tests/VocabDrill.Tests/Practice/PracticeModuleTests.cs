@@ -57,7 +57,7 @@ public sealed class PracticeModuleTests
     }
 
     [Fact]
-    public void Run_ShuffleOff_ShowsExercisesInFileOrderAndRepeatsWrongOne()
+    public void Run_ShuffleOff_FollowsFileOrder()
     {
         var terminal = new ScriptedTerminal()
             .Type("chien").Press(Keys.Enter)
@@ -71,6 +71,43 @@ public sealed class PracticeModuleTests
         Assert.Equal(
             Clear
             + "Cat\n<M>Enter the translation:<T> chien\n<E>Wrong.<T> The correct answer is: chat\n\n"
+            + "Cat\n<M>Enter the translation:<T> chat\n<S>Great!<T>\n\n"
+            + "Dog\n<M>Enter the translation:<T> ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_ShuffleOffEscThenNo_PrintsSameExerciseAgain()
+    {
+        var terminal = new ScriptedTerminal().Press(Keys.Escape, Keys.Char('n'));
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat(), Dog()], 1, new UnusedRandom(), shuffle: false);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + "Cat\n<M>Enter the translation:<T> \nEnd this session? (y/n) n\nCat\n<M>Enter the translation:<T> ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_ShuffleOffEscThenNoOnRepeatedExercise_FollowsFileOrderAfterCorrectAnswer()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("chien").Press(Keys.Enter)
+            .Press(Keys.Escape, Keys.Char('n'))
+            .Type("chat").Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat(), Dog()], 1, new UnusedRandom(), shuffle: false);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear
+            + "Cat\n<M>Enter the translation:<T> chien\n<E>Wrong.<T> The correct answer is: chat\n\n"
+            + "Cat\n<M>Enter the translation:<T> \nEnd this session? (y/n) n\n"
             + "Cat\n<M>Enter the translation:<T> chat\n<S>Great!<T>\n\n"
             + "Dog\n<M>Enter the translation:<T> ",
             screen());

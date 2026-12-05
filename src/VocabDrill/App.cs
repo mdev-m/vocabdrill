@@ -207,7 +207,14 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
             return;
         }
 
-        Practice(row, exercises.Items, exercises.Notes, repetitions.Value);
+        var shuffle = AskShuffle();
+        if (shuffle is null)
+        {
+            _terminal.Write("\n");
+            return;
+        }
+
+        Practice(row, exercises.Items, exercises.Notes, repetitions.Value, shuffle.Value);
     }
 
     private static string ReadingMessage(ReadResult result) => result switch
@@ -241,7 +248,13 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
         }
     }
 
-    private void Practice(MenuRow row, IReadOnlyList<Exercise> exercises, string notes, int repetitions)
+    private bool? AskShuffle()
+    {
+        _terminal.Write(Messages.ShufflePrompt + " ");
+        return InputReader.ReadYesNoDefaultYes(_terminal);
+    }
+
+    private void Practice(MenuRow row, IReadOnlyList<Exercise> exercises, string notes, int repetitions, bool shuffle)
     {
         var id = FileIdentity.ReadId(row.File.Path) is IdResult.Found found ? found.Id : null;
         var colors = new PracticeColors(
@@ -256,7 +269,7 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
         Action<long, bool> record = id is null
             ? (_, _) => { }
             : (seconds, completed) => StatisticsModule.RecordPractice(_appFolder, id, seconds, completed, Today);
-        var practice = new PracticeModule(_terminal, exercises, notes, repetitions, _random, _timeProvider, colors, speak, new PracticeOptions(Config.AutoPlay, Config.PlayAtStart, Config.DisplayVocabularyOnStart, Config.AutoTips, Shuffle: true), record);
+        var practice = new PracticeModule(_terminal, exercises, notes, repetitions, _random, _timeProvider, colors, speak, new PracticeOptions(Config.AutoPlay, Config.PlayAtStart, Config.DisplayVocabularyOnStart, Config.AutoTips, Shuffle: shuffle), record);
         Volatile.Write(ref _practice, practice);
         practice.Run();
         Volatile.Write(ref _practice, null);

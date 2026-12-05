@@ -34,7 +34,7 @@ internal sealed class PracticeModule
         _notes = notes;
         _timer = new PracticeTimer(timeProvider);
         _terminal = new TimedTerminal(terminal, this);
-        _session = new PracticeSession(exercises, repetitions);
+        _session = new PracticeSession(exercises, repetitions, options.Shuffle);
         _random = random;
         _colors = colors;
         _speak = speak;

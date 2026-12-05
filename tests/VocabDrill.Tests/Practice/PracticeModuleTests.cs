@@ -57,6 +57,26 @@ public sealed class PracticeModuleTests
     }
 
     [Fact]
+    public void Run_ShuffleOff_ShowsExercisesInFileOrderAndRepeatsWrongOne()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("chien").Press(Keys.Enter)
+            .Type("chat").Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat(), Dog()], 1, new UnusedRandom(), shuffle: false);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear
+            + "Cat\n<M>Enter the translation:<T> chien\n<E>Wrong.<T> The correct answer is: chat\n\n"
+            + "Cat\n<M>Enter the translation:<T> chat\n<S>Great!<T>\n\n"
+            + "Dog\n<M>Enter the translation:<T> ",
+            screen());
+    }
+
+    [Fact]
     public void Run_WhitespaceOnlyAnswer_ShowsCorrectAnswerWithoutWrong()
     {
         var terminal = new ScriptedTerminal().Type("  ").Press(Keys.Enter);
@@ -1618,7 +1638,8 @@ public sealed class PracticeModuleTests
         bool playAtStart = true,
         bool displayVocabularyOnStart = false,
         bool autoTips = false,
-        string notes = "")
+        string notes = "",
+        bool shuffle = true)
     {
         return new PracticeModule(
             terminal,
@@ -1629,7 +1650,7 @@ public sealed class PracticeModuleTests
             _clock,
             Colors,
             speak,
-            new PracticeOptions(autoPlay, playAtStart, displayVocabularyOnStart, autoTips),
+            new PracticeOptions(autoPlay, playAtStart, displayVocabularyOnStart, autoTips, shuffle),
             (seconds, completed) =>
             {
                 _records.Add((seconds, completed));

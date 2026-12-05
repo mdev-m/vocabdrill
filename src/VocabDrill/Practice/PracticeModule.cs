@@ -62,7 +62,7 @@ internal sealed class PracticeModule
         {
             var play = Play();
             _terminal.Write($"{_session.Current.Original}\n{ExerciseTip()}{Prompt()}");
-            if (_options.AutoPlay)
+            if (PlaysAtStart)
             {
                 play?.Invoke();
             }
@@ -72,6 +72,11 @@ internal sealed class PracticeModule
             {
                 var result = _session.Answer(entered.Text);
                 ShowResult(result);
+                if (PlaysAfterAnswer)
+                {
+                    play?.Invoke();
+                }
+
                 if (_options.AutoPlay && result is not AnswerResult.Correct && !Continue())
                 {
                     StopAndRecord();
@@ -98,6 +103,10 @@ internal sealed class PracticeModule
     }
 
     public void Interrupt() => StopAndRecord();
+
+    private bool PlaysAtStart => _options.AutoPlay && _options.PlayAtStart;
+
+    private bool PlaysAfterAnswer => _options.AutoPlay && !_options.PlayAtStart;
 
     private bool Continue()
     {

@@ -8,6 +8,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Added
 
+- `Shuffle the words? (Y/n)` before each practice, after the repetitions. Enter or `y` keeps the random order; `n` shows the words in the order of the file and repeats a missed word until it is answered correctly, which suits lists such as the conjugations of être, avoir, and aller.
 - `PlayAtStart` setting (optional, `true` by default): with `AutoPlay` on, set it to `false` to hear each translation after you answer instead of when the word appears. Existing configs get the line added at the next start.
 
 ## [1.5.0] - 2026-12-04

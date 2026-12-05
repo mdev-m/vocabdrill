@@ -12,6 +12,8 @@ Before a practice you choose the repetitions per word, `R`. Each correct answer 
 
 Words are picked at random from those still in the practice, and the same word is never shown twice in a row while others remain. So the words you already know drop out first, and the practice ends with the ones you found hard.
 
+When you answer `n` to `Shuffle the words? (Y/n)`, the words follow the file instead, and a missed word comes back at once until you get it right. Every pass through the file then moves each word one step, so the practice takes exactly `R` passes. This suits lists whose order carries meaning, such as a verb's conjugation, where recalling the forms in sequence is the goal.
+
 A higher `R` makes a longer practice and fixes the words more firmly. A value from 3 to 5 suits most lists.
 
 ## Completions

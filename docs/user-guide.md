@@ -12,6 +12,8 @@ All paths are relative to the vocabdrill folder, `~/vocabdrill` after a [quick i
 - [Practice another language](#practice-another-language)
 - [Choose a voice](#choose-a-voice)
 - [Hear each word as it appears](#hear-each-word-as-it-appears)
+- [Hear each word after you answer](#hear-each-word-after-you-answer)
+- [Practice words in file order](#practice-words-in-file-order)
 - [Hide the word list before a practice](#hide-the-word-list-before-a-practice)
 - [Change the theme](#change-the-theme)
 - [Create your own theme](#create-your-own-theme)
@@ -158,6 +160,17 @@ To recall the spelling first and then hear how the word sounds, let vocabdrill s
 2. Restart vocabdrill.
 
 The translation is spoken right after `Great!` or the correct answer, whether your answer was right, wrong, or empty. Set `"PlayAtStart": true` to hear words as they appear again. Without `AutoPlay`, `PlayAtStart` changes nothing.
+
+## Practice words in file order
+
+Some lists are easier to learn in sequence, for example the conjugation of être, avoir, or aller in the order je, tu, il, nous, vous, ils:
+
+1. Select the file and enter the repetitions as usual.
+2. At `Shuffle the words? (Y/n)`, press `n`.
+
+The words follow the file from top to bottom. A word you answer wrongly or leave empty is shown again until you get it right, then the next word follows. After the last word the list starts again from the top, until every word is answered correctly the chosen number of times.
+
+Press Enter at the question to keep the random order. The question is asked before every practice.
 
 ## Hide the word list before a practice
 

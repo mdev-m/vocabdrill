@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.6.0] - 2026-12-05
+
 ### Added
 
 - `Shuffle the words? (Y/n)` before each practice, after the repetitions. Enter or `y` keeps the random order; `n` shows the words in the order of the file and repeats a missed word until it is answered correctly, which suits lists such as the conjugations of être, avoir, and aller.
@@ -77,7 +79,8 @@ First release.
 - Confirmation questions before ending a practice (`End this session? (y/n)`) and before quitting from the menu (`Quit vocabdrill? (y/n)`).
 - Install script for macOS on Apple silicon, with 15 English–French demo word lists.
 
-[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.5.0...HEAD
+[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.6.0...HEAD
+[1.6.0]: https://github.com/mdev-m/vocabdrill/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/mdev-m/vocabdrill/compare/v1.4.0...v1.5.0
 [1.4.0]: https://github.com/mdev-m/vocabdrill/compare/v1.3.1...v1.4.0
 [1.3.1]: https://github.com/mdev-m/vocabdrill/compare/v1.3.0...v1.3.1

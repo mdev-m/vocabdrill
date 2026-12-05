@@ -617,14 +617,16 @@ public sealed class PracticeModuleTests
         Assert.Equal(["chien", "chien"], _spoken);
     }
 
-    [Fact]
-    public void Run_AutoPlayOffWithVoice_SpeaksNothingWithoutPlayKeys()
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void Run_AutoPlayOffWithVoice_SpeaksNothingWithoutPlayKeys(bool playAtStart)
     {
         var terminal = new ScriptedTerminal()
             .Type("chat").Press(Keys.Enter)
             .Press(Keys.Escape, Keys.Char('n'))
             .Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 0, 1), _spoken.Add, autoPlay: false);
+        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 0, 1), _spoken.Add, autoPlay: false, playAtStart: playAtStart);
 
         module.Run();
 
@@ -881,6 +883,115 @@ public sealed class PracticeModuleTests
         module.Run();
 
         Assert.Equal([(10L, false)], _records);
+    }
+
+    [Fact]
+    public void Run_AutoPlayAfterAnswerExercisePrinted_SpeaksNothing()
+    {
+        var terminal = new ScriptedTerminal().Press(Keys.Escape, Keys.Char('y'));
+        var module = CreateAutoPlayAfterAnswerCat(terminal, 2, new ScriptedRandom(1, 0), _spoken.Add);
+
+        module.Run();
+
+        Assert.Empty(_spoken);
+    }
+
+    [Fact]
+    public void Run_AutoPlayAfterAnswerEscThenNo_SpeaksNothing()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("ch").Press(Keys.Escape, Keys.Char('n'))
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = CreateAutoPlayAfterAnswerCat(terminal, 2, new ScriptedRandom(1, 0), _spoken.Add);
+
+        module.Run();
+
+        Assert.Empty(_spoken);
+    }
+
+    [Fact]
+    public void Run_AutoPlayAfterAnswerCorrect_SpeaksAfterResultLineAndEmptyLine()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("chat").Press(Keys.Enter)
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = CreateAutoPlayAfterAnswerCat(terminal, 2, new ScriptedRandom(1, 0, 0), SpeakAndCapture(terminal));
+
+        module.Run();
+
+        Assert.Equal([Clear + "Cat\n<M>Enter the translation:<T> chat\n<S>Great!<T>\n\n"], _outputsAtSpeak);
+    }
+
+    [Theory]
+    [InlineData("shat", "<E>Wrong.<T> The correct answer is: chat")]
+    [InlineData("", "The correct answer is: chat")]
+    public void Run_AutoPlayAfterAnswerWrongOrEmpty_SpeaksAfterResultLineBeforeContinueKey(string answer, string resultLine)
+    {
+        List<string>? outputsBeforeContinue = null;
+        var terminal = new ScriptedTerminal()
+            .Type(answer).Press(Keys.Enter)
+            .Do(() => outputsBeforeContinue = [.. _outputsAtSpeak])
+            .Press(Keys.Enter, Keys.Escape, Keys.Char('y'));
+        var module = CreateAutoPlayAfterAnswerCat(terminal, 2, new ScriptedRandom(1, 0, 0), SpeakAndCapture(terminal));
+
+        module.Run();
+
+        Assert.Equal([Clear + "Cat\n<M>Enter the translation:<T> " + answer + "\n" + resultLine + "\n\n"], outputsBeforeContinue);
+    }
+
+    [Fact]
+    public void Run_AutoPlayAfterAnswerCatChatExample_SpeaksChatOnceAfterEachAnswer()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("chat").Press(Keys.Enter)
+            .Type("shat").Press(Keys.Enter, Keys.Enter)
+            .Press(Keys.Enter, Keys.Enter)
+            .Type("ch").Press(Keys.Escape, Keys.Char('n'))
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = CreateAutoPlayAfterAnswerCat(terminal, 2, new ScriptedRandom(1, 0, 0, 0, 0), _spoken.Add);
+
+        module.Run();
+
+        Assert.Equal(["chat", "chat", "chat"], _spoken);
+    }
+
+    [Fact]
+    public void Run_AutoPlayAfterAnswerLastExerciseRemoved_SpeaksBeforeCongratulations()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("chat").Press(Keys.Enter)
+            .Press(Keys.Char('x'));
+        var module = CreateAutoPlayAfterAnswerCat(terminal, 1, new ScriptedRandom(1, 0), SpeakAndCapture(terminal));
+
+        module.Run();
+
+        Assert.Equal([Clear + "Cat\n<M>Enter the translation:<T> chat\n<S>Great!<T>\n\n"], _outputsAtSpeak);
+    }
+
+    [Fact]
+    public void Run_AutoPlayAfterAnswerPlayKeys_SpeaksOnlyOnPlayKeys()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("pp")
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 1), _spoken.Add, autoPlay: true, playAtStart: false);
+
+        module.Run();
+
+        Assert.Equal(["chien"], _spoken);
+    }
+
+    [Fact]
+    public void Run_AutoPlayAfterAnswerWithoutVoiceWrongAnswer_PrintsResultAndWaitsForContinueKey()
+    {
+        var terminal = new ScriptedTerminal().Type("shien").Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Enter, Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), autoPlay: true, playAtStart: false);
+
+        module.Run();
+
+        Assert.Equal(Clear + DogWrongAnswer, screen());
     }
 
     [Fact]
@@ -1472,6 +1583,9 @@ public sealed class PracticeModuleTests
     private PracticeModule CreateAutoPlayDogThenCat(ScriptedTerminal terminal) =>
         Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true);
 
+    private PracticeModule CreateAutoPlayAfterAnswerCat(ScriptedTerminal terminal, int repetitions, Random random, Action<string> speak) =>
+        Create(terminal, [Cat()], repetitions, random, speak, autoPlay: true, playAtStart: false);
+
     private PracticeModule Create(
         ScriptedTerminal terminal,
         IReadOnlyList<Exercise> exercises,
@@ -1479,6 +1593,7 @@ public sealed class PracticeModuleTests
         Random random,
         Action<string>? speak = null,
         bool autoPlay = false,
+        bool playAtStart = true,
         bool displayVocabularyOnStart = false,
         bool autoTips = false,
         string notes = "")
@@ -1492,7 +1607,7 @@ public sealed class PracticeModuleTests
             _clock,
             Colors,
             speak,
-            new PracticeOptions(autoPlay, displayVocabularyOnStart, autoTips),
+            new PracticeOptions(autoPlay, playAtStart, displayVocabularyOnStart, autoTips),
             (seconds, completed) =>
             {
                 _records.Add((seconds, completed));

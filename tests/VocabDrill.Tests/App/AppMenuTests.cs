@@ -838,6 +838,26 @@ public sealed class AppMenuTests : IDisposable
         Assert.Equal(["-v", "Thomas", "chat"], call.Arguments);
     }
 
+    [Fact]
+    public void RunMenu_AutoPlayTrueAndPlayAtStartFalse_SpeaksTranslationOnlyAfterAnswer()
+    {
+        WriteConfig(voice: "Thomas", autoPlay: "true", playAtStart: "false");
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _random.WithPicks(0);
+        var app = StartApp();
+        int? callsBeforeAnswer = null;
+        _terminal
+            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .Do(() => callsBeforeAnswer = _processes.StartCalls.Count)
+            .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Equal(0, callsBeforeAnswer);
+        var call = Assert.Single(_processes.StartCalls);
+        Assert.Equal(["-v", "Thomas", "chat"], call.Arguments);
+    }
+
     [Theory]
     [InlineData("false")]
     [InlineData(null)]
@@ -1334,7 +1354,7 @@ public sealed class AppMenuTests : IDisposable
         return app;
     }
 
-    private void WriteConfig(int repetitions = 5, int completionsForSuccess = 3, string theme = "Dark", string voice = "Thomas", string? autoPlay = null, string? displayVocabularyOnStart = "false", string? autoTips = null)
+    private void WriteConfig(int repetitions = 5, int completionsForSuccess = 3, string theme = "Dark", string voice = "Thomas", string? autoPlay = null, string? playAtStart = null, string? displayVocabularyOnStart = "false", string? autoTips = null)
     {
         _folder.CreateFolder("configuration");
         _folder.CreateFile(
@@ -1345,6 +1365,7 @@ public sealed class AppMenuTests : IDisposable
             "  \"TargetLanguage\": \"fr_FR\",\n" +
             $"  \"Voice\": \"{voice}\"" +
             (autoPlay is null ? string.Empty : $",\n  \"AutoPlay\": {autoPlay}") +
+            (playAtStart is null ? string.Empty : $",\n  \"PlayAtStart\": {playAtStart}") +
             (displayVocabularyOnStart is null ? string.Empty : $",\n  \"DisplayVocabularyOnStart\": {displayVocabularyOnStart}") +
             (autoTips is null ? string.Empty : $",\n  \"AutoTips\": {autoTips}") +
             "\n}\n",

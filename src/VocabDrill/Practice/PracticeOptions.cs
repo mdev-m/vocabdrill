@@ -1,3 +1,3 @@
 namespace VocabDrill;
 
-internal sealed record PracticeOptions(bool AutoPlay, bool DisplayVocabularyOnStart, bool AutoTips);
+internal sealed record PracticeOptions(bool AutoPlay, bool PlayAtStart, bool DisplayVocabularyOnStart, bool AutoTips);

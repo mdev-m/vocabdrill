@@ -33,6 +33,12 @@ public sealed class MessagesTests
     }
 
     [Fact]
+    public void ShufflePrompt_Always_ReturnsSpecText()
+    {
+        Assert.Equal("Shuffle the words? (Y/n)", Messages.ShufflePrompt);
+    }
+
+    [Fact]
     public void DuplicateNames_TwoNumbers_ReturnsSpecText()
     {
         var message = Messages.DuplicateNames("irregular", [3, 4]);

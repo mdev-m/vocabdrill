@@ -37,6 +37,11 @@ internal sealed class ScriptedTerminal : ITerminal
 
     public ScriptedTerminal QuitMenu() => Press(Keys.Escape, Keys.Char('y'));
 
+    public ScriptedTerminal StartPractice(string file, string repetitions) =>
+        Type(file).Press(Keys.Enter).Type(repetitions).Press(Keys.Enter).KeepShuffle();
+
+    public ScriptedTerminal KeepShuffle() => Press(Keys.Enter);
+
     public ScriptedTerminal Do(Action action)
     {
         _steps.Enqueue(new Step(default, action));

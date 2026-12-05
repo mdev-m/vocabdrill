@@ -103,7 +103,7 @@ public sealed class AppLifecycleTests : IDisposable
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
-            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .StartPractice("1", "1")
             .Do(() => _clock.Advance(TimeSpan.FromSeconds(6)))
             .Press(Keys.Char('c'))
             .Do(() => _clock.Advance(TimeSpan.FromSeconds(4)))
@@ -124,7 +124,7 @@ public sealed class AppLifecycleTests : IDisposable
         _random.WithPicks(0, 0);
         var app = StartApp();
         _terminal
-            .Type("1").Press(Keys.Enter).Type("2").Press(Keys.Enter)
+            .StartPractice("1", "2")
             .Type("chat").Press(Keys.Enter)
             .Do(app.HandleSignal)
             .Press(Keys.Escape, Keys.Char('y')).QuitMenu();
@@ -143,7 +143,7 @@ public sealed class AppLifecycleTests : IDisposable
         var app = StartApp();
         IReadOnlyList<StatisticsRecord>? statisticsAtReset = null;
         _terminal
-            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .StartPractice("1", "1")
             .Do(() => _clock.Advance(TimeSpan.FromSeconds(6)))
             .Press(Keys.Char('c'))
             .Do(() =>
@@ -167,7 +167,7 @@ public sealed class AppLifecycleTests : IDisposable
         var app = StartApp();
         var outputAfterSignal = string.Empty;
         _terminal
-            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .StartPractice("1", "1")
             .Press(Keys.Char('c'))
             .Do(() =>
             {
@@ -244,7 +244,7 @@ public sealed class AppLifecycleTests : IDisposable
         var app = StartApp();
         Exception? thrown = new InvalidOperationException("HandleSignal was not called.");
         _terminal
-            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .StartPractice("1", "1")
             .Press(Keys.Char('c'))
             .Do(() => thrown = SignalWithFailingWrites(app))
             .Press(Keys.Escape, Keys.Char('y')).QuitMenu();
@@ -262,7 +262,7 @@ public sealed class AppLifecycleTests : IDisposable
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
-            .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter)
+            .StartPractice("1", "1")
             .Do(() => _clock.Advance(TimeSpan.FromSeconds(6)))
             .Press(Keys.Char('c'))
             .Do(() => SignalWithFailingWrites(app))

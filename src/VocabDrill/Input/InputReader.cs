@@ -58,6 +58,11 @@ internal static class InputReader
         }
     }
 
+    internal static bool? ReadYesNoDefaultYes(ITerminal terminal)
+    {
+        throw new NotImplementedException();
+    }
+
     internal static void WaitForEnter(ITerminal terminal)
     {
         while (terminal.ReadKey().Key != ConsoleKey.Enter)

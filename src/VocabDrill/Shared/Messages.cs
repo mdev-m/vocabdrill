@@ -8,6 +8,7 @@ internal static class Messages
     internal const string NoFiles = "No files found. Add .txt files to the content folder.";
     internal const string MenuPrompt = "Enter a file name or number:";
     internal const string FileNotFound = "File not found.";
+    internal const string ShufflePrompt = "";
     internal const string InvalidRepetitions = "Invalid input. Enter a number from 1 to 99.";
     internal const string Vocabulary = "VOCABULARY";
     internal const string TranslationPrompt = "Enter the translation:";

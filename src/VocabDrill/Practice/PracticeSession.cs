@@ -7,7 +7,7 @@ internal sealed class PracticeSession(IReadOnlyList<Exercise> exercises, int rep
     private readonly int _total = exercises.Count;
     private Exercise? _current;
     private int _position = -1;
-    private bool _advance = true;
+    private bool _repeatCurrent;
 
     public Exercise Current => _current!;
 
@@ -26,7 +26,7 @@ internal sealed class PracticeSession(IReadOnlyList<Exercise> exercises, int rep
     public AnswerResult Answer(string input)
     {
         var result = Evaluate(input);
-        _advance = result == AnswerResult.Correct;
+        _repeatCurrent = result != AnswerResult.Correct;
         return result;
     }
 
@@ -43,7 +43,7 @@ internal sealed class PracticeSession(IReadOnlyList<Exercise> exercises, int rep
 
     private Exercise FileOrderPick()
     {
-        if (!_advance)
+        if (_repeatCurrent)
         {
             return Current;
         }

@@ -200,21 +200,13 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
             return;
         }
 
-        var repetitions = AskRepetitions();
-        if (repetitions is null)
+        if (AskRepetitions() is not { } repetitions || AskShuffle() is not { } shuffle)
         {
             _terminal.Write("\n");
             return;
         }
 
-        var shuffle = AskShuffle();
-        if (shuffle is null)
-        {
-            _terminal.Write("\n");
-            return;
-        }
-
-        Practice(row, exercises.Items, exercises.Notes, repetitions.Value, shuffle.Value);
+        Practice(row, exercises.Items, exercises.Notes, repetitions, shuffle);
     }
 
     private static string ReadingMessage(ReadResult result) => result switch

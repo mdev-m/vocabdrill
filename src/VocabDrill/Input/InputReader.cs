@@ -46,12 +46,34 @@ internal static class InputReader
 
     internal static bool ReadYesNo(ITerminal terminal)
     {
-        return ReadAnswer(terminal, acceptsEnterAndEscape: false)!.Value;
+        while (true)
+        {
+            if (EchoYesNo(terminal, terminal.ReadKey()) is { } answer)
+            {
+                return answer;
+            }
+        }
     }
 
     internal static bool? ReadYesNoDefaultYes(ITerminal terminal)
     {
-        return ReadAnswer(terminal, acceptsEnterAndEscape: true);
+        while (true)
+        {
+            var key = terminal.ReadKey();
+            switch (key.Key)
+            {
+                case ConsoleKey.Escape:
+                    return null;
+                case ConsoleKey.Enter:
+                    terminal.Write("\n");
+                    return true;
+            }
+
+            if (EchoYesNo(terminal, key) is { } answer)
+            {
+                return answer;
+            }
+        }
     }
 
     internal static void WaitForEnter(ITerminal terminal)
@@ -80,29 +102,16 @@ internal static class InputReader
         terminal.ReadKey();
     }
 
-    private static bool? ReadAnswer(ITerminal terminal, bool acceptsEnterAndEscape)
+    private static bool? EchoYesNo(ITerminal terminal, ConsoleKeyInfo key)
     {
-        while (true)
+        var lower = char.ToLowerInvariant(key.KeyChar);
+        if (lower is not ('y' or 'n'))
         {
-            var key = terminal.ReadKey();
-            if (acceptsEnterAndEscape && key.Key == ConsoleKey.Enter)
-            {
-                terminal.Write("\n");
-                return true;
-            }
-
-            if (acceptsEnterAndEscape && key.Key == ConsoleKey.Escape)
-            {
-                return null;
-            }
-
-            var lower = char.ToLowerInvariant(key.KeyChar);
-            if (lower is 'y' or 'n')
-            {
-                terminal.Write($"{key.KeyChar}\n");
-                return lower == 'y';
-            }
+            return null;
         }
+
+        terminal.Write($"{key.KeyChar}\n");
+        return lower == 'y';
     }
 
     private static KeyPair? AppendOrRunPair(ITerminal terminal, StringBuilder text, char keyChar, KeyPair? pending, KeyPair[] pairs)

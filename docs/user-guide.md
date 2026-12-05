@@ -134,7 +134,7 @@ To practice spelling from sound, let vocabdrill speak the translation as soon as
    "AutoPlay": true
    ```
 
-   If your file has no `AutoPlay` line, start vocabdrill once: it adds the line with `false`.
+   If your file has no `AutoPlay` line, start vocabdrill once: it adds the line with `false`. Keep `PlayAtStart` at `true`, its default.
 
 2. Restart vocabdrill.
 

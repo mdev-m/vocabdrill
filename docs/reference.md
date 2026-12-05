@@ -226,7 +226,7 @@ vocabdrill speaks with the macOS `say` command. At startup it reads the voices f
 - When `Voice` is `""`, the first listed voice for `TargetLanguage` is used.
 - When no voice matches, `pp` is typed as ordinary text, `AutoPlay` speaks nothing, and the menu shows `Voice is unavailable: no voice found for NAME.`
 
-With `"AutoPlay": true`, the translation is spoken each time a word appears at `Enter the translation:`, including when it is shown again after Esc → `n`. `pp` still works. After a wrong or empty answer, the next word waits until you press Enter or Space, so it is not spoken while you read the correct answer. No hint is shown.
+With `"AutoPlay": true` and `"PlayAtStart": true` (the default), the translation is spoken each time a word appears at `Enter the translation:`, including when it is shown again after Esc → `n`. `pp` still works. After a wrong or empty answer, the next word waits until you press Enter or Space, so it is not spoken while you read the correct answer. No hint is shown.
 
 With `"AutoPlay": true` and `"PlayAtStart": false`, nothing is spoken when a word appears. The translation is spoken once after each answer, right after `Great!`, `Wrong. The correct answer is: …`, or `The correct answer is: …`. The pause after a wrong or empty answer stays.
 

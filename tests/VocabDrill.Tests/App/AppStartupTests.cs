@@ -43,6 +43,15 @@ public sealed class AppStartupTests : IDisposable
         "Albert              en_US    # Hello! My name is Albert.\n" +
         "Bad News            en_US    # Hello! My name is Bad News.\n";
 
+    private static readonly Config NordFrenchThomasConfig = ExpectedConfig.Default with
+    {
+        WordRepetitionsAmount = 7,
+        FileCompletionsForSuccess = 2,
+        Theme = "Nord",
+        TargetLanguage = "fr_FR",
+        Voice = "Thomas",
+    };
+
     private readonly TemporaryFolder _folder = new();
 
     public void Dispose() => _folder.Dispose();
@@ -66,7 +75,7 @@ public sealed class AppStartupTests : IDisposable
 
         app.Start();
 
-        Assert.Equal(new Config(7, 2, "Nord", "fr_FR", "Thomas", false, true, true, false), app.Config);
+        Assert.Equal(NordFrenchThomasConfig, app.Config);
     }
 
     [Fact]
@@ -174,7 +183,7 @@ public sealed class AppStartupTests : IDisposable
 
         app.Start();
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, true, false), app.Config);
+        Assert.Equal(ExpectedConfig.Default, app.Config);
     }
 
     [Theory]
@@ -210,7 +219,7 @@ public sealed class AppStartupTests : IDisposable
 
         app.Start();
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, true, false), app.Config);
+        Assert.Equal(ExpectedConfig.Default, app.Config);
     }
 
     [Fact]
@@ -493,7 +502,7 @@ public sealed class AppStartupTests : IDisposable
         var started = app.Start();
 
         Assert.True(started);
-        Assert.Equal(new Config(7, 2, "Nord", "fr_FR", "Thomas", false, true, true, false), app.Config);
+        Assert.Equal(NordFrenchThomasConfig, app.Config);
     }
 
     [Fact]

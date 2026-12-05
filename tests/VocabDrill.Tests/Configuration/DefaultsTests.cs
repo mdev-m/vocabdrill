@@ -1,3 +1,5 @@
+using VocabDrill.Tests.Support;
+
 namespace VocabDrill.Tests;
 
 public sealed class DefaultsTests
@@ -20,7 +22,7 @@ public sealed class DefaultsTests
     {
         var config = Defaults.DefaultConfig;
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, true, false), config);
+        Assert.Equal(ExpectedConfig.Default, config);
     }
 
     [Fact]

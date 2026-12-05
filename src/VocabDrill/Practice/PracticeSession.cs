@@ -1,6 +1,6 @@
 namespace VocabDrill;
 
-internal sealed class PracticeSession(IReadOnlyList<Exercise> exercises, int repetitions)
+internal sealed class PracticeSession(IReadOnlyList<Exercise> exercises, int repetitions, bool shuffle)
 {
     private readonly List<Exercise> _remaining = [.. exercises];
     private readonly HashSet<Exercise> _shown = new(ReferenceEqualityComparer.Instance);
@@ -15,6 +15,11 @@ internal sealed class PracticeSession(IReadOnlyList<Exercise> exercises, int rep
 
     public Exercise Next(Random random)
     {
+        if (!shuffle)
+        {
+            throw new NotImplementedException();
+        }
+
         var pick = _remaining[random.Next(_remaining.Count)];
         while (_remaining.Count > 1 && ReferenceEquals(pick, _current))
         {

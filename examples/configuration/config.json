@@ -5,6 +5,7 @@
   "TargetLanguage": "fr_FR",
   "Voice": "",
   "AutoPlay": false,
+  "PlayAtStart": true,
   "DisplayVocabularyOnStart": true,
   "AutoTips": false
 }

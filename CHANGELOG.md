@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- `PlayAtStart` setting (optional, `true` by default): with `AutoPlay` on, set it to `false` to hear each translation after you answer instead of when the word appears. Existing configs get the line added at the next start.
+
 ## [1.5.0] - 2026-12-04
 
 ### Added

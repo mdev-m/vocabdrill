@@ -618,11 +618,14 @@ public sealed class PracticeModuleTests
     }
 
     [Theory]
-    [InlineData(true)]
-    [InlineData(false)]
-    public void Run_AutoPlayOffWithVoice_SpeaksNothingWithoutPlayKeys(bool playAtStart)
+    [InlineData(true, "", new string[0])]
+    [InlineData(false, "", new string[0])]
+    [InlineData(true, "pp", new[] { "chat" })]
+    [InlineData(false, "pp", new[] { "chat" })]
+    public void Run_AutoPlayOffWithVoice_SpeaksOnlyOnPlayKeys(bool playAtStart, string playKeys, string[] expectedSpoken)
     {
         var terminal = new ScriptedTerminal()
+            .Type(playKeys)
             .Type("chat").Press(Keys.Enter)
             .Press(Keys.Escape, Keys.Char('n'))
             .Press(Keys.Escape, Keys.Char('y'));
@@ -630,7 +633,7 @@ public sealed class PracticeModuleTests
 
         module.Run();
 
-        Assert.Empty(_spoken);
+        Assert.Equal(expectedSpoken, _spoken);
     }
 
     [Fact]
@@ -979,6 +982,25 @@ public sealed class PracticeModuleTests
         module.Run();
 
         Assert.Equal(["chien"], _spoken);
+    }
+
+    [Fact]
+    public void Run_AutoPlayAfterAnswerEscThenNoDuringPause_SpeaksNextExerciseOnlyAfterItsAnswer()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("shien").Press(Keys.Enter, Keys.Escape, Keys.Char('n'))
+            .Type("chat").Press(Keys.Enter)
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), SpeakAndCapture(terminal), autoPlay: true, playAtStart: false);
+
+        module.Run();
+
+        Assert.Equal(
+            [
+                Clear + DogWrongAnswer,
+                Clear + DogWrongAnswer + "End this session? (y/n) n\nCat\n<M>Enter the translation:<T> chat\n<S>Great!<T>\n\n",
+            ],
+            _outputsAtSpeak);
     }
 
     [Fact]

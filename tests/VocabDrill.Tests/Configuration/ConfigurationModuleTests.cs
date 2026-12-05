@@ -24,6 +24,7 @@ public sealed class ConfigurationModuleTests : IDisposable
         "  \"TargetLanguage\": \"en_US\",\n" +
         "  \"Voice\": \"\",\n" +
         "  \"AutoPlay\": false,\n" +
+        "  \"PlayAtStart\": true,\n" +
         "  \"DisplayVocabularyOnStart\": true,\n" +
         "  \"AutoTips\": false\n" +
         "}\n";
@@ -45,6 +46,7 @@ public sealed class ConfigurationModuleTests : IDisposable
         "  \"TargetLanguage\": \"fr_FR\",\n" +
         "  \"Voice\": \"Amélie (French (Canada))\",\n" +
         "  \"AutoPlay\": false,\n" +
+        "  \"PlayAtStart\": true,\n" +
         "  \"DisplayVocabularyOnStart\": true,\n" +
         "  \"AutoTips\": false\n" +
         "}\n";
@@ -70,6 +72,7 @@ public sealed class ConfigurationModuleTests : IDisposable
         ("TargetLanguage", "\"en_US\""),
         ("Voice", "\"\""),
         ("AutoPlay", "false"),
+        ("PlayAtStart", "false"),
         ("DisplayVocabularyOnStart", "false"),
         ("AutoTips", "false"),
     ];
@@ -85,7 +88,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, true, false), result);
     }
 
     [Fact]
@@ -96,7 +99,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, true, false), result);
     }
 
     [Fact]
@@ -106,7 +109,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, true, false), result);
     }
 
     [Theory]
@@ -118,7 +121,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(value, 3, "Dark", "en_US", "", false, false, false), result);
+        Assert.Equal(new Config(value, 3, "Dark", "en_US", "", false, false, false, false), result);
     }
 
     [Theory]
@@ -130,7 +133,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, value, "Dark", "en_US", "", false, false, false), result);
+        Assert.Equal(new Config(5, value, "Dark", "en_US", "", false, false, false, false), result);
     }
 
     [Theory]
@@ -202,7 +205,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, true, false), result);
     }
 
     [Theory]
@@ -220,7 +223,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, theme, "en_US", "", false, false, false), result);
+        Assert.Equal(new Config(5, 3, theme, "en_US", "", false, false, false, false), result);
     }
 
     [Fact]
@@ -253,7 +256,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Custom", "en_US", "", false, false, false), result);
+        Assert.Equal(new Config(5, 3, "Custom", "en_US", "", false, false, false, false), result);
     }
 
     [Fact]
@@ -336,7 +339,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "fr_FR", "", false, false, false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "fr_FR", "", false, false, false, false), result);
     }
 
     [Theory]
@@ -366,7 +369,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", voice, false, false, false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", voice, false, false, false, false), result);
     }
 
     [Fact]
@@ -376,7 +379,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", true, false, false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", true, false, false, false), result);
     }
 
     [Fact]
@@ -386,7 +389,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, false, false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, false, false, false), result);
     }
 
     [Fact]
@@ -396,7 +399,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, false, false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, false, false, false), result);
     }
 
     [Theory]
@@ -416,13 +419,49 @@ public sealed class ConfigurationModuleTests : IDisposable
     }
 
     [Fact]
+    public void Load_PlayAtStartTrue_ReturnsConfigWithPlayAtStartTrue()
+    {
+        WriteConfig(ConfigJsonWith("PlayAtStart", "true"));
+
+        var result = ConfigurationModule.Load(_folder.Path);
+
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, false, false), result);
+    }
+
+    [Fact]
+    public void Load_MissingPlayAtStart_ReturnsConfigWithPlayAtStartTrue()
+    {
+        WriteConfig(ConfigJsonWith("PlayAtStart", null));
+
+        var result = ConfigurationModule.Load(_folder.Path);
+
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, false, false), result);
+    }
+
+    [Theory]
+    [InlineData("\"false\"")]
+    [InlineData("0")]
+    [InlineData("null")]
+    [InlineData("\"true\"")]
+    [InlineData("1")]
+    [InlineData("[]")]
+    public void Load_PlayAtStartNotBoolean_ReturnsNull(string value)
+    {
+        WriteConfig(ConfigJsonWith("PlayAtStart", value));
+
+        var result = ConfigurationModule.Load(_folder.Path);
+
+        Assert.Null(result);
+    }
+
+    [Fact]
     public void Load_DisplayVocabularyOnStartTrue_ReturnsConfigWithDisplayVocabularyOnStartTrue()
     {
         WriteConfig(ConfigJsonWith("DisplayVocabularyOnStart", "true"));
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, false, true, false), result);
     }
 
     [Fact]
@@ -432,7 +471,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, false, false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, false, false, false), result);
     }
 
     [Fact]
@@ -442,7 +481,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, false, true, false), result);
     }
 
     [Theory]
@@ -468,7 +507,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, false, true), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, false, false, true), result);
     }
 
     [Fact]
@@ -478,7 +517,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, false, false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, false, false, false), result);
     }
 
     [Fact]
@@ -488,7 +527,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, false, false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, false, false, false), result);
     }
 
     [Theory]
@@ -612,7 +651,7 @@ public sealed class ConfigurationModuleTests : IDisposable
     {
         var result = ConfigurationModule.Restore(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, true, false), result);
     }
 
     [Fact]
@@ -652,7 +691,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Restore(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, true, false), result);
     }
 
     [Fact]
@@ -663,7 +702,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Load(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, true, false), result);
     }
 
     [Fact]
@@ -674,7 +713,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Restore(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, true, false), result);
     }
 
     [Fact]
@@ -695,7 +734,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Restore(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, true, false), result);
     }
 
     [Fact]
@@ -717,7 +756,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         var result = ConfigurationModule.Restore(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, false), result);
+        Assert.Equal(new Config(5, 3, "Dark", "en_US", "", false, true, true, false), result);
     }
 
     [Fact]
@@ -753,6 +792,7 @@ public sealed class ConfigurationModuleTests : IDisposable
             "  \"TargetLanguage\": \"fr_FR\",\n" +
             "  \"Voice\": \"Thomas\",\n" +
             "  \"AutoPlay\": true,\n" +
+            "  \"PlayAtStart\": false,\n" +
             "  \"AutoTips\": true\n" +
             "}\n");
 
@@ -767,6 +807,7 @@ public sealed class ConfigurationModuleTests : IDisposable
                 "  \"TargetLanguage\": \"fr_FR\",\n" +
                 "  \"Voice\": \"Thomas\",\n" +
                 "  \"AutoPlay\": true,\n" +
+                "  \"PlayAtStart\": false,\n" +
                 "  \"AutoTips\": true,\n" +
                 "  \"DisplayVocabularyOnStart\": true\n" +
                 "}\n"),
@@ -780,6 +821,7 @@ public sealed class ConfigurationModuleTests : IDisposable
             "{\n" +
             "  \"AutoTips\": true,\n" +
             "  \"DisplayVocabularyOnStart\": false,\n" +
+            "  \"PlayAtStart\": false,\n" +
             "  \"Voice\": \"\",\n" +
             "  \"TargetLanguage\": \"fr_FR\",\n" +
             "  \"Theme\": \"Nord\",\n" +
@@ -794,12 +836,46 @@ public sealed class ConfigurationModuleTests : IDisposable
                 "{\n" +
                 "  \"AutoTips\": true,\n" +
                 "  \"DisplayVocabularyOnStart\": false,\n" +
+                "  \"PlayAtStart\": false,\n" +
                 "  \"Voice\": \"\",\n" +
                 "  \"TargetLanguage\": \"fr_FR\",\n" +
                 "  \"Theme\": \"Nord\",\n" +
                 "  \"FileCompletionsForSuccess\": 2,\n" +
                 "  \"WordRepetitionsAmount\": 7,\n" +
                 "  \"AutoPlay\": false\n" +
+                "}\n"),
+            ReadConfigBytes());
+    }
+
+    [Fact]
+    public void CompleteOptionalFields_OnlyPlayAtStartMissing_AppendsPlayAtStartTrueAtEnd()
+    {
+        WriteConfig(
+            "{\n" +
+            "  \"WordRepetitionsAmount\": 7,\n" +
+            "  \"FileCompletionsForSuccess\": 2,\n" +
+            "  \"Theme\": \"Dark\",\n" +
+            "  \"TargetLanguage\": \"fr_FR\",\n" +
+            "  \"Voice\": \"Thomas\",\n" +
+            "  \"AutoPlay\": true,\n" +
+            "  \"DisplayVocabularyOnStart\": false,\n" +
+            "  \"AutoTips\": true\n" +
+            "}\n");
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal(
+            Encoding.UTF8.GetBytes(
+                "{\n" +
+                "  \"WordRepetitionsAmount\": 7,\n" +
+                "  \"FileCompletionsForSuccess\": 2,\n" +
+                "  \"Theme\": \"Dark\",\n" +
+                "  \"TargetLanguage\": \"fr_FR\",\n" +
+                "  \"Voice\": \"Thomas\",\n" +
+                "  \"AutoPlay\": true,\n" +
+                "  \"DisplayVocabularyOnStart\": false,\n" +
+                "  \"AutoTips\": true,\n" +
+                "  \"PlayAtStart\": true\n" +
                 "}\n"),
             ReadConfigBytes());
     }
@@ -815,6 +891,7 @@ public sealed class ConfigurationModuleTests : IDisposable
             "  \"TargetLanguage\": \"fr_FR\",\n" +
             "  \"Voice\": \"Thomas\",\n" +
             "  \"AutoPlay\": true,\n" +
+            "  \"PlayAtStart\": false,\n" +
             "  \"DisplayVocabularyOnStart\": false\n" +
             "}\n");
 
@@ -829,6 +906,7 @@ public sealed class ConfigurationModuleTests : IDisposable
                 "  \"TargetLanguage\": \"fr_FR\",\n" +
                 "  \"Voice\": \"Thomas\",\n" +
                 "  \"AutoPlay\": true,\n" +
+                "  \"PlayAtStart\": false,\n" +
                 "  \"DisplayVocabularyOnStart\": false,\n" +
                 "  \"AutoTips\": false\n" +
                 "}\n"),
@@ -864,6 +942,7 @@ public sealed class ConfigurationModuleTests : IDisposable
                 "  \"Voice\": \"\",\n" +
                 "  \"Enabled\": null,\n" +
                 "  \"AutoPlay\": false,\n" +
+                "  \"PlayAtStart\": true,\n" +
                 "  \"DisplayVocabularyOnStart\": true,\n" +
                 "  \"AutoTips\": false\n" +
                 "}\n"),
@@ -881,7 +960,7 @@ public sealed class ConfigurationModuleTests : IDisposable
         Assert.Equal(
             [
                 "WordRepetitionsAmount", "Notes", "FileCompletionsForSuccess", "Theme", "TargetLanguage", "Tags", "Voice",
-                "AutoPlay", "DisplayVocabularyOnStart", "AutoTips",
+                "AutoPlay", "PlayAtStart", "DisplayVocabularyOnStart", "AutoTips",
             ],
             document.RootElement.EnumerateObject().Select(property => property.Name));
     }
@@ -938,7 +1017,7 @@ public sealed class ConfigurationModuleTests : IDisposable
     {
         const string content =
             "{\"Voice\":\"Amélie (French (Canada))\",\"WordRepetitionsAmount\":7,\"FileCompletionsForSuccess\":2,\r\n" +
-            "\"Theme\":\"Dark\",\"TargetLanguage\":\"fr_FR\",\"Foo\":1,\"AutoPlay\":true,\"DisplayVocabularyOnStart\":false,\"AutoTips\":true}";
+            "\"Theme\":\"Dark\",\"TargetLanguage\":\"fr_FR\",\"Foo\":1,\"AutoPlay\":true,\"PlayAtStart\":false,\"DisplayVocabularyOnStart\":false,\"AutoTips\":true}";
         WriteConfig(content);
 
         ConfigurationModule.CompleteOptionalFields(_folder.Path);
@@ -967,6 +1046,7 @@ public sealed class ConfigurationModuleTests : IDisposable
     [InlineData("{\n  \"WordRepetitionsAmount\": 5,\n  \"FileCompletionsForSuccess\": 3,\n  \"Theme\": \"Dark\",\n  \"TargetLanguage\": \"french\",\n  \"Voice\": \"\"\n}\n")]
     [InlineData("{\n  \"WordRepetitionsAmount\": 5,\n  \"FileCompletionsForSuccess\": 3,\n  \"Theme\": \"Custom\",\n  \"TargetLanguage\": \"fr_FR\",\n  \"Voice\": \"\"\n}\n")]
     [InlineData("{\n  \"WordRepetitionsAmount\": 5,\n  \"FileCompletionsForSuccess\": 3,\n  \"Theme\": \"Dark\",\n  \"TargetLanguage\": \"fr_FR\",\n  \"Voice\": \"\",\n  \"AutoPlay\": \"true\"\n}\n")]
+    [InlineData("{\n  \"WordRepetitionsAmount\": 5,\n  \"FileCompletionsForSuccess\": 3,\n  \"Theme\": \"Dark\",\n  \"TargetLanguage\": \"fr_FR\",\n  \"Voice\": \"\",\n  \"PlayAtStart\": \"false\"\n}\n")]
     [InlineData("{\n  \"WordRepetitionsAmount\": 5,\n  \"FileCompletionsForSuccess\": 3,\n  \"Theme\": \"Dark\",\n  \"TargetLanguage\": \"fr_FR\",\n  \"Voice\": \"\",\n  \"DisplayVocabularyOnStart\": null\n}\n")]
     [InlineData("{\n  \"WordRepetitionsAmount\": 5,\n  \"FileCompletionsForSuccess\": 3,\n  \"Theme\": \"Dark\",\n  \"TargetLanguage\": \"fr_FR\",\n  \"Voice\": \"\",\n  \"AutoTips\": 1\n}\n")]
     public void CompleteOptionalFields_InvalidFile_LeavesBytesUnchanged(string content)
@@ -1017,7 +1097,7 @@ public sealed class ConfigurationModuleTests : IDisposable
 
         ConfigurationModule.CompleteOptionalFields(_folder.Path);
 
-        Assert.Equal(new Config(5, 3, "Dark", "fr_FR", "Amélie (French (Canada))", false, true, false), ConfigurationModule.Load(_folder.Path));
+        Assert.Equal(new Config(5, 3, "Dark", "fr_FR", "Amélie (French (Canada))", false, true, true, false), ConfigurationModule.Load(_folder.Path));
     }
 
     [Fact]
@@ -1129,6 +1209,7 @@ public sealed class ConfigurationModuleTests : IDisposable
                 "  \"Voice\": \"\",\n" +
                 "  \"Note\": \"chat \\uD83D\\uDE3A été\",\n" +
                 "  \"AutoPlay\": false,\n" +
+                "  \"PlayAtStart\": true,\n" +
                 "  \"DisplayVocabularyOnStart\": true,\n" +
                 "  \"AutoTips\": false\n" +
                 "}\n"),
@@ -1146,6 +1227,7 @@ public sealed class ConfigurationModuleTests : IDisposable
             "  \"TargetLanguage\": \"fr_FR\",\n" +
             "  \"Voice\": \"\",\n" +
             "  \"autoplay\": true,\n" +
+            "  \"PlayAtStart\": true,\n" +
             "  \"DisplayVocabularyOnStart\": true,\n" +
             "  \"AutoTips\": true\n" +
             "}\n");
@@ -1161,6 +1243,7 @@ public sealed class ConfigurationModuleTests : IDisposable
                 "  \"TargetLanguage\": \"fr_FR\",\n" +
                 "  \"Voice\": \"\",\n" +
                 "  \"autoplay\": true,\n" +
+                "  \"PlayAtStart\": true,\n" +
                 "  \"DisplayVocabularyOnStart\": true,\n" +
                 "  \"AutoTips\": true,\n" +
                 "  \"AutoPlay\": false\n" +
@@ -1194,6 +1277,7 @@ public sealed class ConfigurationModuleTests : IDisposable
                 "  \"Voice\": \"\",\n" +
                 "  \"AutoPlay\": \"x\",\n" +
                 "  \"AutoPlay\": true,\n" +
+                "  \"PlayAtStart\": true,\n" +
                 "  \"DisplayVocabularyOnStart\": true,\n" +
                 "  \"AutoTips\": false\n" +
                 "}\n"),

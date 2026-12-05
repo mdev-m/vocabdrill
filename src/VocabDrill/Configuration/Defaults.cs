@@ -2,7 +2,7 @@ namespace VocabDrill;
 
 internal static class Defaults
 {
-    internal static Config DefaultConfig { get; } = new(5, 3, "Dark", "en_US", "", AutoPlay: false, DisplayVocabularyOnStart: true, AutoTips: false);
+    internal static Config DefaultConfig { get; } = new(5, 3, "Dark", "en_US", "", AutoPlay: false, PlayAtStart: false, DisplayVocabularyOnStart: true, AutoTips: false);
 
     internal const string ConfigText =
         "{\n" +

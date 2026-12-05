@@ -134,6 +134,7 @@ internal static partial class ConfigurationModule
             targetLanguage,
             voice,
             AutoPlay: autoPlay,
+            PlayAtStart: default,
             DisplayVocabularyOnStart: displayVocabularyOnStart,
             AutoTips: autoTips);
     }

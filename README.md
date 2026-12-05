@@ -122,7 +122,8 @@ vocabdrill
 
 1. Type a file name or number from the menu, for example `fruit`, and press Enter.
 2. Press Enter to accept the suggested number of repetitions per word, or type another number from 1 to 99.
-3. Type the translation of each word and press Enter.
+3. Press Enter to shuffle the words, or `n` to practice them in the order of the file.
+4. Type the translation of each word and press Enter.
 
 | Key | Action |
 |---|---|

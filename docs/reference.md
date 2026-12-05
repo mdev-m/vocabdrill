@@ -117,6 +117,13 @@ At `Enter a file name or number:` the input is matched in this order:
 
 At `Enter repetitions per word (N):`, press Enter to use `N`, the value of `WordRepetitionsAmount`, or type a number from 1 to 99.
 
+### Word order
+
+At `Shuffle the words? (Y/n)`, press Enter or `y` to show the words in random order, or `n` to show them in the order of the file. The question is asked before every practice; the answer is not saved.
+
+- Random order: a word is picked at random from those still in the practice, never the same word twice in a row while others remain.
+- File order: the words follow the file from top to bottom. After a wrong or empty answer the same word is shown again until you answer it correctly; after the last word the practice starts again from the top with the words still in it.
+
 ## Answer checking
 
 An answer is correct when it equals the translation after both are:
@@ -144,6 +151,9 @@ Accents count: `e`, `é`, `è`, and `ê` are different letters, as are `c` and `
 | Menu | Esc | Asks `Quit vocabdrill? (y/n)`: `y` quits, `n` shows the menu again from its first page |
 | Repetitions | Enter | Accepts the typed or suggested number |
 | Repetitions | Esc | Returns to the file prompt |
+| Shuffle question | Enter or `y` | Random order |
+| Shuffle question | `n` | File order |
+| Shuffle question | Esc | Returns to the file prompt |
 | Practice | Enter | Checks the answer; on empty input, shows the correct answer |
 | Practice | `p` `p` | On empty input: reads the translation aloud (lower-case `p`, twice in a row) |
 | Practice | `t` `t` | On empty input: shows the word's tip, when it has one and it is not shown yet (lower-case `t`, twice in a row) |

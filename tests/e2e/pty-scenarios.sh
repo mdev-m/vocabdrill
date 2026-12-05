@@ -219,6 +219,46 @@ scenario_autoplay_pause() {
   echo "PASS: AutoPlay pause after a wrong answer"
 }
 
+file_order_input() {
+  wait_for_text "$1/output.raw" "Enter a file name or number:" || true; printf 'seasons\r'
+  sleep 0.5; printf '1\r'
+  sleep 0.5; printf 'n'
+  sleep 0.5; printf 'été\r'
+  sleep 0.5; printf 'hiver\r'
+  sleep 0.5; printf 'printemps\r'
+  sleep 0.5; printf 'x'
+  sleep 1; printf '\033'
+  sleep 0.5; printf 'y'
+  sleep 1
+}
+
+scenario_file_order() {
+  local folder
+  folder="$(new_app_folder file-order)"
+  printf 'summer\tété\nwinter\thiver\nspring\tprintemps\n' > "$folder/content/seasons.txt"
+  mkdir -p "$folder/configuration"
+  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "fr_FR",\n  "Voice": "",\n  "DisplayVocabularyOnStart": false\n}\n' > "$folder/configuration/config.json"
+  run_in_pty "$folder" file_order_input
+
+  expect_lines_in_order "$folder/output.txt" \
+    'Enter a file name or number: seasons' \
+    'Enter repetitions per word \(5\): 1' \
+    'Shuffle the words\? \(Y/n\) n' \
+    'summer' \
+    'Enter the translation: été' \
+    'Great!' \
+    'winter' \
+    'Enter the translation: hiver' \
+    'Great!' \
+    'spring' \
+    'Enter the translation: printemps' \
+    'Great!' \
+    'CONGRATULATIONS!!!' \
+    'Quit vocabdrill\? \(y/n\) y'
+  grep -q 'Wrong\.' "$folder/output.txt" && fail "file order not followed"
+  echo "PASS: file order after n at the shuffle question"
+}
+
 quit_input() {
   wait_for_text "$1/output.raw" "Enter a file name or number:" || true; printf '\033'
   sleep 0.5; printf 'y'
@@ -245,4 +285,5 @@ scenario_config_upgrade() {
 scenario_success
 scenario_sigterm
 scenario_autoplay_pause
+scenario_file_order
 scenario_config_upgrade

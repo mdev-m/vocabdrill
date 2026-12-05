@@ -142,6 +142,23 @@ After a wrong or empty answer, read the correct answer, then press Enter or Spac
 
 Set `"AutoPlay": false`, or remove the line, to go back to recalling words without hearing them first. `pp` works in both modes.
 
+## Hear each word after you answer
+
+To recall the spelling first and then hear how the word sounds, let vocabdrill speak the translation after each answer instead of when the word appears:
+
+1. In `configuration/config.json`, set `AutoPlay` to `true` and `PlayAtStart` to `false`:
+
+   ```json
+   "AutoPlay": true,
+   "PlayAtStart": false,
+   ```
+
+   If your file has no `PlayAtStart` line, start vocabdrill once: it adds the line with `true`.
+
+2. Restart vocabdrill.
+
+The translation is spoken right after `Great!` or the correct answer, whether your answer was right, wrong, or empty. Set `"PlayAtStart": true` to hear words as they appear again. Without `AutoPlay`, `PlayAtStart` changes nothing.
+
 ## Hide the word list before a practice
 
 When a practice starts, vocabdrill first shows every word of the list with its translation under a `VOCABULARY` line, then the first word. To start with the first word right away:

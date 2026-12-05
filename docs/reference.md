@@ -167,6 +167,7 @@ Other keys, such as Tab, ↑, and ↓, are ignored.
   "TargetLanguage": "en_US",
   "Voice": "",
   "AutoPlay": false,
+  "PlayAtStart": true,
   "DisplayVocabularyOnStart": true,
   "AutoTips": false
 }
@@ -179,11 +180,12 @@ Other keys, such as Tab, ↑, and ↓, are ignored.
 | `Theme` | A built-in theme name, or the name of a file in `configuration/themes/` without `.json`; case-sensitive | Colors |
 | `TargetLanguage` | A locale such as `fr_FR`: two lower-case letters, `_`, two capital letters | Language of the translations, used to pick a voice |
 | `Voice` | A voice name from `say -v '?'`, or `""` | Voice for `pp` and `AutoPlay`; `""` means the first voice for `TargetLanguage` |
-| `AutoPlay` | `true` or `false`, without quotes; optional, `false` when missing | Speak each translation when its word appears, and wait for Enter or Space after a wrong or empty answer |
+| `AutoPlay` | `true` or `false`, without quotes; optional, `false` when missing | Speak each translation, and wait for Enter or Space after a wrong or empty answer |
+| `PlayAtStart` | `true` or `false`, without quotes; optional, `true` when missing | With `AutoPlay`: `true` speaks the translation when its word appears, `false` after you answer; no effect without `AutoPlay` |
 | `DisplayVocabularyOnStart` | `true` or `false`, without quotes; optional, `true` when missing | Show every word of the list with its translation before the first word |
 | `AutoTips` | `true` or `false`, without quotes; optional, `false` when missing | Show each word's tip as soon as the word appears, instead of on `tt` |
 
-`AutoPlay`, `DisplayVocabularyOnStart`, and `AutoTips` are optional; the other five settings are required. Numbers must be whole numbers without quotes. Unknown settings are ignored.
+`AutoPlay`, `PlayAtStart`, `DisplayVocabularyOnStart`, and `AutoTips` are optional; the other five settings are required. Numbers must be whole numbers without quotes. Unknown settings are ignored.
 
 vocabdrill reads the file at startup. It changes the file only when you ask it to restore the defaults, or when the file is valid but lacks optional settings: then it adds them at the end with their default values, keeps your settings, their order, and any settings it does not know, and rewrites the file with two-space indentation. The old file is replaced only after the new one is fully written, and a read-only file is left as it is. The defaults are the values shown above. The install script creates the file with `"TargetLanguage": "fr_FR"`, to match the French demo lists.
 
@@ -225,6 +227,8 @@ vocabdrill speaks with the macOS `say` command. At startup it reads the voices f
 - When no voice matches, `pp` is typed as ordinary text, `AutoPlay` speaks nothing, and the menu shows `Voice is unavailable: no voice found for NAME.`
 
 With `"AutoPlay": true`, the translation is spoken each time a word appears at `Enter the translation:`, including when it is shown again after Esc → `n`. `pp` still works. After a wrong or empty answer, the next word waits until you press Enter or Space, so it is not spoken while you read the correct answer. No hint is shown.
+
+With `"AutoPlay": true` and `"PlayAtStart": false`, nothing is spoken when a word appears. The translation is spoken once after each answer, right after `Great!`, `Wrong. The correct answer is: …`, or `The correct answer is: …`. The pause after a wrong or empty answer stays.
 
 Speech runs in the background; you can keep typing.
 

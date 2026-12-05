@@ -140,6 +140,7 @@ Accents and diacritics are significant: `e`, `é`, `è`, `ê` are different lett
   "TargetLanguage": "en_US",
   "Voice": "",
   "AutoPlay": false,
+  "PlayAtStart": true,
   "DisplayVocabularyOnStart": true,
   "AutoTips": false
 }
@@ -153,6 +154,7 @@ Accents and diacritics are significant: `e`, `é`, `è`, `ê` are different lett
 | TargetLanguage | string matching `^[a-z]{2}_[A-Z]{2}$` | Locale of translations, used to pick a voice |
 | Voice | string, may be empty | Name of a macOS voice; empty means the first listed voice for TargetLanguage (§12.1) |
 | AutoPlay | `true` or `false`; optional, a missing field means `false` | Speak the translation when an exercise appears (§12.2) |
+| PlayAtStart | `true` or `false`; optional, a missing field means `true` | With AutoPlay `true`: `true` speaks the translation when an exercise appears, `false` speaks it after the answer (§12.2); ignored while AutoPlay is `false` |
 | DisplayVocabularyOnStart | `true` or `false`; optional, a missing field means `true` | Print the file's originals and translations before the first exercise (§10.2) |
 | AutoTips | `true` or `false`; optional, a missing field means `false` | Print each exercise's tip when the exercise appears, instead of on `tt` (§10.6) |
 
@@ -466,7 +468,7 @@ Today practice time = sum of DayPracticeSeconds of the records whose LastPractic
 
 At `Enter the translation:`, when the input is empty, typing lower-case `p` and then `p` as two consecutive key presses (any other key in between breaks the pair) erases both characters and speaks the current exercise's translation: `/usr/bin/say` runs directly, without a shell, with the arguments `-v`, `{voice}`, `{translation}`. Speech runs in the background; input stays available. Each `pp` starts a new `say`; a failure to start it is ignored. While voice is disabled, `pp` is ordinary input.
 
-When AutoPlay is `true`, the translation is also spoken the same way each time an exercise is printed (§10.2 step 3, and again after Esc → `n`), right after `Enter the translation:` appears. While voice is disabled, nothing is spoken. `pp` works as above. After a wrong or empty answer the next exercise waits for Enter or Space (§10.2 step 5), so its speech does not start while the correct answer is being read.
+When AutoPlay is `true` and PlayAtStart is `true`, the translation is also spoken the same way each time an exercise is printed (§10.2 step 3, and again after Esc → `n`), right after `Enter the translation:` appears. When AutoPlay is `true` and PlayAtStart is `false`, the translation is spoken instead once after each answer, whatever the result, right after the result line and its empty line (§10.2 step 4); nothing is spoken when the exercise is printed. While voice is disabled, nothing is spoken. `pp` works as above. After a wrong or empty answer the next exercise waits for Enter or Space (§10.2 step 5), so its speech does not start while the correct answer is being read.
 
 ## 13. Signals and hard exit
 
@@ -607,6 +609,8 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 - File of 3 exercises, A and B shown, Esc → y → time added, file completions unchanged.
 - File of 3 exercises, A, B, C shown (C with empty input), Esc → y → time added, file completions + 1.
 - Esc → n with `bonj` typed → the same exercise is printed again, input is empty.
+- AutoPlay `true`, PlayAtStart `false`, `cat` / `chat`: `chat` is spoken after `Great!`, after `Wrong. The correct answer is: chat`, and after `The correct answer is: chat`; not when `cat` appears, and not after Esc → `n`.
+- AutoPlay `false`, PlayAtStart `false` → nothing is spoken except on `pp`.
 
 ### 17.6 Timer
 
@@ -676,9 +680,11 @@ content/Empty/
 | Missing `Voice` field | invalid |
 | Missing `AutoPlay` field | valid; AutoPlay is `false` |
 | `AutoPlay: "true"`, `1`, or `null` | invalid |
+| Missing `PlayAtStart` field | valid; PlayAtStart is `true` |
+| `PlayAtStart: "false"`, `0`, or `null` | invalid |
 | Missing `DisplayVocabularyOnStart` field | valid; DisplayVocabularyOnStart is `true` |
 | `DisplayVocabularyOnStart: "false"`, `0`, or `null` | invalid |
-| The five required fields only (a 1.0.0 file) | valid; rewritten with `"AutoPlay": false`, `"DisplayVocabularyOnStart": true`, and `"AutoTips": false` added at the end |
+| The five required fields only (a 1.0.0 file) | valid; rewritten with `"AutoPlay": false`, `"PlayAtStart": true`, `"DisplayVocabularyOnStart": true`, and `"AutoTips": false` added at the end |
 | Missing `AutoTips` field | valid; AutoTips is `false` |
 | `AutoTips: "true"`, `1`, or `null` | invalid |
 | All fields present | valid; the file is not written |

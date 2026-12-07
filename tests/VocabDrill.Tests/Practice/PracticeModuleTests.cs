@@ -416,6 +416,56 @@ public sealed class PracticeModuleTests
     }
 
     [Fact]
+    public void Run_PlayKeysWithSpokenSideOriginal_SpeaksCurrentOriginal()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("pp")
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 1), _spoken.Add, spokenSide: SpokenSide.Original);
+
+        module.Run();
+
+        Assert.Equal(["Dog"], _spoken);
+    }
+
+    [Fact]
+    public void Run_PlayKeysWithSpokenSideOriginalAndParentheses_PassesRawOriginal()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("pp")
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [new Exercise("Vous avez (you have)", "z")], 2, new ScriptedRandom(1, 0), _spoken.Add, spokenSide: SpokenSide.Original);
+
+        module.Run();
+
+        Assert.Equal(["Vous avez (you have)"], _spoken);
+    }
+
+    [Fact]
+    public void Run_AutoPlayWithSpokenSideOriginal_SpeaksCurrentOriginalAtStart()
+    {
+        var terminal = new ScriptedTerminal().Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 1), _spoken.Add, autoPlay: true, spokenSide: SpokenSide.Original);
+
+        module.Run();
+
+        Assert.Equal(["Dog"], _spoken);
+    }
+
+    [Fact]
+    public void Run_AutoPlayAfterAnswerWithSpokenSideOriginal_SpeaksOriginalAfterAnswer()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("chat").Press(Keys.Enter)
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat()], 2, new ScriptedRandom(1, 0, 0), _spoken.Add, autoPlay: true, playAtStart: false, spokenSide: SpokenSide.Original);
+
+        module.Run();
+
+        Assert.Equal(["Cat"], _spoken);
+    }
+
+    [Fact]
     public void Run_PlayKeysWithoutVoice_AnswersAsOrdinaryInput()
     {
         var terminal = new ScriptedTerminal().Type("pp").Press(Keys.Enter);
@@ -1846,7 +1896,8 @@ public sealed class PracticeModuleTests
         bool displayVocabularyOnStart = false,
         bool autoTips = false,
         string notes = "",
-        bool shuffle = true)
+        bool shuffle = true,
+        SpokenSide spokenSide = SpokenSide.Translation)
     {
         return new PracticeModule(
             terminal,
@@ -1857,7 +1908,7 @@ public sealed class PracticeModuleTests
             _clock,
             Colors,
             speak,
-            new PracticeOptions(autoPlay, playAtStart, displayVocabularyOnStart, autoTips, shuffle),
+            new PracticeOptions(autoPlay, playAtStart, displayVocabularyOnStart, autoTips, shuffle, spokenSide),
             (seconds, completed) =>
             {
                 _records.Add((seconds, completed));

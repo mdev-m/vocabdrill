@@ -9,7 +9,7 @@ description: Create vocabdrill word lists (content .txt files with original<Tab>
 
 # Word lists for vocabdrill
 
-A word list is a `.txt` file in the app's `content/` folder. vocabdrill shows the **original** and the user types the **translation**, which must match exactly (accents count, case does not). The translation is in the configured `TargetLanguage` and is also what the macOS voice reads aloud. Every rule below exists so that the typed answer is unambiguous and the file opens without errors.
+A word list is a `.txt` file in the app's `content/` folder. vocabdrill shows the **original** and the user types the **translation**, which must match exactly (accents count, case does not). The translation is in the configured `TargetLanguage` and is also what the macOS voice reads aloud, unless the file has the line `# vocabdrill-speak: original` above the first pair; then the original is read. Text in parentheses is never read aloud. Every rule below exists so that the typed answer is unambiguous and the file opens without errors.
 
 ## Workflow
 
@@ -58,6 +58,7 @@ State the detected direction in one line before writing, for example `English â†
 **Original (what the user sees)**
 
 - May carry a short hint in parentheses when one word has several meanings that translate differently: `a glass (for drinking)`, `a glass (material)`. Use a hint only when the same file needs it or the meaning would otherwise be a guess.
+- When the original is the target-language text to hear (reverse drills, such as `Vous avez (you have)â‡¥z`), write `# vocabdrill-speak: original` as a line above the first pair. Do not write a `# vocabdrill-id` line: vocabdrill adds it.
 - Original strings are unique within a file. If two pairs share an original, add hints or keep one pair.
 
 **Both sides**

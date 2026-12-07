@@ -39,7 +39,7 @@ When `content/` is missing, vocabdrill creates it. A missing built-in theme file
 | Encoding | UTF-8, with or without a BOM |
 | Line endings | LF or CRLF |
 | Exercise line | `original<Tab>translation` |
-| Comment line | First non-blank character is `#` |
+| Comment line | First non-blank character is `#`; skipped, except the [File ID](#file-id) and the [spoken side](#spoken-side) |
 | Blank line | Empty or only spaces; skipped |
 | Notes | Lines between two `----` lines; shown during a practice, see [Notes and tips](#notes-and-tips) |
 
@@ -85,6 +85,20 @@ When the menu is shown, vocabdrill makes sure every listed file has a unique ID,
 - When two files have the same ID, for example after you copy a file, the older file keeps it and the other file gets a new one.
 
 Progress is stored by ID, so it stays with a file when you rename it, move it to another category, or edit it. Deleting the ID line starts the file's progress from zero.
+
+### Spoken side
+
+By default the voice reads the translation. A comment line `# vocabdrill-speak: original` makes it read the original of every word in the file instead; `# vocabdrill-speak: translation` states the default.
+
+```
+# vocabdrill-id: d318536f
+# vocabdrill-speak: original
+Vous avez (you have)	z
+Mon avis (my opinion)	n
+```
+
+- The line must be above the first exercise and outside notes. Spaces around it are allowed; the text itself must match exactly, in lower case.
+- When there are several such lines, the last one counts. Any other value, a line below the first exercise, or a line inside notes is an ordinary comment or notes text.
 
 ## Menu
 
@@ -158,7 +172,7 @@ Accents count: `e`, `é`, `è`, and `ê` are different letters, as are `c` and `
 | Shuffle question | `n` | File order |
 | Shuffle question | Esc | Returns to the file prompt |
 | Practice | Enter | Checks the answer; on empty input, shows the correct answer |
-| Practice | `p` `p` | On empty input: reads the translation aloud (lower-case `p`, twice in a row) |
+| Practice | `p` `p` | On empty input: reads the translation aloud, or the original when the file says so (lower-case `p`, twice in a row) |
 | Practice | `t` `t` | On empty input: shows the word's tip, when it has one and it is not shown yet (lower-case `t`, twice in a row) |
 | Practice | Esc | Asks `End this session? (y/n)`: `y` saves and returns to the menu, `n` continues with the same word |
 | After a wrong or empty answer, with `AutoPlay` | Enter or Space | Shows the next word; Esc asks `End this session? (y/n)`, and `n` shows the next word |
@@ -193,8 +207,8 @@ Other keys, such as Tab, ↑, and ↓, are ignored.
 | `Theme` | A built-in theme name, or the name of a file in `configuration/themes/` without `.json`; case-sensitive | Colors |
 | `TargetLanguage` | A locale such as `fr_FR`: two lower-case letters, `_`, two capital letters | Language of the translations, used to pick a voice |
 | `Voice` | A voice name from `say -v '?'`, or `""` | Voice for `pp` and `AutoPlay`; `""` means the first voice for `TargetLanguage` |
-| `AutoPlay` | `true` or `false`, without quotes; optional, `false` when missing | Speak each translation, and wait for Enter or Space after a wrong or empty answer |
-| `PlayAtStart` | `true` or `false`, without quotes; optional, `true` when missing | With `AutoPlay`: `true` speaks the translation when its word appears, `false` after you answer; no effect without `AutoPlay` |
+| `AutoPlay` | `true` or `false`, without quotes; optional, `false` when missing | Speak each word (its [spoken side](#spoken-side)), and wait for Enter or Space after a wrong or empty answer |
+| `PlayAtStart` | `true` or `false`, without quotes; optional, `true` when missing | With `AutoPlay`: `true` speaks when the word appears, `false` after you answer; no effect without `AutoPlay` |
 | `DisplayVocabularyOnStart` | `true` or `false`, without quotes; optional, `true` when missing | Show every word of the list with its translation before the first word |
 | `AutoTips` | `true` or `false`, without quotes; optional, `false` when missing | Show each word's tip as soon as the word appears, instead of on `tt` |
 
@@ -238,6 +252,8 @@ vocabdrill speaks with the macOS `say` command. At startup it reads the voices f
 - When `Voice` is set, it must match a listed name, ignoring case. Names of newer voices include the language, for example `Eddy (French (France))`.
 - When `Voice` is `""`, the first listed voice for `TargetLanguage` is used.
 - When no voice matches, `pp` is typed as ordinary text, `AutoPlay` speaks nothing, and the menu shows `Voice is unavailable: no voice found for NAME.`
+
+The voice reads the translation, or the original in a file with `# vocabdrill-speak: original` (see [Spoken side](#spoken-side)). Text in parentheses is skipped, from each `(` to the next `)`: `Vous avez (you have)` is read as `Vous avez`. When nothing else remains, as in `(only a hint)`, nothing is spoken. The screen always shows the full text.
 
 With `"AutoPlay": true` and `"PlayAtStart": true` (the default), the translation is spoken each time a word appears at `Enter the translation:`, including when it is shown again after Esc → `n`. `pp` still works. After a wrong or empty answer, the next word waits until you press Enter or Space, so it is not spoken while you read the correct answer. No hint is shown.
 

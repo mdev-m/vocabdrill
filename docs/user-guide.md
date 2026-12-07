@@ -161,6 +161,18 @@ To recall the spelling first and then hear how the word sounds, let vocabdrill s
 
 The translation is spoken right after `Great!` or the correct answer, whether your answer was right, wrong, or empty. Set `"PlayAtStart": true` to hear words as they appear again. Without `AutoPlay`, `PlayAtStart` changes nothing.
 
+## Hear the original instead of the translation
+
+In some lists the original is the word to hear, for example a French phrase whose link sound you type:
+
+```
+# vocabdrill-speak: original
+Vous avez (you have)	z
+Mon avis (my opinion)	n
+```
+
+Add the line `# vocabdrill-speak: original` above the first word. `pp` and `AutoPlay` then read `Vous avez` and `Mon avis`: text in parentheses is never read aloud, so keep hints in another language there. Other lists keep reading the translation. If the file has a `# vocabdrill-id` line, keep it as the first line. See [Spoken side](reference.md#spoken-side).
+
 ## Practice words in file order
 
 Some lists are easier to learn in sequence, for example the conjugation of être, avoir, or aller in the order je, tu, il, nous, vous, ils:

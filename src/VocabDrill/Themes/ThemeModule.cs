@@ -12,6 +12,7 @@ internal static partial class ThemeModule
     internal const string Italic = "\u001b[3m";
     internal const string ItalicOff = "\u001b[23m";
     internal const string ClearToEnd = "\u001b[J";
+    internal const string ClearLine = "\r\u001b[2K";
 
     internal static string CursorUp(int rows) => string.Create(CultureInfo.InvariantCulture, $"\u001b[{rows}A");
 

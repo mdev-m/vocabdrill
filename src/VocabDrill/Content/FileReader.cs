@@ -32,6 +32,12 @@ internal static class FileReader
 
     private const string NotesDelimiter = "----";
 
+    private static readonly Dictionary<string, SpokenSide> SpeakLines = new(StringComparer.Ordinal)
+    {
+        ["# vocabdrill-speak: original"] = SpokenSide.Original,
+        ["# vocabdrill-speak: translation"] = SpokenSide.Translation,
+    };
+
     private enum LineKind
     {
         Ignored,
@@ -51,10 +57,14 @@ internal static class FileReader
         var entries = new List<Entry>();
         var block = new List<string>();
         int? openingLine = null;
+        var spokenSide = SpokenSide.Translation;
         foreach (var line in Classify(text.Split('\n')))
         {
             switch (line.Kind)
             {
+                case LineKind.Ignored when entries.Count == 0 && SpeakLines.TryGetValue(line.Text.Trim(), out var side):
+                    spokenSide = side;
+                    break;
                 case LineKind.Exercise:
                     if (!TryParseExercise(line.Text, out var exercise))
                     {
@@ -90,7 +100,7 @@ internal static class FileReader
         var items = entries
             .Select(entry => new Exercise(entry.Original, entry.Translation, JoinBlocks(entry.Blocks)))
             .ToList();
-        return new ReadResult.Exercises(items, JoinBlocks(fileNotes), SpokenSide.Translation);
+        return new ReadResult.Exercises(items, JoinBlocks(fileNotes), spokenSide);
     }
 
     private static IEnumerable<ClassifiedLine> Classify(IEnumerable<string> lines)

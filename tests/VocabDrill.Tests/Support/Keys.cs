@@ -10,6 +10,8 @@ internal static class Keys
     public static readonly ConsoleKeyInfo F5 = Special('\0', ConsoleKey.F5);
     public static readonly ConsoleKeyInfo CtrlR = Special('\u0012', ConsoleKey.R, control: true);
 
+    public static TheoryData<ConsoleKeyInfo> RefreshKeys() => new() { F5, CtrlR };
+
     public static ConsoleKeyInfo Special(char keyChar, ConsoleKey key, bool control = false)
     {
         return new ConsoleKeyInfo(keyChar, key, false, false, control);

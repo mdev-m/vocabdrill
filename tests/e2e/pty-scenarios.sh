@@ -32,6 +32,14 @@ wait_for_text() {
   done
 }
 
+wait_for_count() {
+  local file="$1" text="$2" count="$3" tries=200
+  until [[ -f "$file" ]] && (( $(grep -o "$text" "$file" | wc -l) >= count )); do
+    (( tries-- > 0 )) || return 1
+    sleep 0.1
+  done
+}
+
 run_in_pty() {
   local folder="$1" input="$2"
   ( sleep 30; pkill -KILL -f "^$folder/vocabdrill" 2>/dev/null || true ) &
@@ -282,8 +290,49 @@ scenario_config_upgrade() {
   echo "PASS: 1.0.0 config completed at startup"
 }
 
+refresh_input() {
+  local folder="$1" prompt="Enter a file name or number:"
+  wait_for_count "$folder/output.raw" "$prompt" 1 || true
+  printf 'winter\thiver\n' > "$folder/content/winter.txt"
+  printf '\022'
+  wait_for_text "$folder/output.raw" "winter" || true
+  wait_for_count "$folder/output.raw" "$prompt" 2 || true
+  printf 'spring\tprintemps\n' > "$folder/content/spring.txt"
+  printf '\033[15~'
+  wait_for_text "$folder/output.raw" "spring" || true
+  wait_for_count "$folder/output.raw" "$prompt" 3 || true
+  printf '\033'
+  wait_for_text "$folder/output.raw" "Quit vocabdrill?" || true
+  printf 'y'
+  sleep 1
+}
+
+scenario_refresh() {
+  local folder
+  folder="$(new_app_folder refresh)"
+  mkdir -p "$folder/configuration"
+  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "fr_FR",\n  "Voice": ""\n}\n' > "$folder/configuration/config.json"
+  TERM=xterm-256color run_in_pty "$folder" refresh_input
+
+  expect_lines_in_order "$folder/output.txt" \
+    'WELCOME TO VOCABDRILL!' \
+    "$(printf '%-7s%-55s%-7s' 1 seasons 1)0" \
+    'WELCOME TO VOCABDRILL!' \
+    "$(printf '%-7s%-55s%-7s' 1 seasons 1)0" \
+    "$(printf '%-7s%-55s%-7s' 2 winter 1)0" \
+    'WELCOME TO VOCABDRILL!' \
+    "$(printf '%-7s%-55s%-7s' 1 seasons 1)0" \
+    "$(printf '%-7s%-55s%-7s' 2 spring 1)0" \
+    "$(printf '%-7s%-55s%-7s' 3 winter 1)0" \
+    'Enter a file name or number:' \
+    'Quit vocabdrill\? \(y/n\) y'
+  [[ "$(grep -c 'Quit vocabdrill?' "$folder/output.txt")" == 1 ]] || fail "F5 read as Esc"
+  echo "PASS: menu refresh with Control-R and F5"
+}
+
 scenario_success
 scenario_sigterm
 scenario_autoplay_pause
 scenario_file_order
 scenario_config_upgrade
+scenario_refresh

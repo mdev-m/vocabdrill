@@ -1470,16 +1470,15 @@ public sealed class AppMenuTests : IDisposable
     }
 
     [Theory]
-    [InlineData('\0', ConsoleKey.F5, false)]
-    [InlineData('\u0012', ConsoleKey.R, true)]
-    public void RunMenu_FileAddedThenRefreshKeyAtFilePrompt_ClearsScreenAndShowsMenuWithFileThenPrompt(char keyChar, ConsoleKey key, bool control)
+    [MemberData(nameof(Keys.RefreshKeys), MemberType = typeof(Keys))]
+    public void RunMenu_FileAddedThenRefreshKeyAtFilePrompt_ClearsScreenAndShowsMenuWithFileThenPrompt(ConsoleKeyInfo refreshKey)
     {
         WriteConfig();
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal
             .Do(() => AddFile("birds.txt", "0b1c2d3e", "owl\thibou"))
-            .Press(Keys.Special(keyChar, key, control)).QuitMenu();
+            .Press(refreshKey).QuitMenu();
 
         app.RunMenu();
 
@@ -1492,6 +1491,50 @@ public sealed class AppMenuTests : IDisposable
             + new string('_', 80) + "\n"
             + "1      animals" + Spaces(48) + "1      0\n"
             + "2      birds" + Spaces(50) + "1      0\n"
+            + "\n"
+            + NoPracticeTimes
+            + Prompt + QuitAnswered,
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [MemberData(nameof(Keys.RefreshKeys), MemberType = typeof(Keys))]
+    public void RunMenu_FileAddedThenRefreshKeyThenNewFileNumber_OpensNewFile(ConsoleKeyInfo refreshKey)
+    {
+        WriteConfig(repetitions: 5);
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        _terminal
+            .Do(() => AddFile("birds.txt", "0b1c2d3e", "owl\thibou"))
+            .Press(refreshKey)
+            .Type("2").Press(Keys.Enter, Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Contains(Prompt + "2\nEnter repetitions per word (5): ", LastScreen(), StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [MemberData(nameof(Keys.RefreshKeys), MemberType = typeof(Keys))]
+    public void RunMenu_FileNotFoundThenRefreshKey_ClearsScreenAndShowsMenuThenPrompt(ConsoleKeyInfo refreshKey)
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        _terminal.Type("drinks").Press(Keys.Enter, refreshKey).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(
+            Prompt + "drinks\nFile not found.\n"
+            + Prompt
+            + ClearScreen
+            + Welcome + "\n"
+            + "\n"
+            + "No.    File name" + Spaces(46) + "Words  Completions\n"
+            + new string('_', 80) + "\n"
+            + "1      animals" + Spaces(48) + "1      0\n"
             + "\n"
             + NoPracticeTimes
             + Prompt + QuitAnswered,
@@ -1554,14 +1597,13 @@ public sealed class AppMenuTests : IDisposable
     }
 
     [Theory]
-    [InlineData('\0', ConsoleKey.F5, false)]
-    [InlineData('\u0012', ConsoleKey.R, true)]
-    public void RunMenu_RefreshKeyOnSecondPage_ShowsFirstPage(char keyChar, ConsoleKey key, bool control)
+    [MemberData(nameof(Keys.RefreshKeys), MemberType = typeof(Keys))]
+    public void RunMenu_RefreshKeyOnSecondPage_ShowsFirstPage(ConsoleKeyInfo refreshKey)
     {
         WriteConfig();
         AddPagedFiles();
         var app = StartApp();
-        _terminal.Press(Keys.RightArrow, Keys.Special(keyChar, key, control)).QuitMenu();
+        _terminal.Press(Keys.RightArrow, refreshKey).QuitMenu();
 
         app.RunMenu();
 
@@ -1572,9 +1614,8 @@ public sealed class AppMenuTests : IDisposable
     }
 
     [Theory]
-    [InlineData('\0', ConsoleKey.F5, false)]
-    [InlineData('\u0012', ConsoleKey.R, true)]
-    public void RunMenu_RefreshKeyAtRepetitionsPrompt_IsIgnoredAndPracticeStarts(char keyChar, ConsoleKey key, bool control)
+    [MemberData(nameof(Keys.RefreshKeys), MemberType = typeof(Keys))]
+    public void RunMenu_RefreshKeyAtRepetitionsPrompt_IsIgnoredAndPracticeStarts(ConsoleKeyInfo refreshKey)
     {
         WriteConfig(repetitions: 5);
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
@@ -1582,7 +1623,7 @@ public sealed class AppMenuTests : IDisposable
         var app = StartApp();
         _terminal
             .Type("1").Press(Keys.Enter)
-            .Press(Keys.Special(keyChar, key, control))
+            .Press(refreshKey)
             .Type("1").Press(Keys.Enter).KeepShuffle()
             .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 

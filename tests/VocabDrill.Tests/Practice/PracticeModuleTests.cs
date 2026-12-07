@@ -1645,7 +1645,7 @@ public sealed class PracticeModuleTests
 
         Assert.Equal(
             Clear + "a window\n" + TranslationPrompt + answer + "\n"
-            + "\u001b[1A\r\u001b[J" + WindowTipOnScreen + TranslationPrompt + answer + "\n"
+            + TerminalText.MoveUpAndClear(1) + WindowTipOnScreen + TranslationPrompt + answer + "\n"
             + resultLine + "\n\n"
             + "a cat\n" + TranslationPrompt,
             screen());
@@ -1666,8 +1666,31 @@ public sealed class PracticeModuleTests
         Assert.Equal(
             Clear + "a window\n" + TranslationPrompt + TipOnTt + "\nEnd this session? (y/n) n\n"
             + "a window\n" + TranslationPrompt + "une fenetre\n"
-            + "\u001b[1A\r\u001b[J" + WindowTipOnScreen + TranslationPrompt + "une fenetre\n"
+            + TerminalText.MoveUpAndClear(1) + WindowTipOnScreen + TranslationPrompt + "une fenetre\n"
             + "<E>Wrong.<T> The correct answer is: une fenêtre\n\n"
+            + "a cat\n" + TranslationPrompt,
+            screen());
+    }
+
+    [Fact]
+    public void Run_ShuffleOffWrongAnswerWithHiddenTipThenSameExerciseAgain_RedrawsTipAfterEachAnswer()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("une fenetre").Press(Keys.Enter)
+            .Type("une fenêtre").Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [AWindow(), ACat()], 1, new UnusedRandom(), shuffle: false);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + "a window\n" + TranslationPrompt + "une fenetre\n"
+            + TerminalText.MoveUpAndClear(1) + WindowTipOnScreen + TranslationPrompt + "une fenetre\n"
+            + "<E>Wrong.<T> The correct answer is: une fenêtre\n\n"
+            + "a window\n" + TranslationPrompt + "une fenêtre\n"
+            + TerminalText.MoveUpAndClear(1) + WindowTipOnScreen + TranslationPrompt + "une fenêtre\n"
+            + "<S>Great!<T>\n\n"
             + "a cat\n" + TranslationPrompt,
             screen());
     }
@@ -1691,7 +1714,7 @@ public sealed class PracticeModuleTests
 
         Assert.Equal(
             Clear + "a window\n" + TranslationPrompt + answer + "\n"
-            + $"\u001b[{rows}A\r\u001b[J" + WindowTipOnScreen + TranslationPrompt + answer + "\n"
+            + TerminalText.MoveUpAndClear(rows) + WindowTipOnScreen + TranslationPrompt + answer + "\n"
             + "<E>Wrong.<T> The correct answer is: une fenêtre\n\n"
             + "a cat\n" + TranslationPrompt,
             screen());
@@ -1709,7 +1732,7 @@ public sealed class PracticeModuleTests
 
         Assert.Equal(
             Clear + "a window\n" + TranslationPrompt + "une fenetre\n"
-            + "\u001b[1A\r\u001b[J<M>\u001b[3m  Window in a house\n\n  Plural: des fenêtres\u001b[23m<T>\n"
+            + TerminalText.MoveUpAndClear(1) + "<M>\u001b[3m  Window in a house\n\n  Plural: des fenêtres\u001b[23m<T>\n"
             + TranslationPrompt + "une fenetre\n"
             + "<E>Wrong.<T> The correct answer is: une fenêtre\n\n"
             + "a cat\n" + TranslationPrompt,
@@ -1738,7 +1761,7 @@ public sealed class PracticeModuleTests
             + "\n"
             + "a cat\n" + TranslationPrompt + "un chat\n<S>Great!<T>\n\n"
             + "a window\n" + TranslationPrompt + "une fenetre\n"
-            + "\u001b[1A\r\u001b[J" + WindowTipOnScreen + TranslationPrompt + "une fenetre\n"
+            + TerminalText.MoveUpAndClear(1) + WindowTipOnScreen + TranslationPrompt + "une fenetre\n"
             + "<E>Wrong.<T> The correct answer is: une fenêtre\n\n"
             + "a cat\n" + TranslationPrompt,
             screen());
@@ -1757,7 +1780,7 @@ public sealed class PracticeModuleTests
         Assert.Equal(["une fenêtre"], _spoken);
         Assert.Equal(
             Clear + "a window\n" + TranslationPrompt + "une fenetre\n"
-            + "\u001b[1A\r\u001b[J" + WindowTipOnScreen + TranslationPrompt + "une fenetre\n"
+            + TerminalText.MoveUpAndClear(1) + WindowTipOnScreen + TranslationPrompt + "une fenetre\n"
             + "<E>Wrong.<T> The correct answer is: une fenêtre\n\n",
             screen());
     }
@@ -1772,7 +1795,7 @@ public sealed class PracticeModuleTests
 
         Assert.Equal(
             Clear + "a window\n" + TranslationPrompt + "une fenetre\n"
-            + "\u001b[1A\r\u001b[J" + WindowTipOnScreen + TranslationPrompt + "une fenetre\n"
+            + TerminalText.MoveUpAndClear(1) + WindowTipOnScreen + TranslationPrompt + "une fenetre\n"
             + "<E>Wrong.<T> The correct answer is: une fenêtre\n\n",
             Assert.Single(_outputsAtSpeak));
     }

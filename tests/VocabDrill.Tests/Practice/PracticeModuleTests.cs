@@ -1630,6 +1630,153 @@ public sealed class PracticeModuleTests
             screen());
     }
 
+    [Theory]
+    [InlineData("une fenêtre", "<S>Great!<T>")]
+    [InlineData("une fenetre", "<E>Wrong.<T> The correct answer is: une fenêtre")]
+    [InlineData("", "The correct answer is: une fenêtre")]
+    public void Run_AnswerWithHiddenTip_RedrawsTipPromptAndAnswerBeforeResult(string answer, string resultLine)
+    {
+        var terminal = new ScriptedTerminal().Type(answer).Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [AWindow(), ACat()], 2, new ScriptedRandom(2, 0, 1));
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + "a window\n" + TranslationPrompt + answer + "\n"
+            + "\u001b[1A\r\u001b[J" + WindowTipOnScreen + TranslationPrompt + answer + "\n"
+            + resultLine + "\n\n"
+            + "a cat\n" + TranslationPrompt,
+            screen());
+    }
+
+    [Fact]
+    public void Run_AnswerWithHiddenTipAfterEscThenNo_RedrawsTipAgain()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("tt").Press(Keys.Escape, Keys.Char('n'))
+            .Type("une fenetre").Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [AWindow(), ACat()], 2, new ScriptedRandom(2, 0, 1));
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + "a window\n" + TranslationPrompt + TipOnTt + "\nEnd this session? (y/n) n\n"
+            + "a window\n" + TranslationPrompt + "une fenetre\n"
+            + "\u001b[1A\r\u001b[J" + WindowTipOnScreen + TranslationPrompt + "une fenetre\n"
+            + "<E>Wrong.<T> The correct answer is: une fenêtre\n\n"
+            + "a cat\n" + TranslationPrompt,
+            screen());
+    }
+
+    [Theory]
+    [InlineData(30, "une fen", 1)]
+    [InlineData(30, "une fenê", 2)]
+    [InlineData(30, "une fên", 1)]
+    [InlineData(30, "une fenêtre une fenêtre une fenêtre u", 2)]
+    [InlineData(30, "une fenêtre une fenêtre une fenêtre un", 3)]
+    [InlineData(10, "une fenetre", 4)]
+    [InlineData(0, "une fenêtre une fenêtre une fenêtre un", 1)]
+    public void Run_AnswerWithHiddenTipInWindowOfWidth_MovesCursorUpOverPromptLineRows(int width, string answer, int rows)
+    {
+        var terminal = new ScriptedTerminal { Width = width }.Type(answer).Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [AWindow(), ACat()], 2, new ScriptedRandom(2, 0, 1));
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + "a window\n" + TranslationPrompt + answer + "\n"
+            + $"\u001b[{rows}A\r\u001b[J" + WindowTipOnScreen + TranslationPrompt + answer + "\n"
+            + "<E>Wrong.<T> The correct answer is: une fenêtre\n\n"
+            + "a cat\n" + TranslationPrompt,
+            screen());
+    }
+
+    [Fact]
+    public void Run_AnswerWithHiddenMultiLineTip_RedrawsWholeTipBlock()
+    {
+        var terminal = new ScriptedTerminal().Type("une fenetre").Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [AWindow("Window in a house\n\nPlural: des fenêtres"), ACat()], 2, new ScriptedRandom(2, 0, 1));
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + "a window\n" + TranslationPrompt + "une fenetre\n"
+            + "\u001b[1A\r\u001b[J<M>\u001b[3m  Window in a house\n\n  Plural: des fenêtres\u001b[23m<T>\n"
+            + TranslationPrompt + "une fenetre\n"
+            + "<E>Wrong.<T> The correct answer is: une fenêtre\n\n"
+            + "a cat\n" + TranslationPrompt,
+            screen());
+    }
+
+    [Fact]
+    public void Run_NotesOnScreenExampleAutoTipsFalseWithoutTt_InsertsTipAbovePromptAfterAnswer()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("un chat").Press(Keys.Enter)
+            .Type("une fenetre").Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [ACat(), AWindow()], 2, new ScriptedRandom(2, 0, 1, 0), displayVocabularyOnStart: true, notes: FileNotes);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear
+            + "<N>Some theory about the practice<T>\n"
+            + "\n"
+            + "================================== VOCABULARY ==================================\n"
+            + "a cat     un chat\n"
+            + "a window  une fenêtre\n"
+            + "\n"
+            + "a cat\n" + TranslationPrompt + "un chat\n<S>Great!<T>\n\n"
+            + "a window\n" + TranslationPrompt + "une fenetre\n"
+            + "\u001b[1A\r\u001b[J" + WindowTipOnScreen + TranslationPrompt + "une fenetre\n"
+            + "<E>Wrong.<T> The correct answer is: une fenêtre\n\n"
+            + "a cat\n" + TranslationPrompt,
+            screen());
+    }
+
+    [Fact]
+    public void Run_AutoPlayAnswerWithHiddenTip_RedrawsTipWithoutSpeakingAgain()
+    {
+        var terminal = new ScriptedTerminal().Type("une fenetre").Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [AWindow(), ACat()], 2, new ScriptedRandom(2, 0), _spoken.Add, autoPlay: true);
+
+        module.Run();
+
+        Assert.Equal(["une fenêtre"], _spoken);
+        Assert.Equal(
+            Clear + "a window\n" + TranslationPrompt + "une fenetre\n"
+            + "\u001b[1A\r\u001b[J" + WindowTipOnScreen + TranslationPrompt + "une fenetre\n"
+            + "<E>Wrong.<T> The correct answer is: une fenêtre\n\n",
+            screen());
+    }
+
+    [Fact]
+    public void Run_AutoPlayAfterAnswerWithHiddenTip_SpeaksOnceAfterRedrawnResult()
+    {
+        var terminal = new ScriptedTerminal().Type("une fenetre").Press(Keys.Enter, Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [AWindow(), ACat()], 2, new ScriptedRandom(2, 0), SpeakAndCapture(terminal), autoPlay: true, playAtStart: false);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + "a window\n" + TranslationPrompt + "une fenetre\n"
+            + "\u001b[1A\r\u001b[J" + WindowTipOnScreen + TranslationPrompt + "une fenetre\n"
+            + "<E>Wrong.<T> The correct answer is: une fenêtre\n\n",
+            Assert.Single(_outputsAtSpeak));
+    }
+
     private static Exercise ACat(string tip = "") => new("a cat", "un chat", tip);
 
     private static Exercise AWindow(string tip = WindowTip) => new("a window", "une fenêtre", tip);

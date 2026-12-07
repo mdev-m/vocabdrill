@@ -188,8 +188,11 @@ internal sealed class PracticeModule
     private Action? Play()
     {
         var speak = _speak;
-        return speak is null ? null : () => speak(_session.Current.Translation);
+        return speak is null ? null : () => speak(SpokenText(_session.Current));
     }
+
+    private string SpokenText(Exercise exercise) =>
+        _options.SpokenSide == SpokenSide.Original ? exercise.Original : exercise.Translation;
 
     private void ShowResult(AnswerResult result)
     {

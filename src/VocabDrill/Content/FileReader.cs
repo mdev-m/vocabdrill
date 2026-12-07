@@ -1,5 +1,4 @@
 using System.Diagnostics.CodeAnalysis;
-using System.Text;
 
 namespace VocabDrill;
 
@@ -150,7 +149,7 @@ internal static class FileReader
             return false;
         }
 
-        exercise = (CollapseWhitespace(parts[0]), CollapseWhitespace(parts[1]));
+        exercise = (Whitespace.Collapse(parts[0]), Whitespace.Collapse(parts[1]));
         return true;
     }
 
@@ -161,27 +160,5 @@ internal static class FileReader
     {
         var trimmed = line.TrimStart();
         return trimmed.Length == 0 || trimmed[0] == '#';
-    }
-
-    private static string CollapseWhitespace(string part)
-    {
-        var builder = new StringBuilder(part.Length);
-        var previousWasWhitespace = false;
-        foreach (var character in part)
-        {
-            var isWhitespace = char.IsWhiteSpace(character);
-            if (!isWhitespace)
-            {
-                builder.Append(character);
-            }
-            else if (!previousWasWhitespace)
-            {
-                builder.Append(' ');
-            }
-
-            previousWasWhitespace = isWhitespace;
-        }
-
-        return builder.ToString();
     }
 }

@@ -61,6 +61,8 @@ public sealed class FileReaderTests : IDisposable
     [InlineData("   # animals\ncat\tchat")]
     [InlineData("\t# note\ncat\tchat")]
     [InlineData("\u00A0# note\ncat\tchat")]
+    [InlineData("# vocabdrill-speak: original\ncat\tchat")]
+    [InlineData("# vocabdrill-speak: translation\ncat\tchat")]
     public void Read_CommentLine_IsIgnored(string content)
     {
         var path = _folder.CreateFile(content);
@@ -298,6 +300,7 @@ public sealed class FileReaderTests : IDisposable
     [InlineData("\r\n\r\n")]
     [InlineData("# vocabdrill-id: 7f3a9c2e")]
     [InlineData("# vocabdrill-id: 7f3a9c2e\r\n\r\n# animaux\r\n")]
+    [InlineData("# vocabdrill-speak: original")]
     public void Read_OnlyBlankAndCommentLines_ReturnsEmpty(string content)
     {
         var path = _folder.CreateFile(content);
@@ -378,6 +381,7 @@ public sealed class FileReaderTests : IDisposable
     [InlineData("----\n----\n----\nA\n----\na cat\tun chat", "A")]
     [InlineData("----\nA\n----\n----\n----\na cat\tun chat", "A")]
     [InlineData("  ----\r\nSome theory\r\n  ----  \r\na cat\tun chat\r\n", "Some theory")]
+    [InlineData("----\n# vocabdrill-speak: original\n----\ncat\tchat", "# vocabdrill-speak: original")]
     public void Read_FileWithNotesBlocks_ReturnsFileNotesFromBlocksAboveFirstExercise(string content, string expectedNotes)
     {
         var path = _folder.CreateFile(content);
@@ -535,6 +539,54 @@ public sealed class FileReaderTests : IDisposable
         Assert.Equal(expectedLine, InvalidLine(result));
     }
 
+    [Theory]
+    [InlineData("# vocabdrill-id: 7f3a9c2e\n# vocabdrill-speak: original\ncat\tchat")]
+    [InlineData("# vocabdrill-speak: original\ncat\tchat")]
+    [InlineData("  # vocabdrill-speak: original  \ncat\tchat")]
+    [InlineData("\t# vocabdrill-speak: original\t\ncat\tchat")]
+    [InlineData("# vocabdrill-speak: translation\n# vocabdrill-speak: original\ncat\tchat")]
+    [InlineData("# vocabdrill-id: 7f3a9c2e\r\n# vocabdrill-speak: original\r\ncat\tchat\r\n")]
+    [InlineData("# animals\n\n# vocabdrill-speak: original\n\ncat\tchat\ndog\tchien")]
+    [InlineData("----\nSome theory\n----\n# vocabdrill-speak: original\ncat\tchat")]
+    public void Read_SpeakOriginalLineAboveFirstExercise_ReturnsSpokenSideOriginal(string content)
+    {
+        var path = _folder.CreateFile(content);
+
+        var result = FileReader.Read(path);
+
+        Assert.Equal(SpokenSide.Original, SpokenSideOf(result));
+    }
+
+    [Fact]
+    public void Read_BomFollowedBySpeakOriginalLine_ReturnsSpokenSideOriginal()
+    {
+        var path = _folder.CreateFileWithBom("# vocabdrill-speak: original\ncat\tchat");
+
+        var result = FileReader.Read(path);
+
+        Assert.Equal(SpokenSide.Original, SpokenSideOf(result));
+    }
+
+    [Theory]
+    [InlineData("cat\tchat")]
+    [InlineData("# vocabdrill-speak: translation\ncat\tchat")]
+    [InlineData("# vocabdrill-speak: original\n# vocabdrill-speak: translation\ncat\tchat")]
+    [InlineData("# vocabdrill-speak: Original\ncat\tchat")]
+    [InlineData("# vocabdrill-speak: both\ncat\tchat")]
+    [InlineData("# vocabdrill-speak:  original\ncat\tchat")]
+    [InlineData("cat\tchat\n# vocabdrill-speak: original")]
+    [InlineData("cat\tchat\n# vocabdrill-speak: original\ndog\tchien")]
+    [InlineData("----\n# vocabdrill-speak: original\n----\ncat\tchat")]
+    [InlineData("cat\tchat\n----\n# vocabdrill-speak: original\n----")]
+    public void Read_NoSpeakOriginalLineAboveFirstExercise_ReturnsSpokenSideTranslation(string content)
+    {
+        var path = _folder.CreateFile(content);
+
+        var result = FileReader.Read(path);
+
+        Assert.Equal(SpokenSide.Translation, SpokenSideOf(result));
+    }
+
     private static void AssertExercises(ReadResult result, params (string Original, string Translation)[] expected)
     {
         var exercises = Assert.IsType<ReadResult.Exercises>(result);
@@ -553,6 +605,8 @@ public sealed class FileReaderTests : IDisposable
     }
 
     private static string FileNotes(ReadResult result) => Assert.IsType<ReadResult.Exercises>(result).Notes;
+
+    private static SpokenSide SpokenSideOf(ReadResult result) => Assert.IsType<ReadResult.Exercises>(result).SpokenSide;
 
     private static int InvalidLine(ReadResult result)
     {

@@ -7,10 +7,12 @@ internal static class Keys
     public static readonly ConsoleKeyInfo Escape = Special('\u001b', ConsoleKey.Escape);
     public static readonly ConsoleKeyInfo LeftArrow = Special('\0', ConsoleKey.LeftArrow);
     public static readonly ConsoleKeyInfo RightArrow = Special('\0', ConsoleKey.RightArrow);
+    public static readonly ConsoleKeyInfo F5 = Special('\0', ConsoleKey.F5);
+    public static readonly ConsoleKeyInfo CtrlR = Special('\u0012', ConsoleKey.R, control: true);
 
-    public static ConsoleKeyInfo Special(char keyChar, ConsoleKey key)
+    public static ConsoleKeyInfo Special(char keyChar, ConsoleKey key, bool control = false)
     {
-        return new ConsoleKeyInfo(keyChar, key, false, false, false);
+        return new ConsoleKeyInfo(keyChar, key, false, false, control);
     }
 
     public static ConsoleKeyInfo Char(char keyChar)

@@ -51,7 +51,7 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
             }
 
             prompt = true;
-            switch (InputReader.ReadLine(_terminal, pagesEnabled: true, play: null))
+            switch (InputReader.ReadLine(_terminal, menuPrompt: true, play: null))
             {
                 case InputLine.Entered entered:
                     SelectFile(entered.Text);
@@ -225,7 +225,7 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
         while (true)
         {
             _terminal.Write(Messages.RepetitionsPrompt(Config.WordRepetitionsAmount) + " ");
-            if (InputReader.ReadLine(_terminal, pagesEnabled: false, play: null) is not InputLine.Entered entered)
+            if (InputReader.ReadLine(_terminal, menuPrompt: false, play: null) is not InputLine.Entered entered)
             {
                 return null;
             }

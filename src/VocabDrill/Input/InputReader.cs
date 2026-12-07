@@ -9,7 +9,7 @@ internal static class InputReader
     private const char PlayKey = 'p';
     private const char TipKey = 't';
 
-    internal static InputLine ReadLine(ITerminal terminal, bool pagesEnabled, Action? play, Action? tip = null)
+    internal static InputLine ReadLine(ITerminal terminal, bool menuPrompt, Action? play, Action? tip = null)
     {
         var text = new StringBuilder();
         KeyPair[] pairs = [new(PlayKey, play, once: false), new(TipKey, tip, once: true)];
@@ -29,9 +29,9 @@ internal static class InputReader
                 case ConsoleKey.Backspace:
                     RemoveLastTextElement(terminal, text);
                     break;
-                case ConsoleKey.LeftArrow when pagesEnabled && text.Length == 0:
+                case ConsoleKey.LeftArrow when menuPrompt && text.Length == 0:
                     return new InputLine.PreviousPage();
-                case ConsoleKey.RightArrow when pagesEnabled && text.Length == 0:
+                case ConsoleKey.RightArrow when menuPrompt && text.Length == 0:
                     return new InputLine.NextPage();
                 default:
                     if (IsPrintable(key.KeyChar))

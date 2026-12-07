@@ -37,7 +37,7 @@ All paths are relative to the vocabdrill folder, `~/vocabdrill` after a [quick i
 
 3. Save the file as plain text in UTF-8.
 
-The file name, without `.txt`, is the name shown in the menu. The menu reads `content/` every time it is shown, so you can add files while vocabdrill is running.
+The file name, without `.txt`, is the name shown in the menu. The menu reads `content/` every time it is shown, so you can add files while vocabdrill is running: press F5 or Control-R at the menu to show them. On a Mac keyboard F5 is fn-F5, unless the function keys are set as standard function keys in System Settings > Keyboard.
 
 vocabdrill adds a line such as `# vocabdrill-id: 7f3a9c2e` at the top of each file. Keep it: it links your progress to the file, even after you rename or move it.
 

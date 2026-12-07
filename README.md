@@ -6,7 +6,7 @@
 
 Memorize foreign words and phrases in the macOS terminal by typing their translations until they stick.
 
-vocabdrill drills words and phrases from your own plain-text word lists. It shows a word, you type the translation, and it tells you right away whether you got it. Each word repeats until you answer it correctly a set number of times. The menu tracks how often you finished each list and how much time you practiced, and it can read each translation aloud with a macOS voice, on request, as soon as a word appears, or after you answer.
+vocabdrill drills words and phrases from your own plain-text word lists. It shows a word, you type the translation, and it tells you right away whether you got it. Each word repeats until you answer it correctly a set number of times. The menu tracks how often you finished each list and how much time you practiced, and it can read each translation aloud with a macOS voice, on request, as soon as a word appears, or after you answer; a list can ask for its originals to be read instead.
 
 Word lists are `.txt` files with one `word<Tab>translation` pair per line, grouped into folders as categories. Notes between `----` lines add theory for a list or a tip for a word, which you show with `tt` when you need a hint, or see after you answer. The app runs offline, with no account. Your word lists and progress stay in one folder on your Mac.
 
@@ -128,7 +128,7 @@ vocabdrill
 | Key | Action |
 |---|---|
 | Enter on empty input | Shows the correct answer |
-| `p` `p` on empty input | Reads the translation aloud |
+| `p` `p` on empty input | Reads the translation aloud, or the original in a list with `# vocabdrill-speak: original` |
 | Esc | Asks whether to end the practice; at the menu, asks whether to quit |
 | ← / → | Switches menu pages when there are more than 100 files |
 | F5 or Control-R | At the menu, shows word lists added while vocabdrill is running |

@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A word list can choose which side is read aloud: a line `# vocabdrill-speak: original` above the first word makes `pp` and `AutoPlay` speak the original instead of the translation, for lists drilled the other way round, such as typing the link sound of a French phrase. `# vocabdrill-speak: translation`, or no such line, keeps the translation.
+
+### Changed
+
+- Text in parentheses is not read aloud, so a hint such as `(you have)` is not spoken by a French voice; the screen still shows it. When nothing else remains, nothing is spoken.
+
 ## [1.7.0] - 2026-12-07
 
 ### Added

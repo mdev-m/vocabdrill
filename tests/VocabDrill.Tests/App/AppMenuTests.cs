@@ -1133,7 +1133,7 @@ public sealed class AppMenuTests : IDisposable
         Assert.Contains(
             "a cat\n" + TranslationPrompt + "un chat\n" + SuccessColor + "Great!" + TextColor + "\n\n"
             + "a window\n" + TranslationPrompt + "une fenetre\n"
-            + "\u001b[1A\r\u001b[J"
+            + TerminalText.MoveUpAndClear(1)
             + MutedColor + "\u001b[3m  Window in a house\u001b[23m" + TextColor + "\n" + TranslationPrompt + "une fenetre\n"
             + ErrorColor + "Wrong." + TextColor + " The correct answer is: une fenêtre\n\n",
             MenuOutput,

@@ -11,6 +11,9 @@ internal static partial class ThemeModule
     internal const string ClearScreen = "\u001b[2J\u001b[H";
     internal const string Italic = "\u001b[3m";
     internal const string ItalicOff = "\u001b[23m";
+    internal const string ClearToEnd = "\u001b[J";
+
+    internal static string CursorUp(int rows) => string.Create(CultureInfo.InvariantCulture, $"\u001b[{rows}A");
 
     private const int ForegroundCode = 38;
     private const int BackgroundCode = 48;

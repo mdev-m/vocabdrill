@@ -18,6 +18,7 @@ internal sealed class PracticeModule
     private readonly Lock _gate = new();
     private long? _stoppedSeconds;
     private bool _recorded;
+    private bool _tipOnScreen;
 
     public PracticeModule(
         ITerminal terminal,
@@ -61,6 +62,7 @@ internal sealed class PracticeModule
         while (true)
         {
             var play = Play();
+            _tipOnScreen = _options.AutoTips;
             _terminal.Write($"{_session.Current.Original}\n{ExerciseTip()}{Prompt()}");
             if (PlaysAtStart)
             {
@@ -70,6 +72,7 @@ internal sealed class PracticeModule
             var input = InputReader.ReadLine(_terminal, menuPrompt: false, play, TipOnRequest());
             if (input is InputLine.Entered entered)
             {
+                RedrawHiddenTip(entered.Text);
                 var result = _session.Answer(entered.Text);
                 ShowResult(result);
                 if (PlaysAfterAnswer)
@@ -133,7 +136,35 @@ internal sealed class PracticeModule
     private Action? TipOnRequest()
     {
         var tip = _session.Current.Tip;
-        return _options.AutoTips || tip.Length == 0 ? null : () => _terminal.Write($"{ClearLine}{TipBlock(tip)}{Prompt()}");
+        return _options.AutoTips || tip.Length == 0 ? null : () =>
+        {
+            _tipOnScreen = true;
+            _terminal.Write($"{ClearLine}{TipBlock(tip)}{Prompt()}");
+        };
+    }
+
+    private void RedrawHiddenTip(string input)
+    {
+        var tip = _session.Current.Tip;
+        if (_tipOnScreen || tip.Length == 0)
+        {
+            return;
+        }
+
+        var rows = PromptLineRows(input);
+        _terminal.Write($"{ThemeModule.CursorUp(rows)}\r{ThemeModule.ClearToEnd}{TipBlock(tip)}{Prompt()}{input}\n");
+    }
+
+    private int PromptLineRows(string input)
+    {
+        var width = _terminal.Width;
+        if (width <= 0)
+        {
+            return 1;
+        }
+
+        var length = TextLayout.Length($"{Messages.TranslationPrompt} {input}");
+        return ((length - 1) / width) + 1;
     }
 
     private string Prompt() => $"{_colors.Muted}{Messages.TranslationPrompt}{_colors.Text} ";

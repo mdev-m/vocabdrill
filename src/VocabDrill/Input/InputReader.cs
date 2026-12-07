@@ -33,6 +33,9 @@ internal static class InputReader
                     return new InputLine.PreviousPage();
                 case ConsoleKey.RightArrow when menuPrompt && text.Length == 0:
                     return new InputLine.NextPage();
+                case ConsoleKey.F5 when menuPrompt:
+                case ConsoleKey.R when menuPrompt && key.Modifiers.HasFlag(ConsoleModifiers.Control):
+                    return new InputLine.Refresh();
                 default:
                     if (IsPrintable(key.KeyChar))
                     {

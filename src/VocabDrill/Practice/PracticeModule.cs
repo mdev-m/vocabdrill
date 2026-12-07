@@ -3,7 +3,6 @@ namespace VocabDrill;
 internal sealed class PracticeModule
 {
     private const string TipIndent = "  ";
-    private const string ClearLine = "\r\u001b[2K";
 
     private readonly TimedTerminal _terminal;
     private readonly PracticeSession _session;
@@ -139,7 +138,7 @@ internal sealed class PracticeModule
         return _options.AutoTips || tip.Length == 0 ? null : () =>
         {
             _tipOnScreen = true;
-            _terminal.Write($"{ClearLine}{TipBlock(tip)}{Prompt()}");
+            _terminal.Write($"{ThemeModule.ClearLine}{TipAndPrompt(tip)}");
         };
     }
 
@@ -152,8 +151,10 @@ internal sealed class PracticeModule
         }
 
         var rows = PromptLineRows(input);
-        _terminal.Write($"{ThemeModule.CursorUp(rows)}\r{ThemeModule.ClearToEnd}{TipBlock(tip)}{Prompt()}{input}\n");
+        _terminal.Write($"{ThemeModule.CursorUp(rows)}\r{ThemeModule.ClearToEnd}{TipAndPrompt(tip)}{input}\n");
     }
+
+    private string TipAndPrompt(string tip) => $"{TipBlock(tip)}{Prompt()}";
 
     private int PromptLineRows(string input)
     {

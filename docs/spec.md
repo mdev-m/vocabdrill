@@ -11,6 +11,7 @@ vocabdrill is a single-user macOS console application for memorizing foreign wor
 | Exercise | One line of a content file: an original and its translation. An original may be a word, a phrase, or a sentence. |
 | Notes | Text of a content file between two `----` lines (§5.7), shown during a practice but not drilled. |
 | Tip | The notes of one exercise (§5.7), shown on request or automatically (§10.6). |
+| Spoken side | The side of the exercises of a content file that voice speaks: `translation` or `original` (§5.8). |
 | Category | A first-level subfolder of `content/`. |
 | File ID | A unique identifier stored inside a content file. |
 | Practice | One session of drilling the exercises of one content file. |
@@ -61,7 +62,7 @@ The executable resolves every path from its own location. The executable require
 - Encoding: UTF-8. A UTF-8 BOM is accepted. Line endings: LF or CRLF.
 - Each line is one of:
   - **Blank line** — empty or whitespace only. Ignored.
-  - **Comment** — first non-whitespace character is `#`. Ignored. A `#` in the middle of an exercise line is part of the text.
+  - **Comment** — first non-whitespace character is `#`. Ignored, except the File ID (§5.5) and the spoken side (§5.8). A `#` in the middle of an exercise line is part of the text.
   - **Exercise** — `original<TAB>translation`.
   - **Notes delimiter** — `----` after trimming. Lines between an opening and a closing delimiter are notes (§5.7), not blank lines, comments, or exercises.
 - There is no header line.
@@ -79,7 +80,7 @@ The reader returns one of:
 
 | Result | Condition | Message |
 |---|---|---|
-| Exercises | At least one valid exercise, no invalid lines, every notes block closed. The result also holds the file notes (§5.7). | — |
+| Exercises | At least one valid exercise, no invalid lines, every notes block closed. The result also holds the file notes (§5.7) and the spoken side (§5.8). | — |
 | Empty | Zero exercises (empty file, or only blank, comment, and notes lines) | `The file is empty.` |
 | Invalid structure | At least one invalid line. The first invalid line is reported. | `Invalid file structure on line {line}. Each line must be: original<Tab>translation.` |
 | Notes not closed | An opening `----` without a closing one; no invalid line above it. `{line}` is the line of the opening `----`. | `Notes are not closed: "----" on line {line} has no closing "----".` |
@@ -128,6 +129,12 @@ Accents and diacritics are significant: `e`, `é`, `è`, `ê` are different lett
 - Several blocks that belong to the same file or exercise are joined with one empty line between them.
 - Notes are not spoken, not compared with answers, not counted in the Words column (§9.2), and not shown in the vocabulary (§10.2).
 
+### 5.8 Spoken side
+
+- A comment line that, after trimming, is exactly `# vocabdrill-speak: original` or `# vocabdrill-speak: translation`, above the first exercise and outside notes blocks, sets the spoken side of the file. Voice (§12.2) speaks the original or the translation of each exercise accordingly.
+- Without such a line the spoken side is `translation`. When there are several, the last one counts.
+- The same text below the first exercise, with any other value, or inside a notes block is an ordinary comment or notes text.
+
 ## 6. Configuration
 
 ### 6.1 config.json
@@ -154,7 +161,7 @@ Accents and diacritics are significant: `e`, `é`, `è`, `ê` are different lett
 | TargetLanguage | string matching `^[a-z]{2}_[A-Z]{2}$` | Locale of translations, used to pick a voice |
 | Voice | string, may be empty | Name of a macOS voice; empty means the first listed voice for TargetLanguage (§12.1) |
 | AutoPlay | `true` or `false`; optional, a missing field means `false` | Speak the translation automatically, when an exercise appears or after the answer (PlayAtStart, §12.2) |
-| PlayAtStart | `true` or `false`; optional, a missing field means `true` | With AutoPlay `true`: `true` speaks the translation when an exercise appears, `false` speaks it after the answer (§12.2); ignored while AutoPlay is `false` |
+| PlayAtStart | `true` or `false`; optional, a missing field means `true` | With AutoPlay `true`: `true` speaks the exercise when it appears, `false` speaks it after the answer (§12.2); ignored while AutoPlay is `false` |
 | DisplayVocabularyOnStart | `true` or `false`; optional, a missing field means `true` | Print the file's originals and translations before the first exercise (§10.2) |
 | AutoTips | `true` or `false`; optional, a missing field means `false` | Print each exercise's tip when the exercise appears, instead of on `tt` (§10.6) |
 
@@ -478,9 +485,11 @@ Today practice time = sum of DayPracticeSeconds of the records whose LastPractic
 
 ### 12.2 Playback
 
-At `Enter the translation:`, when the input is empty, typing lower-case `p` and then `p` as two consecutive key presses (any other key in between breaks the pair) erases both characters and speaks the current exercise's translation: `/usr/bin/say` runs directly, without a shell, with the arguments `-v`, `{voice}`, `{translation}`. Speech runs in the background; input stays available. Each `pp` starts a new `say`; a failure to start it is ignored. While voice is disabled, `pp` is ordinary input.
+At `Enter the translation:`, when the input is empty, typing lower-case `p` and then `p` as two consecutive key presses (any other key in between breaks the pair) erases both characters and speaks the current exercise's spoken text: `/usr/bin/say` runs directly, without a shell, with the arguments `-v`, `{voice}`, `{text}`. Speech runs in the background; input stays available. Each `pp` starts a new `say`; a failure to start it is ignored. While voice is disabled, `pp` is ordinary input.
 
-When AutoPlay is `true` and PlayAtStart is `true`, the translation is also spoken the same way each time an exercise is printed (§10.2 step 3, and again after Esc → `n`), right after `Enter the translation:` appears. When AutoPlay is `true` and PlayAtStart is `false`, the translation is spoken instead once after each answer, whatever the result, right after the result line and its empty line (§10.2 step 4); nothing is spoken when the exercise is printed. While voice is disabled, nothing is spoken. `pp` works as above. After a wrong or empty answer the next exercise waits for Enter or Space (§10.2 step 5), so its speech does not start while the correct answer is being read.
+The spoken text is the exercise's translation, or its original when the spoken side of the file is `original` (§5.8), with every part in parentheses removed: from each `(` to the next `)`, both included. Whitespace is then trimmed and collapsed as in §5.2. When nothing remains, nothing is spoken. The screen is unchanged: parentheses are removed only from what is spoken.
+
+When AutoPlay is `true` and PlayAtStart is `true`, the spoken text is also spoken the same way each time an exercise is printed (§10.2 step 3, and again after Esc → `n`), right after `Enter the translation:` appears. When AutoPlay is `true` and PlayAtStart is `false`, the spoken text is spoken instead once after each answer, whatever the result, right after the result line and its empty line (§10.2 step 4); nothing is spoken when the exercise is printed. While voice is disabled, nothing is spoken. `pp` works as above. After a wrong or empty answer the next exercise waits for Enter or Space (§10.2 step 5), so its speech does not start while the correct answer is being read.
 
 ## 13. Signals and hard exit
 
@@ -502,7 +511,7 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | InputReader | Key-by-key line input: text, Backspace, Enter, Esc, arrows, F5 / Ctrl+R, `pp`, `tt`. |
 | MenuBuilder | Scans `content/`, builds categories, pages and rows, resolves file selection. |
 | FileIdentity | Reads, assigns, and deduplicates File IDs. |
-| FileReader | Reads and parses a content file into exercises and notes, or an error. |
+| FileReader | Reads and parses a content file into exercises, notes, and the spoken side, or an error. |
 | PracticeModule | Practice loop, selection algorithm, timer with idle handling, notes and tips output. |
 | VoiceModule | Voice resolution and playback. |
 | StatisticsModule | Reads and writes `statistics.json`, recovers from corruption. |
@@ -580,6 +589,14 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | `a cat⇥un chat`, `----`, `Window in a house` | Notes not closed, line 2 |
 | `a b`, `----`, `Theory` | Invalid structure, line 1 |
 | `cat⇥chat`, `# x`, `----`, `note`, `----`, `dog⇥chien` (in the menu) | Words: 2 |
+| `cat⇥chat` | 1 exercise; spoken side `translation` |
+| `# vocabdrill-id: 7f3a9c2e`, `# vocabdrill-speak: original`, `cat⇥chat` | 1 exercise; spoken side `original` |
+| `  # vocabdrill-speak: original  `, `cat⇥chat` | spoken side `original` |
+| `# vocabdrill-speak: original`, `# vocabdrill-speak: translation`, `cat⇥chat` | spoken side `translation` |
+| `# vocabdrill-speak: Original`, `cat⇥chat` | spoken side `translation` |
+| `# vocabdrill-speak: both`, `cat⇥chat` | spoken side `translation` |
+| `cat⇥chat`, `# vocabdrill-speak: original` | spoken side `translation` |
+| `----`, `# vocabdrill-speak: original`, `----`, `cat⇥chat` | spoken side `translation`; file notes `# vocabdrill-speak: original` |
 
 ### 17.2 Answer comparison
 
@@ -638,6 +655,9 @@ Shuffle question:
 - Shuffle `n` → the random is not used.
 - AutoPlay `true`, PlayAtStart `false`, `cat` / `chat`: `chat` is spoken after `Great!`, after `Wrong. The correct answer is: chat`, and after `The correct answer is: chat`; not when `cat` appears, and not after Esc → `n`.
 - AutoPlay `false`, PlayAtStart `false` → nothing is spoken except on `pp`.
+- Spoken side `original`, `Vous avez (you have)` / `z`: `pp` speaks `Vous avez`; the screen shows `Vous avez (you have)`.
+- Spoken side `translation`, `the lead (metal)` / `le plomb (Pb)`: `pp` speaks `le plomb`.
+- Spoken text of `a (b) c (d) e` → `a c e`; of `(only a hint)` → nothing is spoken; of `a (b` → `a (b`.
 
 ### 17.6 Timer
 

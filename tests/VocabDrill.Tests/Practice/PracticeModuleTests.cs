@@ -442,6 +442,19 @@ public sealed class PracticeModuleTests
     }
 
     [Fact]
+    public void Run_PlayKeysWithSpokenSideTranslationAndParentheses_PassesRawTranslation()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("pp")
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [new Exercise("the lead (metal)", "le plomb (Pb)")], 2, new ScriptedRandom(1, 0), _spoken.Add, spokenSide: SpokenSide.Translation);
+
+        module.Run();
+
+        Assert.Equal(["le plomb (Pb)"], _spoken);
+    }
+
+    [Fact]
     public void Run_AutoPlayWithSpokenSideOriginal_SpeaksCurrentOriginalAtStart()
     {
         var terminal = new ScriptedTerminal().Press(Keys.Escape, Keys.Char('y'));

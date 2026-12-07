@@ -62,6 +62,9 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
                 case InputLine.NextPage:
                     prompt = SwitchPage(_page + 1);
                     break;
+                case InputLine.Refresh:
+                    RedrawMenu(0);
+                    break;
                 default:
                     if (ConfirmQuit())
                     {

@@ -359,7 +359,7 @@ The timer starts when the first exercise appears.
 1. Shuffle `y`: pick a random exercise from the remaining collection with uniform probability. When the collection has more than one exercise, repeat the pick until it differs from the last shown exercise. Shuffle `n`: take the first exercise of the file at the start; after a wrong or empty answer, the same exercise; after a correct answer, the next remaining exercise after it in file order, continuing from the first remaining exercise after the last one.
 2. Print the exercise's `Original`. When AutoTips is `true` and the exercise has a tip, print the tip (§10.6) on the next lines.
 3. On a new line print `Enter the translation:` in the Muted color and read input; the input is in the Text color. At this prompt `tt` shows the tip (§10.6).
-4. On Enter:
+4. On Enter, when the exercise has a tip that is not on screen, the tip is shown above the prompt first (§10.6). Then:
 
 | Input | Output | Effect |
 |---|---|---|
@@ -419,6 +419,7 @@ The practice time is the sum of the gaps between consecutive moments — the fir
 - AutoTips `true`: the tip is printed after the `Original` each time the exercise is printed (§10.2 step 2, and again after Esc → `n`). `tt` is ordinary input.
 - AutoTips `false`: at `Enter the translation:`, when the input is empty, typing lower-case `t` and then `t` as two consecutive key presses (any other key in between breaks the pair) erases both characters, clears the prompt line, prints the tip there, and prints `Enter the translation:` again below it. The input stays empty, and AutoPlay does not speak again. Once the tip is shown, `tt` is ordinary input until the exercise is printed again; after Esc → `n` the tip is hidden again.
 - For an exercise without a tip, `tt` is ordinary input.
+- After any answer (correct, wrong, or empty), when the exercise has a tip that is not on screen, the tip is shown where `tt` shows it: the cursor moves up to the start of the prompt line (`ESC[{n}A` and `\r`, where `{n}` is the number of rows the prompt line with the input takes in a window `Width` columns wide: `(length − 1) / Width + 1`, at least 1; 1 when the width is not known (0); length counted as in §9.2), the screen below is cleared (`ESC[J`), the tip is printed, then `Enter the translation:` and the input again, as typed, and a new line. The result line follows. The screen is then the same as after `tt` and the same answer. AutoPlay does not speak for the tip.
 
 ## 11. Statistics
 
@@ -752,7 +753,7 @@ Wrong. The correct answer is: une fenêtre
 
 ```
 
-Before `tt`, the line under `a window` was `{Enter the translation:}`; `tt` replaced it with the tip and printed the prompt again. With AutoTips `true` the screen is the same, without typing `tt`.
+Before `tt`, the line under `a window` was `{Enter the translation:}`; `tt` replaced it with the tip and printed the prompt again. With AutoTips `true` the screen is the same, without typing `tt`. Without `tt`, after the answer `une fenetre` and Enter, the tip is inserted above the prompt line, and the screen is the same as well.
 
 A notes line of 100 characters with a space at column 75 and none in columns 76–80 → a line of 74 characters, then a line of 25.
 

@@ -292,7 +292,7 @@ Columns, left-aligned, separated by two spaces (total width `W`):
 
 ### 9.4 Input
 
-The prompt `Enter a file name or number:` accepts text, Backspace, Enter, Esc, and ← / →.
+The prompt `Enter a file name or number:` accepts text, Backspace, Enter, Esc, ← / →, and F5 / Ctrl+R.
 
 On Enter the trimmed input is resolved in this order:
 1. Input of ASCII digits only, without a leading zero, with a value from 1 to the number of files, selects the file with that number.
@@ -321,6 +321,8 @@ Esc at `Enter a file name or number:` discards the typed text and prints `Quit v
 - `y` — exit the application.
 - `n` — clear the screen and show the menu at its first page, as at startup.
 - Keys other than `y` and `n` (case-insensitive) are ignored.
+
+F5 or Ctrl+R at `Enter a file name or number:` discards the typed text, clears the screen, and shows the menu at its first page, as at startup (§9.1: `content/` is rescanned and statistics are reloaded). The key echoes nothing. The menu shows no hint for it.
 
 A message after the input (file not found, several files, a reading error, invalid repetitions) is printed on its own line, and the prompt is printed again below it without redrawing the menu; Esc at the repetitions prompt or at the shuffle question prints `Enter a file name or number:` again in the same way. ← on the first page and → on the last page are ignored. After a practice the menu shows its first page.
 
@@ -496,7 +498,7 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | ConfigurationModule | Reads, validates, and restores `config.json`. |
 | ThemeModule | Reads, validates, and restores themes; renders colors. |
 | Defaults | Hard-coded default config and built-in themes. |
-| InputReader | Key-by-key line input: text, Backspace, Enter, Esc, arrows, `pp`, `tt`. |
+| InputReader | Key-by-key line input: text, Backspace, Enter, Esc, arrows, F5 / Ctrl+R, `pp`, `tt`. |
 | MenuBuilder | Scans `content/`, builds categories, pages and rows, resolves file selection. |
 | FileIdentity | Reads, assigns, and deduplicates File IDs. |
 | FileReader | Reads and parses a content file into exercises and notes, or an error. |

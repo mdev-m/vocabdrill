@@ -67,7 +67,7 @@ internal sealed class PracticeModule
                 play?.Invoke();
             }
 
-            var input = InputReader.ReadLine(_terminal, false, play, TipOnRequest());
+            var input = InputReader.ReadLine(_terminal, menuPrompt: false, play, TipOnRequest());
             if (input is InputLine.Entered entered)
             {
                 var result = _session.Answer(entered.Text);

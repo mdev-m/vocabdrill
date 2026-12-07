@@ -82,8 +82,9 @@ vocabdrill saves the time you practiced and returns to the menu. The practice co
 
 ## Add your own word list
 
-1. Press Esc at the menu. vocabdrill asks `Quit vocabdrill? (y/n)`; press `y`.
-2. Create a file `colors.txt` in `~/vocabdrill/content`, and write each pair on its own line, with a Tab between the English word and the French translation:
+Keep vocabdrill open at the menu.
+
+1. Create a file `colors.txt` in `~/vocabdrill/content`, and write each pair on its own line, with a Tab between the English word and the French translation:
 
    ```
    red	rouge
@@ -93,7 +94,7 @@ vocabdrill saves the time you practiced and returns to the menu. The practice co
 
    Use a plain-text editor, and save the file as UTF-8. TextEdit works after you choose **Format > Make Plain Text**.
 
-3. Start vocabdrill again. `colors` is in the menu.
+2. Go back to vocabdrill and press Control-R (or F5). The menu is shown again, and `colors` is in it.
 
 ## Next steps
 

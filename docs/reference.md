@@ -106,6 +106,8 @@ A row is shown in the Success color when its completions reach `FileCompletionsF
 
 A page holds up to 100 files. With more files, a line under the list shows the page and which arrow keys switch pages.
 
+The menu reads `content/` and progress again every time it is shown. Press F5 or Control-R at `Enter a file name or number:` to show it again from its first page, for example after adding a word list while vocabdrill is running.
+
 ### Selecting a file
 
 At `Enter a file name or number:` the input is matched in this order:
@@ -148,6 +150,7 @@ Accents count: `e`, `é`, `è`, and `ê` are different letters, as are `c` and `
 |---|---|---|
 | Menu | Enter | Selects the typed file name or number |
 | Menu | ← / → | Previous or next page, when the input is empty |
+| Menu | F5 or Control-R | Reads `content/` and progress again and shows the menu from its first page; clears the typed text. On a Mac keyboard F5 is fn-F5, unless the function keys are set as standard function keys |
 | Menu | Esc | Asks `Quit vocabdrill? (y/n)`: `y` quits, `n` shows the menu again from its first page |
 | Repetitions | Enter | Accepts the typed or suggested number |
 | Repetitions | Esc | Returns to the file prompt |

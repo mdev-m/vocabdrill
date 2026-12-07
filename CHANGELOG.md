@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Refresh the menu with F5 or Control-R: word lists added, renamed, or moved while vocabdrill is running appear without a restart; the menu is shown again from its first page. On a Mac keyboard F5 is fn-F5, unless the function keys are set as standard function keys.
+
 ## [1.6.0] - 2026-12-05
 
 ### Added

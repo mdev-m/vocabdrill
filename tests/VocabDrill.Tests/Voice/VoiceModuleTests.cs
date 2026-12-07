@@ -333,6 +333,8 @@ public sealed class VoiceModuleTests
     [InlineData("le (m) chat (cat) noir", "le chat noir")]
     [InlineData("(the) été", "été")]
     [InlineData("le chat(s)", "le chat")]
+    [InlineData("a (b", "a (b")]
+    [InlineData("le chat) noir", "le chat) noir")]
     public void Speak_TextWithParentheses_StartsSayWithoutParenthesesParts(string text, string expected)
     {
         var runner = FakeProcessRunner.Succeeding(string.Empty);

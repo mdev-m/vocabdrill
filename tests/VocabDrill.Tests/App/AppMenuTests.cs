@@ -983,6 +983,22 @@ public sealed class AppMenuTests : IDisposable
     }
 
     [Fact]
+    public void RunMenu_SpokenSideOriginalAndDoublePDuringPractice_ShowsOriginalWithParentheses()
+    {
+        WriteConfig(voice: "Thomas");
+        AddFile("verbs.txt", "7f3a9c2e", "# vocabdrill-speak: original", "Vous avez (you have)\tz");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal
+            .StartPractice("1", "1")
+            .Type("pp").Type("z").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Contains("Vous avez (you have)\n" + TranslationPrompt, MenuOutput, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void RunMenu_NoSpokenSideAndDoublePDuringPractice_SpeaksTranslationWithoutParentheses()
     {
         WriteConfig(voice: "Thomas");

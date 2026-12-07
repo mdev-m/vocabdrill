@@ -209,7 +209,7 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
             return;
         }
 
-        Practice(row, exercises.Items, exercises.Notes, repetitions, shuffle);
+        Practice(row, exercises, repetitions, shuffle);
     }
 
     private static string ReadingMessage(ReadResult result) => result switch
@@ -249,7 +249,7 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
         return InputReader.ReadYesNoDefaultYes(_terminal);
     }
 
-    private void Practice(MenuRow row, IReadOnlyList<Exercise> exercises, string notes, int repetitions, bool shuffle)
+    private void Practice(MenuRow row, ReadResult.Exercises content, int repetitions, bool shuffle)
     {
         var id = FileIdentity.ReadId(row.File.Path) is IdResult.Found found ? found.Id : null;
         var colors = new PracticeColors(
@@ -259,12 +259,12 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
             Foreground(Theme.Theme.Notes),
             Foreground(ThemeModule.Muted(Theme.Theme)));
         Action<string>? speak = Voice is VoiceResolution.Available available
-            ? translation => VoiceModule.Speak(_processes, available.Voice, translation)
+            ? text => VoiceModule.Speak(_processes, available.Voice, text)
             : null;
         Action<long, bool> record = id is null
             ? (_, _) => { }
             : (seconds, completed) => StatisticsModule.RecordPractice(_appFolder, id, seconds, completed, Today);
-        var practice = new PracticeModule(_terminal, exercises, notes, repetitions, _random, _timeProvider, colors, speak, new PracticeOptions(Config.AutoPlay, Config.PlayAtStart, Config.DisplayVocabularyOnStart, Config.AutoTips, Shuffle: shuffle), record);
+        var practice = new PracticeModule(_terminal, content.Items, content.Notes, repetitions, _random, _timeProvider, colors, speak, new PracticeOptions(Config.AutoPlay, Config.PlayAtStart, Config.DisplayVocabularyOnStart, Config.AutoTips, shuffle, content.SpokenSide), record);
         Volatile.Write(ref _practice, practice);
         practice.Run();
         Volatile.Write(ref _practice, null);

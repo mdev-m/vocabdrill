@@ -1,8 +1,9 @@
 using System.ComponentModel;
+using System.Text.RegularExpressions;
 
 namespace VocabDrill;
 
-internal static class VoiceModule
+internal static partial class VoiceModule
 {
     private const string SayPath = "/usr/bin/say";
 
@@ -23,11 +24,17 @@ internal static class VoiceModule
             : new VoiceResolution.Available(byLocale.Name);
     }
 
-    internal static void Speak(IProcessRunner runner, string voice, string translation)
+    internal static void Speak(IProcessRunner runner, string voice, string text)
     {
+        var spoken = SpokenText(text);
+        if (spoken.Length == 0)
+        {
+            return;
+        }
+
         try
         {
-            runner.Start(SayPath, ["-v", voice, translation]);
+            runner.Start(SayPath, ["-v", voice, spoken]);
         }
         catch (Win32Exception)
         {
@@ -36,6 +43,12 @@ internal static class VoiceModule
         {
         }
     }
+
+    private static string SpokenText(string text) =>
+        Whitespace.Collapse(Parentheses().Replace(text, string.Empty));
+
+    [GeneratedRegex(@"\([^)]*\)")]
+    private static partial Regex Parentheses();
 
     private static List<ListedVoice> ListVoices(IProcessRunner runner)
     {

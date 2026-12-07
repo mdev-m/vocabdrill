@@ -10,6 +10,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Refresh the menu with F5 or Control-R: word lists added, renamed, or moved while vocabdrill is running appear without a restart; the menu is shown again from its first page. On a Mac keyboard F5 is fn-F5, unless the function keys are set as standard function keys.
 
+### Changed
+
+- A word's tip is shown after you answer when you did not ask for it with `tt`, in the same place under the word, above your answer.
+
 ## [1.6.0] - 2026-12-05
 
 ### Added

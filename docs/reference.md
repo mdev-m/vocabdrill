@@ -72,7 +72,7 @@ Window in a house
 ```
 
 - A block above the first exercise is shown once when the practice starts, before the vocabulary, followed by an empty line, in the theme's `Notes` color.
-- A block below an exercise is that word's tip. With `"AutoTips": false` (the default) it is hidden until you type `tt` at an empty `Enter the translation:`; with `"AutoTips": true` it is shown under the word each time the word appears. A tip is indented by two spaces, in italics, in a muted color.
+- A block below an exercise is that word's tip. With `"AutoTips": false` (the default) it is hidden until you type `tt` at an empty `Enter the translation:`; with `"AutoTips": true` it is shown under the word each time the word appears. When you answer without having seen the tip, it is shown after the answer, in the same place under the word, above your answer. A tip is indented by two spaces, in italics, in a muted color.
 - Inside a block every line is text: `#` lines and Tabs are not special. Blank lines inside are kept; blank lines at the start and end of a block are dropped. Several blocks in the same place are shown one after another, separated by an empty line.
 - Notes are wrapped at 80 columns between words (tips at 78, after the indent). Notes and tips are not spoken, not checked as answers, not counted in the Words column, and not shown in the vocabulary.
 - A `----` without a closing `----` makes the file invalid. `---` and `-----` are ordinary lines.

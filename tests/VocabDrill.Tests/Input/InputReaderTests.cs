@@ -275,6 +275,102 @@ public sealed class InputReaderTests
     }
 
     [Theory]
+    [InlineData('\0', ConsoleKey.F5, false)]
+    [InlineData('\u0012', ConsoleKey.R, true)]
+    public void ReadLine_RefreshKeyOnEmptyInputAtMenuPrompt_ReturnsRefresh(char keyChar, ConsoleKey key, bool control)
+    {
+        var terminal = new ScriptedTerminal(Keys.Special(keyChar, key, control), Keys.Enter);
+
+        var line = InputReader.ReadLine(terminal, true, null);
+
+        Assert.IsType<InputLine.Refresh>(line);
+    }
+
+    [Theory]
+    [InlineData('\0', ConsoleKey.F5, false)]
+    [InlineData('\u0012', ConsoleKey.R, true)]
+    public void ReadLine_RefreshKeyAfterTextAtMenuPrompt_ReturnsRefresh(char keyChar, ConsoleKey key, bool control)
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("chat"), Keys.Special(keyChar, key, control), Keys.Enter]);
+
+        var line = InputReader.ReadLine(terminal, true, null);
+
+        Assert.IsType<InputLine.Refresh>(line);
+    }
+
+    [Theory]
+    [InlineData('\0', ConsoleKey.F5, false)]
+    [InlineData('\u0012', ConsoleKey.R, true)]
+    public void ReadLine_RefreshKeyAfterTextAtMenuPrompt_EchoesNothingMore(char keyChar, ConsoleKey key, bool control)
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("chat"), Keys.Special(keyChar, key, control), Keys.Enter]);
+
+        InputReader.ReadLine(terminal, true, null);
+
+        Assert.Equal("chat", terminal.Output);
+    }
+
+    [Theory]
+    [InlineData('\0', ConsoleKey.F5, false)]
+    [InlineData('\u0012', ConsoleKey.R, true)]
+    public void ReadLine_RefreshKeyAfterTextAtMenuPrompt_ReadsNoFurtherKeys(char keyChar, ConsoleKey key, bool control)
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("chat"), Keys.Special(keyChar, key, control), Keys.Enter]);
+
+        InputReader.ReadLine(terminal, true, null);
+
+        Assert.Equal(1, terminal.RemainingKeys);
+    }
+
+    [Theory]
+    [InlineData('\0', ConsoleKey.F5, false)]
+    [InlineData('\u0012', ConsoleKey.R, true)]
+    public void ReadLine_RefreshKeyWhileTypingAtOtherPrompt_IsIgnored(char keyChar, ConsoleKey key, bool control)
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("ch"), Keys.Special(keyChar, key, control), .. Keys.Text("at"), Keys.Enter]);
+
+        var line = InputReader.ReadLine(terminal, false, Play);
+
+        AssertEntered("chat", line);
+    }
+
+    [Theory]
+    [InlineData('\0', ConsoleKey.F5, false)]
+    [InlineData('\u0012', ConsoleKey.R, true)]
+    public void ReadLine_RefreshKeyWhileTypingAtOtherPrompt_EchoesNothing(char keyChar, ConsoleKey key, bool control)
+    {
+        var terminal = new ScriptedTerminal([.. Keys.Text("ch"), Keys.Special(keyChar, key, control), .. Keys.Text("at"), Keys.Enter]);
+
+        InputReader.ReadLine(terminal, false, Play);
+
+        Assert.Equal("chat\n", terminal.Output);
+    }
+
+    [Theory]
+    [InlineData('\0', ConsoleKey.F5, false)]
+    [InlineData('\u0012', ConsoleKey.R, true)]
+    public void ReadLine_RefreshKeyOnEmptyInputAtOtherPrompt_IsIgnored(char keyChar, ConsoleKey key, bool control)
+    {
+        var terminal = new ScriptedTerminal(Keys.Special(keyChar, key, control), Keys.Enter);
+
+        var line = InputReader.ReadLine(terminal, false, Play);
+
+        AssertEntered("", line);
+    }
+
+    [Theory]
+    [InlineData('r')]
+    [InlineData('R')]
+    public void ReadLine_RWithoutControlAtMenuPrompt_IsText(char letter)
+    {
+        var terminal = new ScriptedTerminal(Keys.Char(letter), Keys.Enter);
+
+        var line = InputReader.ReadLine(terminal, true, null);
+
+        AssertEntered(letter.ToString(), line);
+    }
+
+    [Theory]
     [InlineData('\t', ConsoleKey.Tab)]
     [InlineData('\0', ConsoleKey.Delete)]
     [InlineData('\0', ConsoleKey.UpArrow)]

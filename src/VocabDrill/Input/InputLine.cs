@@ -13,4 +13,6 @@ internal abstract record InputLine
     internal sealed record PreviousPage : InputLine;
 
     internal sealed record NextPage : InputLine;
+
+    internal sealed record Refresh : InputLine;
 }

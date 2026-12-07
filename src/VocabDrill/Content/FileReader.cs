@@ -90,7 +90,7 @@ internal static class FileReader
         var items = entries
             .Select(entry => new Exercise(entry.Original, entry.Translation, JoinBlocks(entry.Blocks)))
             .ToList();
-        return new ReadResult.Exercises(items, JoinBlocks(fileNotes));
+        return new ReadResult.Exercises(items, JoinBlocks(fileNotes), SpokenSide.Translation);
     }
 
     private static IEnumerable<ClassifiedLine> Classify(IEnumerable<string> lines)

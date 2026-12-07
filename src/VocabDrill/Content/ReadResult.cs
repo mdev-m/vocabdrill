@@ -6,7 +6,7 @@ internal abstract record ReadResult
     {
     }
 
-    internal sealed record Exercises(IReadOnlyList<Exercise> Items, string Notes) : ReadResult;
+    internal sealed record Exercises(IReadOnlyList<Exercise> Items, string Notes, SpokenSide SpokenSide) : ReadResult;
 
     internal sealed record Empty : ReadResult;
 

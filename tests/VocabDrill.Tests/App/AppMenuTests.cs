@@ -965,6 +965,41 @@ public sealed class AppMenuTests : IDisposable
     }
 
     [Fact]
+    public void RunMenu_SpokenSideOriginalAndDoublePDuringPractice_SpeaksOriginalWithoutParentheses()
+    {
+        WriteConfig(voice: "Thomas");
+        AddFile("verbs.txt", "7f3a9c2e", "# vocabdrill-speak: original", "Vous avez (you have)\tz");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal
+            .StartPractice("1", "1")
+            .Type("pp").Type("z").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+
+        app.RunMenu();
+
+        var call = Assert.Single(_processes.StartCalls);
+        Assert.Equal("/usr/bin/say", call.FileName);
+        Assert.Equal(["-v", "Thomas", "Vous avez"], call.Arguments);
+    }
+
+    [Fact]
+    public void RunMenu_NoSpokenSideAndDoublePDuringPractice_SpeaksTranslationWithoutParentheses()
+    {
+        WriteConfig(voice: "Thomas");
+        AddFile("metals.txt", "7f3a9c2e", "the lead (metal)\tle plomb (Pb)");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal
+            .StartPractice("1", "1")
+            .Type("pp").Type("le plomb (Pb)").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+
+        app.RunMenu();
+
+        var call = Assert.Single(_processes.StartCalls);
+        Assert.Equal(["-v", "Thomas", "le plomb"], call.Arguments);
+    }
+
+    [Fact]
     public void RunMenu_AutoPlayTrueAndVoiceAvailable_SpeaksTranslationWithoutDoubleP()
     {
         WriteConfig(voice: "Thomas", autoPlay: "true");

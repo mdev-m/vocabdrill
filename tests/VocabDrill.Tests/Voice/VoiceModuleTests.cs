@@ -314,7 +314,6 @@ public sealed class VoiceModuleTests
     [Theory]
     [InlineData("J'ai un chien")]
     [InlineData("L'été coûte \"5 $\"")]
-    [InlineData("le  garçon")]
     [InlineData("Ça coûte 5 $ ; c'est cher")]
     public void Speak_Translation_StartsSayWithVoiceAndTranslationAsArguments(string translation)
     {
@@ -325,6 +324,52 @@ public sealed class VoiceModuleTests
         var call = Assert.Single(runner.StartCalls);
         Assert.Equal("/usr/bin/say", call.FileName);
         Assert.Equal(["-v", "Thomas", translation], call.Arguments);
+    }
+
+    [Theory]
+    [InlineData("Vous avez (you have)", "Vous avez")]
+    [InlineData("le plomb (Pb)", "le plomb")]
+    [InlineData("a (b) c (d) e", "a c e")]
+    [InlineData("le (m) chat (cat) noir", "le chat noir")]
+    [InlineData("(the) été", "été")]
+    [InlineData("le chat(s)", "le chat")]
+    public void Speak_TextWithParentheses_StartsSayWithoutParenthesesParts(string text, string expected)
+    {
+        var runner = FakeProcessRunner.Succeeding(string.Empty);
+
+        VoiceModule.Speak(runner, "Thomas", text);
+
+        var call = Assert.Single(runner.StartCalls);
+        Assert.Equal(["-v", "Thomas", expected], call.Arguments);
+    }
+
+    [Theory]
+    [InlineData("le  garçon", "le garçon")]
+    [InlineData("  le chat  ", "le chat")]
+    [InlineData("le \t chat", "le chat")]
+    [InlineData("le chat (cat)  ", "le chat")]
+    public void Speak_TextWithExtraWhitespace_StartsSayWithWhitespaceTrimmedAndCollapsed(string text, string expected)
+    {
+        var runner = FakeProcessRunner.Succeeding(string.Empty);
+
+        VoiceModule.Speak(runner, "Thomas", text);
+
+        var call = Assert.Single(runner.StartCalls);
+        Assert.Equal(["-v", "Thomas", expected], call.Arguments);
+    }
+
+    [Theory]
+    [InlineData("(seulement un indice)")]
+    [InlineData("  (un indice)  (m) ")]
+    [InlineData("()")]
+    public void Speak_NothingLeftAfterRemovingParentheses_StartsNoProcess(string text)
+    {
+        var runner = FakeProcessRunner.Succeeding(string.Empty);
+
+        VoiceModule.Speak(runner, "Thomas", text);
+
+        Assert.Empty(runner.StartCalls);
+        Assert.Empty(runner.RunCalls);
     }
 
     [Fact]

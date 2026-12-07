@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.8.0] - 2026-12-07
+
 ### Added
 
 - A word list can choose which side is read aloud: a line `# vocabdrill-speak: original` above the first word makes `pp` and `AutoPlay` speak the original instead of the translation, for lists drilled the other way round, such as typing the link sound of a French phrase. `# vocabdrill-speak: translation`, or no such line, keeps the translation.
@@ -97,7 +99,8 @@ First release.
 - Confirmation questions before ending a practice (`End this session? (y/n)`) and before quitting from the menu (`Quit vocabdrill? (y/n)`).
 - Install script for macOS on Apple silicon, with 15 English–French demo word lists.
 
-[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.7.0...HEAD
+[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.8.0...HEAD
+[1.8.0]: https://github.com/mdev-m/vocabdrill/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/mdev-m/vocabdrill/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/mdev-m/vocabdrill/compare/v1.5.0...v1.6.0
 [1.5.0]: https://github.com/mdev-m/vocabdrill/compare/v1.4.0...v1.5.0

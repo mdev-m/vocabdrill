@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.Json;
@@ -112,7 +113,7 @@ internal static class StatisticsModule
         var index = records.FindIndex(record => record.FileId == fileId);
         if (index < 0)
         {
-            records.Add(new StatisticsRecord(fileId, completions, seconds, new RecentPractice(today, seconds, seconds), AddDayPractice(new Dictionary<DateOnly, long>(), seconds, today)));
+            records.Add(new StatisticsRecord(fileId, completions, seconds, new RecentPractice(today, seconds, seconds), AddDayPractice(ReadOnlyDictionary<DateOnly, long>.Empty, seconds, today)));
             return;
         }
 
@@ -277,9 +278,7 @@ internal static class StatisticsModule
         foreach (var day in property.EnumerateObject())
         {
             if (!TryParseDate(day.Name, out var date)
-                || day.Value.ValueKind != JsonValueKind.Number
-                || !day.Value.TryGetInt64(out var seconds)
-                || seconds < 0
+                || !JsonFields.TryGetInt64InRange(day.Value, 0, long.MaxValue, out var seconds)
                 || !parsed.TryAdd(date, seconds))
             {
                 return false;

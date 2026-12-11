@@ -416,9 +416,9 @@ File notes are printed in the Notes color (§7.1). Each notes line is wrapped at
 
 ### 10.5 Idle time
 
-When 180 seconds pass without a key press, the timer pauses and those 180 seconds are subtracted. The timer resumes on the next key press. Any idle period of 180 seconds or longer adds nothing to the practice time.
+When 60 seconds pass without a key press, the timer pauses and those 60 seconds are subtracted. The timer resumes on the next key press. Any idle period of 60 seconds or longer adds nothing to the practice time; a shorter one counts in full.
 
-The practice time is the sum of the gaps between consecutive moments — the first exercise appearing, each key press, and the stop — counting only gaps shorter than 180 seconds. It is truncated to whole seconds when the timer stops.
+The practice time is the sum of the gaps between consecutive moments — the first exercise appearing, each key press, and the stop — counting only gaps shorter than 60 seconds. It is truncated to whole seconds when the timer stops.
 
 ### 10.6 Tips
 
@@ -664,7 +664,7 @@ Shuffle question:
 | Key presses (seconds from start) | Finish | Practice time |
 |---|---|---|
 | 0 … 10 continuously | 10 | 10 s |
-| 0 … 10, next at 189 | 200 | 200 s (idle 179 s counts) |
+| 0 … 10, next at 69 | 80 | 80 s (idle 59 s counts) |
 | 0 … 10, next at 400 | 410 | 20 s (idle 390 s excluded) |
 
 ### 17.7 Time formatting

@@ -220,4 +220,22 @@ public sealed class MessagesTests
     {
         Assert.Equal(expected, Messages.WeekTime(time));
     }
+
+    [Fact]
+    public void StatisticsTitle_Always_ReturnsSpecText()
+    {
+        Assert.Equal("STATISTICS", Messages.StatisticsTitle);
+    }
+
+    [Fact]
+    public void NoPractice_Always_ReturnsSpecText()
+    {
+        Assert.Equal("No practice yet.", Messages.NoPractice);
+    }
+
+    [Fact]
+    public void StatisticsReturn_Always_ReturnsSpecText()
+    {
+        Assert.Equal("Press Esc to return to the menu.", Messages.StatisticsReturn);
+    }
 }

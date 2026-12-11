@@ -80,6 +80,9 @@ internal static class StatisticsModule
             records.Sum(record => record.Recent?.WeekSecondsIn(today) ?? 0),
             records.Sum(record => record.TotalPracticeSeconds));
 
+    internal static IReadOnlyList<DayPractice> PracticeDays(IReadOnlyList<StatisticsRecord> records) =>
+        throw new NotImplementedException();
+
     private static StoredStatistics Read(string path)
     {
         if (!ContentFile.TryReadBytes(path, File.ReadAllBytes, out var bytes, out var failure))

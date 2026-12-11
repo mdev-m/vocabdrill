@@ -220,6 +220,101 @@ public sealed class StatisticsModuleTests : IDisposable
     }
 
     [Fact]
+    public void PracticeDays_ExampleRecords_SumsSecondsPerDateNewestFirstWithoutZeroDates()
+    {
+        StatisticsRecord[] records =
+        [
+            new("7f3a9c2e", 1, 900, Days: new Dictionary<DateOnly, long> { [Date("2026-12-02")] = 30, [Friday] = 600 }),
+            new("0b4d1e85", 2, 7200, Days: new Dictionary<DateOnly, long> { [Date("2026-11-29")] = 0, [Friday] = 1200 }),
+        ];
+
+        var result = StatisticsModule.PracticeDays(records);
+
+        Assert.Equal([new DayPractice(Friday, 1800), new DayPractice(Date("2026-12-02"), 30)], result);
+    }
+
+    [Fact]
+    public void PracticeDays_RecordWithoutDays_UsesLastPracticeDateWithDaySeconds()
+    {
+        StatisticsRecord[] records =
+        [
+            new("7f3a9c2e", 1, 1840, new RecentPractice(Date("2026-12-02"), 600, 1800)),
+            new("0b4d1e85", 1, 300, Days: new Dictionary<DateOnly, long> { [Date("2026-12-02")] = 45, [Friday] = 300 }),
+        ];
+
+        var result = StatisticsModule.PracticeDays(records);
+
+        Assert.Equal([new DayPractice(Friday, 300), new DayPractice(Date("2026-12-02"), 645)], result);
+    }
+
+    [Fact]
+    public void PracticeDays_RecordWithoutDaysOrRecentPractice_AddsNoDate()
+    {
+        StatisticsRecord[] records =
+        [
+            new("7f3a9c2e", 3, 1840),
+            new("0b4d1e85", 1, 300, Days: new Dictionary<DateOnly, long> { [Friday] = 300 }),
+        ];
+
+        var result = StatisticsModule.PracticeDays(records);
+
+        Assert.Equal([new DayPractice(Friday, 300)], result);
+    }
+
+    [Fact]
+    public void PracticeDays_RecordWithRecentPracticeOfZeroSeconds_AddsNoDate()
+    {
+        StatisticsRecord[] records = [new("7f3a9c2e", 0, 0, new RecentPractice(Friday, 0, 0))];
+
+        var result = StatisticsModule.PracticeDays(records);
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public void PracticeDays_NoRecords_ReturnsNoDates()
+    {
+        var result = StatisticsModule.PracticeDays([]);
+
+        Assert.Empty(result);
+    }
+
+    [Fact]
+    public void PracticeDays_DatesAcrossYearsInAnyOrder_ReturnsNewestFirst()
+    {
+        StatisticsRecord[] records =
+        [
+            new("7f3a9c2e", 1, 180, Days: new Dictionary<DateOnly, long>
+            {
+                [Date("2026-01-01")] = 60,
+                [Date("2025-12-31")] = 60,
+                [Date("2026-11-30")] = 60,
+            }),
+            new("0b4d1e85", 1, 60, Days: new Dictionary<DateOnly, long> { [Date("2026-02-10")] = 60 }),
+        ];
+
+        var result = StatisticsModule.PracticeDays(records);
+
+        Assert.Equal(
+            [Date("2026-11-30"), Date("2026-02-10"), Date("2026-01-01"), Date("2025-12-31")],
+            result.Select(day => day.Date));
+    }
+
+    [Fact]
+    public void PracticeDays_DaySumAboveIntMaxValue_ReturnsExactSum()
+    {
+        StatisticsRecord[] records =
+        [
+            new("7f3a9c2e", 1, 2_147_483_647, Days: new Dictionary<DateOnly, long> { [Friday] = 2_147_483_647 }),
+            new("0b4d1e85", 1, 2_147_483_647, Days: new Dictionary<DateOnly, long> { [Friday] = 2_147_483_647 }),
+        ];
+
+        var result = StatisticsModule.PracticeDays(records);
+
+        Assert.Equal([new DayPractice(Friday, 4_294_967_294)], result);
+    }
+
+    [Fact]
     public void Totals_DaySumsAboveIntMaxValue_ReturnsExactSums()
     {
         StatisticsRecord[] records =

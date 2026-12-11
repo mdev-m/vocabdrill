@@ -7,5 +7,8 @@ internal sealed record StatisticsRecord(
     RecentPractice? Recent = null,
     IReadOnlyDictionary<DateOnly, long>? Days = null)
 {
-    internal IReadOnlyDictionary<DateOnly, long> PracticeDays() => throw new NotImplementedException();
+    internal IReadOnlyDictionary<DateOnly, long> PracticeDays() =>
+        Days ?? (Recent is { } recent
+            ? new Dictionary<DateOnly, long> { [recent.Date] = recent.DaySeconds }
+            : new Dictionary<DateOnly, long>());
 }

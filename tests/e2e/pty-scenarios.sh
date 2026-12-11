@@ -330,7 +330,58 @@ scenario_refresh() {
   echo "PASS: menu refresh with Control-R and F5"
 }
 
+statistics_input() {
+  local folder="$1" prompt="Enter a file name or number:"
+  wait_for_count "$folder/output.raw" "$prompt" 1 || true
+  printf -- '-s\r'
+  wait_for_text "$folder/output.raw" "1–30 of 31" || true
+  printf '\033[C'
+  wait_for_text "$folder/output.raw" "31–31 of 31" || true
+  printf 'x\033[D'
+  wait_for_count "$folder/output.raw" "1–30 of 31" 2 || true
+  printf '\033'
+  wait_for_count "$folder/output.raw" "$prompt" 2 || true
+  printf '\033'
+  wait_for_text "$folder/output.raw" "Quit vocabdrill?" || true
+  printf 'y'
+  sleep 1
+}
+
+scenario_statistics() {
+  local folder
+  folder="$(new_app_folder statistics)"
+  mkdir -p "$folder/configuration" "$folder/.vocabdrill"
+  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "fr_FR",\n  "Voice": ""\n}\n' > "$folder/configuration/config.json"
+  python3 -I -c '
+import datetime, json, sys
+days = {(datetime.date(2026, 11, 1) + datetime.timedelta(days=i)).isoformat(): 120 for i in range(31)}
+json.dump([{"FileId": "7f3a9c2e", "FileCompletions": 2, "TotalPracticeSeconds": 7200, "Days": days}], open(sys.argv[1], "w"))
+' "$folder/.vocabdrill/statistics.json"
+  run_in_pty "$folder" statistics_input
+
+  expect_lines_in_order "$folder/output.txt" \
+    'Enter a file name or number: -s' \
+    '={34} STATISTICS ={34}' \
+    'Date {8}Day {8}Practice time' \
+    '_{80}' \
+    '2026-12-01  Tuesday    2 minutes' \
+    '2026-11-02  Monday     2 minutes' \
+    '1–30 of 31\. Press → for the next page\.' \
+    'Total practice time: 2 hours, 0 minutes' \
+    'Press Esc to return to the menu\.' \
+    '2026-11-01  Sunday     2 minutes' \
+    '31–31 of 31\. Press ← for the previous page\.' \
+    '2026-12-01  Tuesday    2 minutes' \
+    '1–30 of 31\. Press → for the next page\.' \
+    'WELCOME TO VOCABDRILL!' \
+    'Enter a file name or number:' \
+    'Quit vocabdrill\? \(y/n\) y'
+  [[ "$(grep -c 'Quit vocabdrill?' "$folder/output.txt")" == 1 ]] || fail "arrow read as Esc"
+  echo "PASS: statistics screen with pages and Esc"
+}
+
 scenario_success
+scenario_statistics
 scenario_sigterm
 scenario_autoplay_pause
 scenario_file_order

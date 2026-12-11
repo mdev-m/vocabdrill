@@ -1226,6 +1226,69 @@ public sealed class InputReaderTests
         Assert.Equal("", terminal.Output);
     }
 
+    [Fact]
+    public void ReadPageKey_Escape_ReturnsEscaped()
+    {
+        var terminal = new ScriptedTerminal(Keys.Escape);
+
+        var key = InputReader.ReadPageKey(terminal);
+
+        Assert.IsType<InputLine.Escaped>(key);
+    }
+
+    [Fact]
+    public void ReadPageKey_LeftArrow_ReturnsPreviousPage()
+    {
+        var terminal = new ScriptedTerminal(Keys.LeftArrow);
+
+        var key = InputReader.ReadPageKey(terminal);
+
+        Assert.IsType<InputLine.PreviousPage>(key);
+    }
+
+    [Fact]
+    public void ReadPageKey_RightArrow_ReturnsNextPage()
+    {
+        var terminal = new ScriptedTerminal(Keys.RightArrow);
+
+        var key = InputReader.ReadPageKey(terminal);
+
+        Assert.IsType<InputLine.NextPage>(key);
+    }
+
+    [Fact]
+    public void ReadPageKey_OtherKeysBeforeEscape_ReadsUpToEscape()
+    {
+        var terminal = new ScriptedTerminal(
+            Keys.Char('c'), Keys.Char('é'), Keys.Enter, Keys.Backspace, Keys.F5, Keys.CtrlR,
+            Keys.Special('\t', ConsoleKey.Tab), Keys.Special('\0', ConsoleKey.UpArrow), Keys.Char(' '), Keys.Escape, Keys.Char('a'));
+
+        var key = InputReader.ReadPageKey(terminal);
+
+        Assert.IsType<InputLine.Escaped>(key);
+        Assert.Equal(1, terminal.RemainingKeys);
+    }
+
+    [Fact]
+    public void ReadPageKey_OtherKeysBeforeRightArrow_ReturnsNextPage()
+    {
+        var terminal = new ScriptedTerminal(Keys.Char('s'), Keys.Enter, Keys.RightArrow);
+
+        var key = InputReader.ReadPageKey(terminal);
+
+        Assert.IsType<InputLine.NextPage>(key);
+    }
+
+    [Fact]
+    public void ReadPageKey_KeysUntilEscape_EchoNothing()
+    {
+        var terminal = new ScriptedTerminal(Keys.Char('c'), Keys.Char('é'), Keys.Enter, Keys.Backspace, Keys.F5, Keys.CtrlR, Keys.Escape);
+
+        InputReader.ReadPageKey(terminal);
+
+        Assert.Equal("", terminal.Output);
+    }
+
     [Theory]
     [InlineData('\r', ConsoleKey.Enter)]
     [InlineData(' ', ConsoleKey.Spacebar)]

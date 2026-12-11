@@ -30,6 +30,8 @@ Each practice adds its time to the three lines under the menu: today, this week,
 
 Today and this week follow your Mac's clock: today starts again from 0 after 23:59, and the week runs from Monday to Sunday, starting again from 0 after Sunday 23:59. A practice counts for the day it ends, so a practice that runs past midnight counts for the new day. Practices saved by vocabdrill 1.4 or earlier count only in the total.
 
+vocabdrill also keeps the practice time of each day, per word list. The statistics screen (`-s` at the menu) adds these up over all lists, including archived and deleted ones, and shows one line per day with practice. vocabdrill 1.9 and earlier kept only the day of the last practice, so that day is the earliest one known; the total also includes the time before it.
+
 ## How progress stays with a file
 
 Progress is not stored by file name. The first time a file appears in the menu, vocabdrill writes an ID line such as `# vocabdrill-id: 7f3a9c2e` into it, and stores the completions and time under that ID. As a result:

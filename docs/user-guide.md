@@ -225,6 +225,10 @@ In `configuration/config.json`, set `WordRepetitionsAmount` to a number from 1 t
 
 To change after how many completions a list is shown in the Success color, set `FileCompletionsForSuccess` to a number from 1 to 99.
 
+## See your practice time by day
+
+At `Enter a file name or number:`, type `-s` (or `-statistics`) and press Enter. The statistics screen lists every day you practiced, newest first, with its weekday, so you can see your rhythm: an hour every weekday, or three hours on Saturday. Press → and ← to see older days, 30 per page, and Esc to return to the menu.
+
 ## Reset progress
 
 To reset all progress, quit vocabdrill and delete `.vocabdrill/statistics.json`:

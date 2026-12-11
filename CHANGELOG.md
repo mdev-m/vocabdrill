@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.10.0] - 2026-12-11
+
 ### Added
 
 - See your practice time day by day: type `-s` or `-statistics` at the menu and press Enter. The statistics screen lists each day you practiced, newest first, with its weekday and practice time, 30 days per page (← / → switch pages), and the total practice time. Esc returns to the menu.
@@ -110,7 +112,8 @@ First release.
 - Confirmation questions before ending a practice (`End this session? (y/n)`) and before quitting from the menu (`Quit vocabdrill? (y/n)`).
 - Install script for macOS on Apple silicon, with 15 English–French demo word lists.
 
-[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.9.0...HEAD
+[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.10.0...HEAD
+[1.10.0]: https://github.com/mdev-m/vocabdrill/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/mdev-m/vocabdrill/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/mdev-m/vocabdrill/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/mdev-m/vocabdrill/compare/v1.6.0...v1.7.0

@@ -5,6 +5,17 @@ namespace VocabDrill.Tests;
 
 public sealed class TextLayoutTests
 {
+    [Fact]
+    public void Underline_Always_ReturnsEightyUnderscores()
+    {
+        var underline = TextLayout.Underline();
+
+        Assert.Equal(
+            "________________________________________________________________________________",
+            underline,
+            StringComparer.Ordinal);
+    }
+
     [Theory]
     [InlineData("French", "==================================== FRENCH ====================================")]
     [InlineData("Verbs 1", "=================================== VERBS 1 ====================================")]

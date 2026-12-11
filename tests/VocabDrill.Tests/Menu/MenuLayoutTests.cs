@@ -19,17 +19,6 @@ public sealed class MenuLayoutTests
             StringComparer.Ordinal);
     }
 
-    [Fact]
-    public void Underline_Always_ReturnsEightyUnderscores()
-    {
-        var underline = MenuLayout.Underline();
-
-        Assert.Equal(
-            "________________________________________________________________________________",
-            underline,
-            StringComparer.Ordinal);
-    }
-
     [Theory]
     [InlineData(1, "greetings", 24, 3, "1      greetings                                              24     3")]
     [InlineData(3, "irregular verbs", 112, 1, "3      irregular verbs                                        112    1")]

@@ -65,7 +65,13 @@ internal static class JsonFields
     {
         value = 0;
         return element.TryGetProperty(name, out var property)
-            && property.ValueKind == JsonValueKind.Number
+            && TryGetInt64InRange(property, minimum, maximum, out value);
+    }
+
+    internal static bool TryGetInt64InRange(JsonElement property, long minimum, long maximum, out long value)
+    {
+        value = 0;
+        return property.ValueKind == JsonValueKind.Number
             && property.TryGetInt64(out value)
             && value >= minimum
             && value <= maximum;

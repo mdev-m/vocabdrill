@@ -303,7 +303,8 @@ The prompt `Enter a file name or number:` accepts text, Backspace, Enter, Esc, �
 
 On Enter the trimmed input is resolved in this order:
 1. Input of ASCII digits only, without a leading zero, with a value from 1 to the number of files, selects the file with that number.
-2. Otherwise the input is compared to file names (without `.txt`) using the rules of §5.6.
+2. Otherwise input equal to `-s` or `-statistics` under the rules of §5.6 opens the statistics screen (§11.4). A file named `-s` or `-statistics` is selected by its number. The menu shows no hint for the command.
+3. Otherwise the input is compared to file names (without `.txt`) using the rules of §5.6.
    - One match: that file.
    - Several matches: print `Several files are named "{name}": {numbers}. Enter the file number.` and prompt again. `{name}` is the trimmed input; `{numbers}` is a comma-separated list of file numbers in ascending order.
    - No match: print `File not found.` and prompt again.
@@ -448,10 +449,15 @@ The practice time is the sum of the gaps between consecutive moments — the fir
 | LastPracticeDate | Local date of the last saved practice, `yyyy-MM-dd` |
 | DayPracticeSeconds | Sum of practice times saved on LastPracticeDate, in whole seconds |
 | WeekPracticeSeconds | Sum of practice times saved in the week of LastPracticeDate (Monday to Sunday), in whole seconds |
+| Days | Object: for each local date with a saved practice, `yyyy-MM-dd`, the sum of practice times saved on that date, in whole seconds |
 
-- The file is valid when it is a JSON array of objects, each with a `FileId` in the format of §5.5 and `FileCompletions` and `TotalPracticeSeconds` as non-negative integers (at most 2147483647 and 9223372036854775807), and no `FileId` appears twice. `LastPracticeDate`, `DayPracticeSeconds`, and `WeekPracticeSeconds` are optional and appear together or not at all: a valid calendar date in the exact form `yyyy-MM-dd`, and non-negative integers (at most 9223372036854775807). Unknown fields are ignored and are not kept when the file is written. A UTF-8 BOM is accepted; the file is written without one.
+```json
+{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840, "LastPracticeDate": "2026-12-04", "DayPracticeSeconds": 600, "WeekPracticeSeconds": 1800, "Days": { "2026-12-02": 1200, "2026-12-04": 600 } }
+```
+
+- The file is valid when it is a JSON array of objects, each with a `FileId` in the format of §5.5 and `FileCompletions` and `TotalPracticeSeconds` as non-negative integers (at most 2147483647 and 9223372036854775807), and no `FileId` appears twice. `LastPracticeDate`, `DayPracticeSeconds`, and `WeekPracticeSeconds` are optional and appear together or not at all: a valid calendar date in the exact form `yyyy-MM-dd`, and non-negative integers (at most 9223372036854775807). `Days` is optional: a JSON object whose names are valid calendar dates in the exact form `yyyy-MM-dd`, no name twice, and whose values are non-negative integers (at most 9223372036854775807). A record without `Days` is read as if `Days` held one date, LastPracticeDate with DayPracticeSeconds, or no date when LastPracticeDate is absent. Unknown fields are ignored and are not kept when the file is written. A UTF-8 BOM is accepted; the file is written without one.
 - Read every time the menu is shown. Written when a practice ends (finish or Esc → y): the file is read again, the practiced file's record is updated or appended, and the other records are written unchanged.
-- Saving a practice uses the local date of the save: DayPracticeSeconds restarts from 0 when LastPracticeDate is another date, WeekPracticeSeconds restarts from 0 when LastPracticeDate is in another week (weeks start on Monday); then the practice time is added to both and LastPracticeDate becomes the date of the save. A practice that crosses midnight counts for the day it is saved.
+- Saving a practice uses the local date of the save: DayPracticeSeconds restarts from 0 when LastPracticeDate is another date, WeekPracticeSeconds restarts from 0 when LastPracticeDate is in another week (weeks start on Monday); then the practice time is added to both and LastPracticeDate becomes the date of the save. The practice time is also added to the date of the save in `Days`, which is created when missing. `Days` is written after WeekPracticeSeconds, its dates in ascending order. A practice that crosses midnight counts for the day it is saved.
 - Writes are atomic: write to a temporary file `.statistics.json.vocabdrill-tmp` in the same folder, then rename it over `statistics.json`. A leftover temporary file is overwritten.
 - Records of deleted files are kept.
 - Missing file or folder: statistics are empty. The folder and the file are created on the first save.
@@ -473,6 +479,32 @@ The practice time is the sum of the gaps between consecutive moments — the fir
 Total practice time = sum of TotalPracticeSeconds of all records, including records of deleted and archived files. Seconds are truncated.
 
 Today practice time = sum of DayPracticeSeconds of the records whose LastPracticeDate is today's local date. Week practice time = sum of WeekPracticeSeconds of the records whose LastPracticeDate is in the current week (Monday to Sunday, local time). Both include deleted and archived files and drop to 0 when the day or the week ends: after 23:59:59 every day, and after Sunday 23:59:59 for the week. Records without LastPracticeDate count 0.
+
+### 11.4 Statistics screen
+
+Opened from the menu (§9.4): the screen is cleared, statistics are read (§11.1, §11.2), and the screen shows:
+
+```
+================================== STATISTICS ==================================
+Date        Day        Practice time
+________________________________________________________________________________
+2026-12-11  Friday     1 hour, 5 minutes
+2026-12-10  Thursday   45 minutes
+2026-12-07  Monday     20 minutes
+
+Total practice time: 25 hours, 20 minutes
+Press Esc to return to the menu.
+```
+
+- The day practice time of a date is the sum of that date's seconds in `Days` of all records, including records of deleted and archived files.
+- One row per date with a day practice time above 0, newest first.
+- Columns, left-aligned, separated by two spaces: Date (width 10, `yyyy-MM-dd`), Day (width 9, the English name of the weekday), Practice time (the today, week, and total format of §11.3). Lines have no trailing spaces.
+- The first line is the separator line of §9.2 with the title `STATISTICS`; the underline is as in §9.2.
+- No rows: the list area shows `No practice yet.`
+- A page holds up to 30 rows. When there are more than 30 rows, the page line of §9.3 follows the list, with the same texts; ← / → switch pages: the screen is cleared and shown again with the other page. ← on the first page and → on the last page are ignored. The screen opens at its first page.
+- Total practice time is the total of the menu (§11.3). It may exceed the sum of the rows: time saved before `Days` existed has no date.
+- Screen order: the separator line; the header; the underline; the list; the page line, when shown; a blank line; the total practice time line; `Press Esc to return to the menu.`
+- Esc clears the screen and shows the menu at its first page, as at startup. Other keys are ignored and echo nothing.
 
 ## 12. Voice
 
@@ -514,7 +546,8 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | FileReader | Reads and parses a content file into exercises, notes, and the spoken side, or an error. |
 | PracticeModule | Practice loop, selection algorithm, timer with idle handling, notes and tips output. |
 | VoiceModule | Voice resolution and playback. |
-| StatisticsModule | Reads and writes `statistics.json`, recovers from corruption. |
+| StatisticsModule | Reads and writes `statistics.json`, recovers from corruption, sums practice time per day. |
+| StatisticsScreen | Builds the lines and pages of the statistics screen. |
 | Models | `Exercise`, `StatisticsRecord`, `Config`, `Theme`. |
 
 ## 16. Messages
@@ -532,6 +565,9 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | TodayTime | `Today practice time: {time}` |
 | WeekTime | `Week practice time: {time}` |
 | TotalTime | `Total practice time: {time}` |
+| StatisticsTitle | `STATISTICS` |
+| NoPractice | `No practice yet.` |
+| StatisticsReturn | `Press Esc to return to the menu.` |
 | RepetitionsPrompt | `Enter repetitions per word ({default}):` |
 | ShufflePrompt | `Shuffle the words? (Y/n)` |
 | InvalidRepetitions | `Invalid input. Enter a number from 1 to 99.` |
@@ -620,6 +656,8 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | `irregular` | `Several files are named "irregular": 3, 4. Enter the file number.` |
 | `drinks` | `File not found.` |
 | `0`, `02`, `+2` | `File not found.` |
+| `-s`, `-S`, ` -statistics `, `-Statistics` | statistics screen |
+| `-stat`, `s`, `--s`, `statistics` | `File not found.` |
 
 ### 17.4 Repetitions prompt (WordRepetitionsAmount = 5) and shuffle question
 
@@ -687,6 +725,16 @@ Today and week practice time (today is Friday 2026-12-04, local time; the week i
 | absent | — | — | 0 | 0 |
 
 Saving 120 s on 2026-12-04 to a record with LastPracticeDate `2026-12-02`, DayPracticeSeconds 50, WeekPracticeSeconds 400 → `2026-12-04`, 120, 520. The same save to a record with `2026-11-29`, 50, 400 → `2026-12-04`, 120, 120. To a record without the fields, or a new record → `2026-12-04`, 120, 120.
+
+Days, saving 120 s on 2026-12-04:
+
+| Days before | LastPracticeDate, DayPracticeSeconds | Days after |
+|---|---|---|
+| `{ "2026-12-02": 50 }` | `2026-12-02`, 50 | `{ "2026-12-02": 50, "2026-12-04": 120 }` |
+| `{ "2026-12-04": 30 }` | `2026-12-04`, 30 | `{ "2026-12-04": 150 }` |
+| absent | `2026-12-02`, 50 | `{ "2026-12-02": 50, "2026-12-04": 120 }` |
+| absent | `2026-12-04`, 30 | `{ "2026-12-04": 150 }` |
+| absent | absent, or a new record | `{ "2026-12-04": 120 }` |
 
 ### 17.8 Category separator (W = 80)
 
@@ -778,3 +826,20 @@ Before `tt`, the line under `a window` was `{Enter the translation:}`; `tt` repl
 A notes line of 100 characters with a space at column 75 and none in columns 76–80 → a line of 74 characters, then a line of 25.
 
 Muted for the Dark theme (Text `#FFFFFF`, Background `#1E1E1E`): `#9A9A9A`.
+
+### 17.14 Statistics screen (W = 80)
+
+Records `{ "2026-12-02": 30, "2026-12-04": 600 }` and `{ "2026-11-29": 0, "2026-12-04": 1200 }`, TotalPracticeSeconds 900 and 7200:
+
+```
+================================== STATISTICS ==================================
+Date        Day        Practice time
+________________________________________________________________________________
+2026-12-04  Friday     30 minutes
+2026-12-02  Wednesday  0 minutes
+
+Total practice time: 2 hours, 15 minutes
+Press Esc to return to the menu.
+```
+
+`2026-11-29` has 0 seconds and is not shown. 35 dates with practice → the first page shows the 30 newest and `1–30 of 35. Press → for the next page.`; → shows the 5 oldest and `31–35 of 35. Press ← for the previous page.`

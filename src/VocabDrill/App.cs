@@ -111,13 +111,54 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
 
     private bool SwitchPage(int page)
     {
-        if (page < 0 || page >= MenuLayout.PageCount(_rows.Count))
+        if (!IsPage(page, MenuLayout.PageCount(_rows.Count)))
         {
             return false;
         }
 
         RedrawMenu(page);
         return true;
+    }
+
+    private static bool IsPage(int page, int pageCount) => page >= 0 && page < pageCount;
+
+    private void ShowStatistics()
+    {
+        var records = StatisticsModule.Load(_appFolder, _timeProvider);
+        var days = StatisticsModule.PracticeDays(records);
+        var totalSeconds = StatisticsModule.Totals(records, Today).TotalSeconds;
+        var pageCount = StatisticsScreen.PageCount(days.Count);
+        var page = 0;
+        DrawStatistics(days, totalSeconds, page);
+        while (true)
+        {
+            int? next = InputReader.ReadPageKey(_terminal) switch
+            {
+                InputLine.PreviousPage => page - 1,
+                InputLine.NextPage => page + 1,
+                _ => null,
+            };
+            if (next is not { } target)
+            {
+                RedrawMenu(0);
+                return;
+            }
+
+            if (IsPage(target, pageCount))
+            {
+                page = target;
+                DrawStatistics(days, totalSeconds, page);
+            }
+        }
+    }
+
+    private void DrawStatistics(IReadOnlyList<DayPractice> days, long totalSeconds, int page)
+    {
+        _terminal.Write(ThemeModule.ClearScreen);
+        foreach (var line in StatisticsScreen.Render(days, totalSeconds, page))
+        {
+            WriteLine(line);
+        }
     }
 
     private void RedrawMenu(int page)
@@ -184,6 +225,9 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
         {
             case MenuSelection.Selected selected:
                 OpenFile(selected.Row);
+                break;
+            case MenuSelection.Statistics:
+                ShowStatistics();
                 break;
             case MenuSelection.SeveralNamed several:
                 WriteLine(Messages.DuplicateNames(several.Name, several.Numbers));

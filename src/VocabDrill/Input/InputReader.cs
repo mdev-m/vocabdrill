@@ -79,7 +79,21 @@ internal static class InputReader
         }
     }
 
-    internal static InputLine ReadPageKey(ITerminal terminal) => throw new NotImplementedException();
+    internal static InputLine ReadPageKey(ITerminal terminal)
+    {
+        while (true)
+        {
+            switch (terminal.ReadKey().Key)
+            {
+                case ConsoleKey.Escape:
+                    return new InputLine.Escaped();
+                case ConsoleKey.LeftArrow:
+                    return new InputLine.PreviousPage();
+                case ConsoleKey.RightArrow:
+                    return new InputLine.NextPage();
+            }
+        }
+    }
 
     internal static void WaitForEnter(ITerminal terminal)
     {

@@ -7,6 +7,7 @@ internal static class MenuBuilder
     private const string ArchiveFolder = "Archive";
     private const string TextExtension = ".txt";
     private const int MaxRepetitions = 99;
+    private static readonly string[] StatisticsCommands = ["-s", "-statistics"];
 
     internal static IReadOnlyList<MenuFile> Scan(string appFolder)
     {
@@ -56,6 +57,11 @@ internal static class MenuBuilder
         if (number is not null)
         {
             return new MenuSelection.Selected(rows.First(row => row.Number == number));
+        }
+
+        if (StatisticsCommands.Any(command => TextComparison.Matches(command, trimmed)))
+        {
+            return new MenuSelection.Statistics();
         }
 
         var matches = rows.Where(row => TextComparison.Matches(row.File.Name, trimmed)).ToList();

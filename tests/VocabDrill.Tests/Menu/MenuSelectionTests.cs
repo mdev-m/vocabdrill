@@ -208,6 +208,75 @@ public sealed class MenuSelectionTests
     }
 
     [Theory]
+    [InlineData("-s")]
+    [InlineData("-S")]
+    [InlineData(" -statistics ")]
+    [InlineData("-Statistics")]
+    [InlineData("-STATISTICS")]
+    [InlineData("\t-s\u00A0")]
+    public void Resolve_StatisticsCommand_ReturnsStatistics(string input)
+    {
+        var result = MenuBuilder.Resolve(SpecRows, input);
+
+        Assert.IsType<MenuSelection.Statistics>(result);
+    }
+
+    [Theory]
+    [InlineData("-stat")]
+    [InlineData("s")]
+    [InlineData("--s")]
+    [InlineData("statistics")]
+    [InlineData("- s")]
+    [InlineData("-s -s")]
+    [InlineData("-statistic")]
+    public void Resolve_TextCloseToStatisticsCommand_ReturnsNotFound(string input)
+    {
+        var result = MenuBuilder.Resolve(SpecRows, input);
+
+        Assert.IsType<MenuSelection.NotFound>(result);
+    }
+
+    [Fact]
+    public void Resolve_StatisticsCommandWithoutFiles_ReturnsStatistics()
+    {
+        var result = MenuBuilder.Resolve([], "-s");
+
+        Assert.IsType<MenuSelection.Statistics>(result);
+    }
+
+    [Fact]
+    public void Resolve_NumberOfFileNamedLikeStatisticsCommand_SelectsThatFile()
+    {
+        MenuRow[] rows = [Row(1, "food"), Row(2, "-s")];
+
+        var result = MenuBuilder.Resolve(rows, "2");
+
+        AssertSelected(rows[1], result);
+    }
+
+    [Theory]
+    [InlineData("-s")]
+    [InlineData("-statistics")]
+    public void Resolve_NameOfFileNamedLikeStatisticsCommand_ReturnsStatistics(string name)
+    {
+        MenuRow[] rows = [Row(1, "food"), Row(2, name)];
+
+        var result = MenuBuilder.Resolve(rows, name);
+
+        Assert.IsType<MenuSelection.Statistics>(result);
+    }
+
+    [Fact]
+    public void Resolve_NameOfTwoFilesNamedLikeStatisticsCommand_ReturnsStatistics()
+    {
+        MenuRow[] rows = [Row(1, "-s"), Row(2, "-S")];
+
+        var result = MenuBuilder.Resolve(rows, "-s");
+
+        Assert.IsType<MenuSelection.Statistics>(result);
+    }
+
+    [Theory]
     [InlineData("", 5)]
     [InlineData("3", 3)]
     [InlineData("99", 99)]

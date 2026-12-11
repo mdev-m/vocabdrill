@@ -48,6 +48,35 @@ public sealed class AppMenuTests : IDisposable
 
     private const string LastPageLine = "101–101 of 101. Press ← for the previous page.";
 
+    private const string StatisticsSeparator = "================================== STATISTICS ==================================";
+
+    private const string StatisticsHeader = "Date        Day        Practice time";
+
+    private const string StatisticsReturn = "Press Esc to return to the menu.\n";
+
+    private const string ExampleStatistics =
+        "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 1, \"TotalPracticeSeconds\": 900," +
+        " \"Days\": {\"2026-12-02\": 30, \"2026-12-04\": 600}}," +
+        " {\"FileId\": \"0b1c2d3e\", \"FileCompletions\": 2, \"TotalPracticeSeconds\": 7200," +
+        " \"Days\": {\"2026-11-29\": 0, \"2026-12-04\": 1200}}]";
+
+    private const string ExampleStatisticsScreen =
+        StatisticsSeparator + "\n"
+        + StatisticsHeader + "\n"
+        + "________________________________________________________________________________\n"
+        + "2026-12-04  Friday     30 minutes\n"
+        + "2026-12-02  Wednesday  0 minutes\n"
+        + "\n"
+        + "Total practice time: 2 hours, 15 minutes\n"
+        + StatisticsReturn;
+
+    private const string FirstStatisticsPageTail =
+        "2026-11-06  Friday     1 minute\n"
+        + "1–30 of 35. Press → for the next page.\n"
+        + "\n"
+        + "Total practice time: 35 minutes\n"
+        + StatisticsReturn;
+
     private const string Voices =
         "Albert              en_US    # Hello! My name is Albert.\n" +
         "Thomas              fr_FR    # Bonjour, je m’appelle Thomas.\n";
@@ -1723,6 +1752,419 @@ public sealed class AppMenuTests : IDisposable
             StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void RunMenu_StatisticsCommand_ClearsScreenAndShowsStatisticsScreen()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        WriteStatistics(ExampleStatistics);
+        var app = StartApp();
+        var outputOnScreen = string.Empty;
+        _terminal.Type("-s").Press(Keys.Enter).Do(() => outputOnScreen = MenuOutput).Press(Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(Prompt + "-s\n" + ClearScreen + ExampleStatisticsScreen, outputOnScreen, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_LongStatisticsCommandWithCapitalAndSpaces_ShowsStatisticsScreen()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        WriteStatistics(ExampleStatistics);
+        var app = StartApp();
+        var outputOnScreen = string.Empty;
+        _terminal.Type(" -Statistics ").Press(Keys.Enter).Do(() => outputOnScreen = MenuOutput).Press(Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(Prompt + " -Statistics \n" + ClearScreen + ExampleStatisticsScreen, outputOnScreen, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_StatisticsCommandWithoutStatistics_ShowsNoPracticeYet()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        var outputOnScreen = string.Empty;
+        _terminal.Type("-s").Press(Keys.Enter).Do(() => outputOnScreen = MenuOutput).Press(Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(
+            ClearScreen
+            + StatisticsSeparator + "\n"
+            + StatisticsHeader + "\n"
+            + new string('_', 80) + "\n"
+            + "No practice yet.\n"
+            + "\n"
+            + "Total practice time: 0 minutes\n"
+            + StatisticsReturn,
+            outputOnScreen,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_StatisticsWrittenAfterMenuShown_StatisticsScreenShowsThem()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        var outputOnScreen = string.Empty;
+        _terminal
+            .Do(() => WriteStatistics(ExampleStatistics))
+            .Type("-s").Press(Keys.Enter).Do(() => outputOnScreen = MenuOutput).Press(Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(ClearScreen + ExampleStatisticsScreen, outputOnScreen, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_StatisticsCorruptedAfterMenuShownThenStatisticsCommand_RenamesFileToBackup()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        var entriesOnScreen = new List<string>();
+        _terminal
+            .Do(() => WriteStatistics("[{\"FileId\": \"7f3a9c2e\""))
+            .Type("-s").Press(Keys.Enter).Do(() => entriesOnScreen = [.. DataFolderEntries()]).Press(Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Equal([Path.Combine(_folder.Path, ".vocabdrill", "statistics.corrupted-2026-07-14-090000.json")], entriesOnScreen);
+    }
+
+    [Fact]
+    public void RunMenu_StatisticsCorruptedAfterMenuShownThenStatisticsCommand_ShowsNoPracticeYet()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        var outputOnScreen = string.Empty;
+        _terminal
+            .Do(() => WriteStatistics("[{\"FileId\": \"7f3a9c2e\""))
+            .Type("-s").Press(Keys.Enter).Do(() => outputOnScreen = MenuOutput).Press(Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(
+            new string('_', 80) + "\n"
+            + "No practice yet.\n"
+            + "\n"
+            + "Total practice time: 0 minutes\n"
+            + StatisticsReturn,
+            outputOnScreen,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_StatisticsCommandWithMoreThan30Days_ShowsNewest30DaysAndFirstPageLine()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        WriteStatistics(ThirtyFiveDaysStatistics());
+        var app = StartApp();
+        var outputOnScreen = string.Empty;
+        _terminal.Type("-s").Press(Keys.Enter).Do(() => outputOnScreen = MenuOutput).Press(Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        var screen = outputOnScreen[(outputOnScreen.LastIndexOf(ClearScreen, StringComparison.Ordinal) + ClearScreen.Length)..];
+        Assert.StartsWith(
+            StatisticsSeparator + "\n" + StatisticsHeader + "\n" + new string('_', 80) + "\n" + "2026-12-05  Saturday   1 minute\n",
+            screen,
+            StringComparison.Ordinal);
+        Assert.EndsWith(FirstStatisticsPageTail, screen, StringComparison.Ordinal);
+        Assert.Equal(30, Occurrences(screen, "  1 minute\n"));
+    }
+
+    [Fact]
+    public void RunMenu_RightArrowOnStatisticsScreen_ClearsScreenAndShowsSecondPage()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        WriteStatistics(ThirtyFiveDaysStatistics());
+        var app = StartApp();
+        var outputOnScreen = string.Empty;
+        _terminal
+            .Type("-s").Press(Keys.Enter, Keys.RightArrow)
+            .Do(() => outputOnScreen = MenuOutput).Press(Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(
+            StatisticsReturn
+            + ClearScreen
+            + StatisticsSeparator + "\n"
+            + StatisticsHeader + "\n"
+            + new string('_', 80) + "\n"
+            + "2026-11-05  Thursday   1 minute\n"
+            + "2026-11-04  Wednesday  1 minute\n"
+            + "2026-11-03  Tuesday    1 minute\n"
+            + "2026-11-02  Monday     1 minute\n"
+            + "2026-11-01  Sunday     1 minute\n"
+            + "31–35 of 35. Press ← for the previous page.\n"
+            + "\n"
+            + "Total practice time: 35 minutes\n"
+            + StatisticsReturn,
+            outputOnScreen,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_RightThenLeftArrowOnStatisticsScreen_ClearsScreenAndShowsFirstPageAgain()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        WriteStatistics(ThirtyFiveDaysStatistics());
+        var app = StartApp();
+        var outputOnScreen = string.Empty;
+        _terminal
+            .Type("-s").Press(Keys.Enter, Keys.RightArrow, Keys.LeftArrow)
+            .Do(() => outputOnScreen = MenuOutput).Press(Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        var screen = outputOnScreen[(outputOnScreen.LastIndexOf(ClearScreen, StringComparison.Ordinal) + ClearScreen.Length)..];
+        Assert.Equal(3, Occurrences(outputOnScreen, ClearScreen + StatisticsSeparator));
+        Assert.StartsWith(StatisticsSeparator + "\n" + StatisticsHeader + "\n" + new string('_', 80) + "\n" + "2026-12-05  Saturday   1 minute\n", screen, StringComparison.Ordinal);
+        Assert.EndsWith(FirstStatisticsPageTail, screen, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_LeftArrowOnFirstStatisticsPage_IsIgnored()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        WriteStatistics(ThirtyFiveDaysStatistics());
+        var app = StartApp();
+        var outputBefore = string.Empty;
+        var outputAfter = string.Empty;
+        _terminal
+            .Type("-s").Press(Keys.Enter).Do(() => outputBefore = MenuOutput)
+            .Press(Keys.LeftArrow).Do(() => outputAfter = MenuOutput)
+            .Press(Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(FirstStatisticsPageTail, outputBefore, StringComparison.Ordinal);
+        Assert.Equal(outputBefore, outputAfter);
+    }
+
+    [Fact]
+    public void RunMenu_RightArrowOnLastStatisticsPage_IsIgnored()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        WriteStatistics(ThirtyFiveDaysStatistics());
+        var app = StartApp();
+        var outputBefore = string.Empty;
+        var outputAfter = string.Empty;
+        _terminal
+            .Type("-s").Press(Keys.Enter, Keys.RightArrow).Do(() => outputBefore = MenuOutput)
+            .Press(Keys.RightArrow).Do(() => outputAfter = MenuOutput)
+            .Press(Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith("31–35 of 35. Press ← for the previous page.\n\nTotal practice time: 35 minutes\n" + StatisticsReturn, outputBefore, StringComparison.Ordinal);
+        Assert.Equal(outputBefore, outputAfter);
+    }
+
+    [Theory]
+    [InlineData('\0', ConsoleKey.LeftArrow)]
+    [InlineData('\0', ConsoleKey.RightArrow)]
+    public void RunMenu_ArrowOnStatisticsScreenWithOnePage_IsIgnored(char keyChar, ConsoleKey key)
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        WriteStatistics(ExampleStatistics);
+        var app = StartApp();
+        var outputBefore = string.Empty;
+        var outputAfter = string.Empty;
+        _terminal
+            .Type("-s").Press(Keys.Enter).Do(() => outputBefore = MenuOutput)
+            .Press(Keys.Special(keyChar, key)).Do(() => outputAfter = MenuOutput)
+            .Press(Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(ExampleStatisticsScreen, outputBefore, StringComparison.Ordinal);
+        Assert.Equal(outputBefore, outputAfter);
+    }
+
+    [Theory]
+    [InlineData('a', ConsoleKey.A)]
+    [InlineData('y', ConsoleKey.Y)]
+    [InlineData('n', ConsoleKey.N)]
+    [InlineData('é', default(ConsoleKey))]
+    [InlineData('\r', ConsoleKey.Enter)]
+    [InlineData('\b', ConsoleKey.Backspace)]
+    [InlineData('\t', ConsoleKey.Tab)]
+    [InlineData(' ', ConsoleKey.Spacebar)]
+    [InlineData('\0', ConsoleKey.UpArrow)]
+    public void RunMenu_OtherKeyOnStatisticsScreen_IsIgnoredAndEchoesNothing(char keyChar, ConsoleKey key)
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        WriteStatistics(ExampleStatistics);
+        var app = StartApp();
+        var outputBefore = string.Empty;
+        var outputAfter = string.Empty;
+        _terminal
+            .Type("-s").Press(Keys.Enter).Do(() => outputBefore = MenuOutput)
+            .Press(Keys.Special(keyChar, key)).Do(() => outputAfter = MenuOutput)
+            .Press(Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(ExampleStatisticsScreen, outputBefore, StringComparison.Ordinal);
+        Assert.Equal(outputBefore, outputAfter);
+    }
+
+    [Theory]
+    [MemberData(nameof(Keys.RefreshKeys), MemberType = typeof(Keys))]
+    public void RunMenu_RefreshKeyOnStatisticsScreen_IsIgnoredAndEchoesNothing(ConsoleKeyInfo refreshKey)
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        WriteStatistics(ExampleStatistics);
+        var app = StartApp();
+        var outputBefore = string.Empty;
+        var outputAfter = string.Empty;
+        _terminal
+            .Type("-s").Press(Keys.Enter).Do(() => outputBefore = MenuOutput)
+            .Press(refreshKey).Do(() => outputAfter = MenuOutput)
+            .Press(Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(ExampleStatisticsScreen, outputBefore, StringComparison.Ordinal);
+        Assert.Equal(outputBefore, outputAfter);
+    }
+
+    [Fact]
+    public void RunMenu_EscOnStatisticsScreen_ClearsScreenAndShowsMenuThenPrompt()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        _terminal.Type("-s").Press(Keys.Enter, Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(
+            StatisticsReturn
+            + ClearScreen
+            + Welcome + "\n"
+            + "\n"
+            + "No.    File name" + Spaces(46) + "Words  Completions\n"
+            + new string('_', 80) + "\n"
+            + "1      animals" + Spaces(48) + "1      0\n"
+            + "\n"
+            + NoPracticeTimes
+            + Prompt + QuitAnswered,
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_EscOnStatisticsScreenOpenedFromSecondMenuPage_ShowsFirstMenuPage()
+    {
+        WriteConfig();
+        AddPagedFiles();
+        var app = StartApp();
+        _terminal.Press(Keys.RightArrow).Type("-s").Press(Keys.Enter, Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        var lastScreen = LastScreen();
+        Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
+        Assert.Contains("\n1      file001" + Spaces(48) + "1      0\n", lastScreen, StringComparison.Ordinal);
+        Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + Prompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_FileAddedOnStatisticsScreenThenEsc_MenuShowsNewFile()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        _terminal
+            .Type("-s").Press(Keys.Enter)
+            .Do(() => AddFile("colors.txt", "0b1c2d3e", "red\trouge", "blue\tbleu"))
+            .Press(Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Contains("\n2      colors" + Spaces(49) + "2      0\n", LastScreen(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_StatisticsWrittenOnStatisticsScreenThenEsc_MenuShowsThem()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        _terminal
+            .Type("-s").Press(Keys.Enter)
+            .Do(() => WriteStatistics(ExampleStatistics))
+            .Press(Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        var lastScreen = LastScreen();
+        Assert.Contains("\n1      animals" + Spaces(48) + "1      1\n", lastScreen, StringComparison.Ordinal);
+        Assert.Contains("\nTotal practice time: 2 hours, 15 minutes\n" + Prompt, lastScreen, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_EscOnStatisticsScreenThenFileNumber_OpensFile()
+    {
+        WriteConfig(repetitions: 5);
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        _terminal
+            .Type("-s").Press(Keys.Enter, Keys.Escape)
+            .Type("1").Press(Keys.Enter, Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Contains(Prompt + "1\nEnter repetitions per word (5): ", LastScreen(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_FileNamedLikeStatisticsCommandTypedByName_ShowsStatisticsScreen()
+    {
+        WriteConfig();
+        AddFile("-s.txt", "7f3a9c2e", "cat\tchat");
+        WriteStatistics(ExampleStatistics);
+        var app = StartApp();
+        var outputOnScreen = string.Empty;
+        _terminal.Type("-s").Press(Keys.Enter).Do(() => outputOnScreen = MenuOutput).Press(Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(Prompt + "-s\n" + ClearScreen + ExampleStatisticsScreen, outputOnScreen, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_FileNamedLikeStatisticsCommandSelectedByNumber_OpensFile()
+    {
+        WriteConfig(repetitions: 5);
+        AddFile("-s.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        _terminal.Type("1").Press(Keys.Enter, Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(Prompt + "1\nEnter repetitions per word (5): \n" + Prompt + QuitAnswered, MenuOutput, StringComparison.Ordinal);
+    }
+
     public static TheoryData<byte[], string> UnusableFiles() =>
         new()
         {
@@ -1804,6 +2246,13 @@ public sealed class AppMenuTests : IDisposable
         var start = output.LastIndexOf(ClearScreen, StringComparison.Ordinal);
         Assert.True(start >= 0, "The screen was never cleared after startup.");
         return output[(start + ClearScreen.Length)..];
+    }
+
+    private static string ThirtyFiveDaysStatistics()
+    {
+        var days = Enumerable.Range(0, 35)
+            .Select(offset => $"\"{new DateOnly(2026, 11, 1).AddDays(offset).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)}\": 60");
+        return "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 0, \"TotalPracticeSeconds\": 2100, \"Days\": {" + string.Join(", ", days) + "}}]";
     }
 
     private void AddPagedFiles()

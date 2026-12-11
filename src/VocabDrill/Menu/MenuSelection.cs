@@ -11,4 +11,6 @@ internal abstract record MenuSelection
     internal sealed record SeveralNamed(string Name, IReadOnlyList<int> Numbers) : MenuSelection;
 
     internal sealed record NotFound : MenuSelection;
+
+    internal sealed record Statistics : MenuSelection;
 }

@@ -280,8 +280,12 @@ public sealed class AppMenuTests : IDisposable
         var app = StartApp();
         _terminal
             .StartPractice("1", "1")
-            .Do(() => _clock.Advance(TimeSpan.FromSeconds(125)))
-            .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(50)))
+            .Type("ch")
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(50)))
+            .Type("a")
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(25)))
+            .Type("t").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 
@@ -307,8 +311,12 @@ public sealed class AppMenuTests : IDisposable
         var app = StartApp();
         _terminal
             .StartPractice("1", "1")
-            .Do(() => _clock.Advance(TimeSpan.FromSeconds(125)))
-            .Type("chat").Press(Keys.Enter, Keys.Char('x'))
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(50)))
+            .Type("ch")
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(50)))
+            .Type("a")
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(25)))
+            .Type("t").Press(Keys.Enter, Keys.Char('x'))
             .Do(() => _clock.JumpWallClock(TimeSpan.FromDays(days)))
             .Press(Keys.Escape, Keys.Char('n')).QuitMenu();
 
@@ -814,8 +822,12 @@ public sealed class AppMenuTests : IDisposable
         var app = StartApp();
         _terminal
             .StartPractice("1", "1")
-            .Do(() => _clock.Advance(TimeSpan.FromSeconds(125)))
-            .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(50)))
+            .Type("ch")
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(50)))
+            .Type("a")
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(25)))
+            .Type("t").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
 

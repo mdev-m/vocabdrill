@@ -1768,6 +1768,22 @@ public sealed class AppMenuTests : IDisposable
     }
 
     [Fact]
+    public void RunMenu_StatisticsCommandInNarrowWindow_ShowsStatisticsScreenWithoutMenuMessages()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        WriteStatistics(ExampleStatistics);
+        _terminal.Width = 79;
+        var app = StartApp();
+        var outputOnScreen = string.Empty;
+        _terminal.Type("-s").Press(Keys.Enter).Do(() => outputOnScreen = MenuOutput).Press(Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(Prompt + "-s\n" + ClearScreen + ExampleStatisticsScreen, outputOnScreen, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void RunMenu_LongStatisticsCommandWithCapitalAndSpaces_ShowsStatisticsScreen()
     {
         WriteConfig();

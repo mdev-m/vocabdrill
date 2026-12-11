@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.9.0] - 2026-12-11
+
 ### Changed
 
 - Practice time leaves out pauses of 1 minute or more instead of 3 minutes; a shorter pause still counts in full.
@@ -103,7 +105,8 @@ First release.
 - Confirmation questions before ending a practice (`End this session? (y/n)`) and before quitting from the menu (`Quit vocabdrill? (y/n)`).
 - Install script for macOS on Apple silicon, with 15 English–French demo word lists.
 
-[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.8.0...HEAD
+[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.9.0...HEAD
+[1.9.0]: https://github.com/mdev-m/vocabdrill/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/mdev-m/vocabdrill/compare/v1.7.0...v1.8.0
 [1.7.0]: https://github.com/mdev-m/vocabdrill/compare/v1.6.0...v1.7.0
 [1.6.0]: https://github.com/mdev-m/vocabdrill/compare/v1.5.0...v1.6.0

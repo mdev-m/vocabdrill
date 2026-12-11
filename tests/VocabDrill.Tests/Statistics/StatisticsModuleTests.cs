@@ -1108,6 +1108,23 @@ public sealed class StatisticsModuleTests : IDisposable
     }
 
     [Fact]
+    public void RecordPractice_OtherRecordWithRecentPracticeWithoutDays_WritesItWithoutDays()
+    {
+        _folder.CreateFile(
+            """
+            [
+              { "FileId": "0b4d1e85", "FileCompletions": 1, "TotalPracticeSeconds": 900, "LastPracticeDate": "2026-11-29", "DayPracticeSeconds": 900, "WeekPracticeSeconds": 900 },
+              { "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }
+            ]
+            """,
+            DataEntry(StatisticsFileName));
+
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 120, completed: false, Friday);
+
+        Assert.Null(SavedStatistics.ReadDays(_folder.Path, "0b4d1e85"));
+    }
+
+    [Fact]
     public void Load_RecordWithDays_ReturnsItsPracticeDays()
     {
         _folder.CreateFile(

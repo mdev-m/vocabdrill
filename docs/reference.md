@@ -127,7 +127,7 @@ The menu reads `content/` and progress again every time it is shown. Press F5 or
 At `Enter a file name or number:` the input is matched in this order:
 
 1. A number from 1 to the number of files selects that file. Leading zeros and signs are not numbers: `02` and `+2` are treated as names.
-2. Otherwise, `-s` or `-statistics` (in any case) opens the [statistics screen](#statistics-screen). A file named `-s` is selected by its number.
+2. Otherwise, `-s` or `-statistics` (in any case) opens the [statistics screen](#statistics-screen). A file named `-s` or `-statistics` is selected by its number.
 3. Otherwise, the input is compared with file names by the rules of [Answer checking](#answer-checking). When several files have that name, vocabdrill lists their numbers and asks for a number.
 
 ### Repetitions
@@ -167,9 +167,9 @@ Accents count: `e`, `é`, `è`, and `ê` are different letters, as are `c` and `
 | Menu | ← / → | Previous or next page, when the input is empty |
 | Menu | F5 or Control-R | Reads `content/` and progress again and shows the menu from its first page; clears the typed text. On a Mac keyboard F5 is fn-F5, unless the function keys are set as standard function keys |
 | Menu | `-s` or `-statistics`, then Enter | Opens the statistics screen |
+| Menu | Esc | Asks `Quit vocabdrill? (y/n)`: `y` quits, `n` shows the menu again from its first page |
 | Statistics screen | ← / → | Previous or next page |
 | Statistics screen | Esc | Returns to the menu, at its first page |
-| Menu | Esc | Asks `Quit vocabdrill? (y/n)`: `y` quits, `n` shows the menu again from its first page |
 | Repetitions | Enter | Accepts the typed or suggested number |
 | Repetitions | Esc | Returns to the file prompt |
 | Shuffle question | Enter or `y` | Random order |
@@ -306,7 +306,7 @@ Press Esc to return to the menu.
 | Day | The weekday |
 | Practice time | Practice time saved that day, of all files, including archived and deleted ones |
 
-A page holds 30 days; ← / → switch pages. Without practice the list shows `No practice yet.` The total is the total of the menu; it can be larger than the sum of the days, because days before vocabdrill 1.10 are not known. Esc returns to the menu; other keys do nothing.
+A page holds 30 days; ← / → switch pages. Without practice the list shows `No practice yet.` The total is the total of the menu; it can be larger than the sum of the days, because of the days practiced with vocabdrill 1.9 or earlier only the last one is known. Esc returns to the menu; other keys do nothing.
 
 ## Messages
 

@@ -24,7 +24,7 @@ The Completions column is a simple measure of how well you know a list. When it 
 
 ## Practice time
 
-The timer starts when the first word appears and stops when the practice ends. If you don't press a key for 3 minutes, the time after your last key press does not count, so a break or an interruption does not inflate your practice time. The timer resumes with your next key press.
+The timer starts when the first word appears and stops when the practice ends. If you don't press a key for 1 minute, the time after your last key press does not count, so a break or an interruption does not inflate your practice time. The timer resumes with your next key press.
 
 Each practice adds its time to the three lines under the menu: today, this week, and the total. All three include archived and deleted lists, so the total is the time you spent with vocabdrill overall.
 

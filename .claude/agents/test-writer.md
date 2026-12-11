@@ -50,7 +50,7 @@ The user names a module (spec §15) and a slice: a spec section, a set of §17 e
 
 From the spec, cover for the slice:
 - Happy path scenarios
-- Edge cases: empty, whitespace-only, boundary values (1 and 99, 79 and 80 columns, 179 and 180 seconds)
+- Edge cases: empty, whitespace-only, boundary values (1 and 99, 79 and 80 columns, 59 and 60 seconds)
 - Error results and their exact messages from §16
 - Text edge cases: Unicode, NFC vs NFD, BOM, CRLF, tabs
 

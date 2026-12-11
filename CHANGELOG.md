@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Changed
+
+- Practice time leaves out pauses of 1 minute or more instead of 3 minutes; a shorter pause still counts in full.
+
 ## [1.8.0] - 2026-12-07
 
 ### Added

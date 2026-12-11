@@ -60,7 +60,7 @@ characters.
 **No change detectors.** If only intentional decisions can fail a test —
 a constant's value, private structure — it fires on redesign and sleeps
 through bugs. Test the behavior that depends on the decision: not
-`Assert.Equal(180, Timer.IdleLimitSeconds)` but "a gap of 390 s between
+`Assert.Equal(60, Timer.IdleLimitSeconds)` but "a gap of 390 s between
 key presses adds nothing to practice time" (§17.6).
 
 **Exact user-facing text is a contract here, not a decision.** The messages in
@@ -173,7 +173,7 @@ process costs maintenance forever.
 Before finishing, mentally mutate the production code; at least one test
 should fail for each realistic mutation:
 
-- Wrong constant or argument (79 vs 80 columns, `<` vs `<=` at 180 s)
+- Wrong constant or argument (79 vs 80 columns, `<` vs `<=` at 60 s)
 - Wrong branch handler (Empty vs Invalid structure)
 - Missing state change or side effect (statistics not saved, ID line not written)
 - Empty or default return

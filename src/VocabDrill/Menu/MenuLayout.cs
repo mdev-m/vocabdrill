@@ -43,7 +43,7 @@ internal static class MenuLayout
 
     internal static string HeaderLine() => Columns("No.", "File name", "Words", "Completions");
 
-    internal static string Underline() => Paging.Underline();
+    internal static string Underline() => TextLayout.Underline();
 
     internal static string RowLine(MenuRow row) =>
         Columns(

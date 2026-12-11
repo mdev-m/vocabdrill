@@ -2,7 +2,7 @@ namespace VocabDrill;
 
 internal sealed class PracticeTimer(TimeProvider timeProvider)
 {
-    private static readonly TimeSpan IdleGapLimit = TimeSpan.FromSeconds(180);
+    private static readonly TimeSpan IdleGapLimit = TimeSpan.FromSeconds(60);
 
     private long _lastTimestamp;
     private TimeSpan _total;

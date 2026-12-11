@@ -32,7 +32,7 @@ Each entry: decision — reason. Details live in [spec.md](spec.md).
 17. **Empty answer shows the correct answer without "Wrong"; it counts as practiced.** An empty answer means "I don't know", a different case from a mistake.
 18. **No synonyms.** Exact match after normalization keeps behavior predictable.
 19. **Esc exits with time saved; a file completion counts only when every exercise was shown.**
-20. **Idle 180 seconds or more adds nothing to practice time.** Keeps statistics honest when a session is left open.
+20. **Idle time at or above the idle limit (§10.5) adds nothing to practice time.** Keeps statistics honest when a session is left open.
 
 ## Console and UI
 

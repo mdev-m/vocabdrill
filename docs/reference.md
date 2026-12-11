@@ -270,7 +270,7 @@ Progress is stored in `.vocabdrill/statistics.json` and updated when a practice 
 | Completions | Practices in which every word of the list was shown at least once |
 | Today practice time | Practice time saved today; starts again from 0 after 23:59 |
 | Week practice time | Practice time saved this week; starts again from 0 after Sunday 23:59 |
-| Total practice time | Time spent in practices, without pauses of 3 minutes or more |
+| Total practice time | Time spent in practices, without pauses of 1 minute or more |
 
 A practice adds a completion when it finishes, or when you end it with Esc after every word was shown. The time is saved in both cases, and also when you press Control-C or close the window.
 

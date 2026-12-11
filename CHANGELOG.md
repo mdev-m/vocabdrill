@@ -6,6 +6,11 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- See your practice time day by day: type `-s` or `-statistics` at the menu and press Enter. The statistics screen lists each day you practiced, newest first, with its weekday and practice time, 30 days per page (← / → switch pages), and the total practice time. Esc returns to the menu.
+- Progress keeps the practice time of each day per word list (`Days` in `.vocabdrill/statistics.json`). The day of your last practice before this version is kept; earlier days count only in the total.
+
 ## [1.9.0] - 2026-12-11
 
 ### Changed

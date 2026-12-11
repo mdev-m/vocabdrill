@@ -8,7 +8,7 @@ public sealed class PracticeTimerTests
 
     [Theory]
     [InlineData(new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10 }, 10, 10)]
-    [InlineData(new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 189 }, 200, 200)]
+    [InlineData(new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 69 }, 80, 80)]
     [InlineData(new[] { 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 400 }, 410, 20)]
     public void Stop_TimerExampleRows_ReturnsPracticeSeconds(int[] keySeconds, int stopSecond, long expected)
     {
@@ -18,30 +18,31 @@ public sealed class PracticeTimerTests
     }
 
     [Fact]
-    public void Stop_GapOfExactly180Seconds_CountsNothingForThatGap()
+    public void Stop_GapOfExactly60Seconds_CountsNothingForThatGap()
     {
-        var seconds = RunPractice([0, 10, 190], 200);
+        var seconds = RunPractice([0, 10, 70], 80);
 
         Assert.Equal(20, seconds);
     }
 
     [Fact]
-    public void Stop_GapJustUnder180Seconds_CountsGapBeforeTruncation()
+    public void Stop_GapJustUnder60Seconds_CountsGapBeforeTruncation()
     {
         var timer = new PracticeTimer(_clock);
         timer.Start();
-        _clock.Advance(TimeSpan.FromMilliseconds(179_999));
+        _clock.Advance(TimeSpan.FromMilliseconds(59_999));
         timer.KeyPressed();
         _clock.Advance(TimeSpan.FromSeconds(1));
 
         var seconds = timer.Stop();
 
-        Assert.Equal(180, seconds);
+        Assert.Equal(60, seconds);
     }
 
     [Theory]
     [InlineData(300)]
-    [InlineData(190)]
+    [InlineData(100)]
+    [InlineData(70)]
     public void Stop_LongGapBeforeStop_ExcludesThatGap(int stopSecond)
     {
         var seconds = RunPractice([0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10], stopSecond);
@@ -51,10 +52,11 @@ public sealed class PracticeTimerTests
 
     [Theory]
     [InlineData(50, 50)]
-    [InlineData(179, 179)]
-    [InlineData(180, 0)]
+    [InlineData(59, 59)]
+    [InlineData(60, 0)]
+    [InlineData(100, 0)]
     [InlineData(200, 0)]
-    public void Stop_NoKeyPressesAfterStart_CountsOnlyGapShorterThan180Seconds(int stopSecond, long expected)
+    public void Stop_NoKeyPressesAfterStart_CountsOnlyGapShorterThan60Seconds(int stopSecond, long expected)
     {
         var seconds = RunPractice([], stopSecond);
 
@@ -90,7 +92,7 @@ public sealed class PracticeTimerTests
     [Fact]
     public void Stop_SeveralLongIdleGaps_ExcludesEachGap()
     {
-        var seconds = RunPractice([0, 10, 200, 210, 500, 510], 520);
+        var seconds = RunPractice([0, 10, 80, 90, 190, 200], 210);
 
         Assert.Equal(40, seconds);
     }

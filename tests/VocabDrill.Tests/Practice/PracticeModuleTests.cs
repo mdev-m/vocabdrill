@@ -243,12 +243,15 @@ public sealed class PracticeModuleTests
         Assert.Equal(0, terminal.RemainingKeys);
     }
 
-    [Fact]
-    public void Run_IdleGapBetweenKeys_ExcludesGapFromRecordedTime()
+    [Theory]
+    [InlineData(60)]
+    [InlineData(100)]
+    [InlineData(200)]
+    public void Run_IdleGapBetweenKeys_ExcludesGapFromRecordedTime(int idleSeconds)
     {
         var terminal = new ScriptedTerminal()
             .Do(Advance(5)).Type("ch")
-            .Do(Advance(200)).Type("at")
+            .Do(Advance(idleSeconds)).Type("at")
             .Do(Advance(3)).Press(Keys.Enter)
             .Press(Keys.Char('x'));
         var module = Create(terminal, [Cat()], 1, new ScriptedRandom(1, 0));
@@ -259,20 +262,20 @@ public sealed class PracticeModuleTests
     }
 
     [Fact]
-    public void Run_KeyPressesEvery100Seconds_CountAllGaps()
+    public void Run_KeyPressesEvery59Seconds_CountAllGaps()
     {
         var terminal = new ScriptedTerminal()
-            .Do(Advance(100)).Type("c")
-            .Do(Advance(100)).Type("h")
-            .Do(Advance(100)).Type("a")
-            .Do(Advance(100)).Type("t")
-            .Do(Advance(100)).Press(Keys.Enter)
+            .Do(Advance(59)).Type("c")
+            .Do(Advance(59)).Type("h")
+            .Do(Advance(59)).Type("a")
+            .Do(Advance(59)).Type("t")
+            .Do(Advance(59)).Press(Keys.Enter)
             .Press(Keys.Char('x'));
         var module = Create(terminal, [Cat()], 1, new ScriptedRandom(1, 0));
 
         module.Run();
 
-        Assert.Equal([(500L, true)], _records);
+        Assert.Equal([(295L, true)], _records);
     }
 
     [Fact]
@@ -923,14 +926,14 @@ public sealed class PracticeModuleTests
     {
         var terminal = new ScriptedTerminal()
             .Do(Advance(4)).Type("shien").Press(Keys.Enter)
-            .Do(Advance(100)).Press(Keys.Char('x'))
-            .Do(Advance(100)).Press(Keys.Escape)
+            .Do(Advance(55)).Press(Keys.Char('x'))
+            .Do(Advance(55)).Press(Keys.Escape)
             .Do(Advance(5)).Press(Keys.Char('y'));
         var module = CreateAutoPlayDogThenCat(terminal);
 
         module.Run();
 
-        Assert.Equal([(209L, false)], _records);
+        Assert.Equal([(119L, false)], _records);
     }
 
     [Fact]

@@ -7,7 +7,6 @@ internal static class StatisticsScreen
     private const int DateWidth = 10;
     private const int DayWidth = 9;
     private const int ColumnGap = 2;
-    private const string DateFormat = "yyyy-MM-dd";
     private static readonly Paging Pages = new(30);
 
     internal static int PageCount(int dayCount) => Pages.PageCount(dayCount);
@@ -18,7 +17,7 @@ internal static class StatisticsScreen
         [
             TextLayout.SeparatorLine(Messages.StatisticsTitle),
             Columns("Date", "Day", "Practice time"),
-            Paging.Underline(),
+            TextLayout.Underline(),
         ];
         if (days.Count == 0)
         {
@@ -39,7 +38,7 @@ internal static class StatisticsScreen
 
     private static string DayLine(DayPractice day) =>
         Columns(
-            day.Date.ToString(DateFormat, CultureInfo.InvariantCulture),
+            StatisticsModule.FormatDate(day.Date),
             day.Date.ToString("dddd", CultureInfo.InvariantCulture),
             StatisticsModule.FormatTotalTime(day.Seconds));
 

@@ -2,10 +2,6 @@ namespace VocabDrill;
 
 internal sealed record Paging(int PageSize)
 {
-    private const char Underscore = '_';
-
-    internal static string Underline() => new(Underscore, TextLayout.Width);
-
     internal int PageCount(int itemCount) => Math.Max(1, (itemCount + PageSize - 1) / PageSize);
 
     internal IEnumerable<T> Page<T>(IEnumerable<T> items, int page) => items.Skip(page * PageSize).Take(PageSize);

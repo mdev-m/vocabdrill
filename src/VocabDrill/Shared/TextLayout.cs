@@ -8,6 +8,9 @@ internal static class TextLayout
     private const int SeparatorPadding = 6;
     private const char SeparatorFill = '=';
     private const string Ellipsis = "…";
+    private const char Underscore = '_';
+
+    internal static string Underline() => new(Underscore, Width);
 
     internal static string SeparatorLine(string title)
     {

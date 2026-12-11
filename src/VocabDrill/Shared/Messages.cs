@@ -44,11 +44,11 @@ internal static class Messages
     internal static string PageLast(int from, int to, int total) =>
         Format("{0}–{1} of {2}. Press ← for the previous page.", from, to, total);
 
-    internal static string StatisticsTitle => throw new NotImplementedException();
+    internal const string StatisticsTitle = "STATISTICS";
 
-    internal static string NoPractice => throw new NotImplementedException();
+    internal const string NoPractice = "No practice yet.";
 
-    internal static string StatisticsReturn => throw new NotImplementedException();
+    internal const string StatisticsReturn = "Press Esc to return to the menu.";
 
     internal static string TodayTime(string time) => $"Today practice time: {time}";
 

@@ -81,7 +81,12 @@ internal static class StatisticsModule
             records.Sum(record => record.TotalPracticeSeconds));
 
     internal static IReadOnlyList<DayPractice> PracticeDays(IReadOnlyList<StatisticsRecord> records) =>
-        throw new NotImplementedException();
+        [.. records
+            .SelectMany(record => record.PracticeDays())
+            .GroupBy(day => day.Key, day => day.Value)
+            .Select(group => new DayPractice(group.Key, group.Sum()))
+            .Where(day => day.Seconds > 0)
+            .OrderByDescending(day => day.Date)];
 
     private static StoredStatistics Read(string path)
     {

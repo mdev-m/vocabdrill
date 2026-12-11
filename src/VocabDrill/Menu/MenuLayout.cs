@@ -9,10 +9,9 @@ internal static class MenuLayout
     private const int NameWidth = 53;
     private const int WordsWidth = 5;
     private const int ColumnGap = 2;
-    private const char Underscore = '_';
-    private const int PageSize = 100;
+    private static readonly Paging Pages = new(100);
 
-    internal static int PageCount(int fileCount) => Math.Max(1, (fileCount + PageSize - 1) / PageSize);
+    internal static int PageCount(int fileCount) => Pages.PageCount(fileCount);
 
     internal static IReadOnlyList<MenuLine> Render(
         IReadOnlyList<MenuRow> rows,
@@ -27,9 +26,9 @@ internal static class MenuLayout
         lines.Add(Plain(HeaderLine()));
         lines.Add(Plain(Underline()));
         AddList(lines, rows, page, fileCompletionsForSuccess);
-        if (rows.Count > PageSize)
+        if (Pages.PageLine(rows.Count, page) is { } pageLine)
         {
-            lines.Add(Plain(PageLine(rows.Count, page)));
+            lines.Add(Plain(pageLine));
         }
 
         lines.Add(Plain(string.Empty));
@@ -44,7 +43,7 @@ internal static class MenuLayout
 
     internal static string HeaderLine() => Columns("No.", "File name", "Words", "Completions");
 
-    internal static string Underline() => new(Underscore, TextLayout.Width);
+    internal static string Underline() => Paging.Underline();
 
     internal static string RowLine(MenuRow row) =>
         Columns(
@@ -62,7 +61,7 @@ internal static class MenuLayout
         }
 
         string? previousCategory = null;
-        foreach (var row in rows.Skip(page * PageSize).Take(PageSize))
+        foreach (var row in Pages.Page(rows, page))
         {
             var category = row.File.Category;
             if (category is not null && category != previousCategory)
@@ -73,20 +72,6 @@ internal static class MenuLayout
             lines.Add(new MenuLine(RowLine(row), row.Completions >= fileCompletionsForSuccess));
             previousCategory = category;
         }
-    }
-
-    private static string PageLine(int total, int page)
-    {
-        var from = page * PageSize + 1;
-        var to = Math.Min(total, (page + 1) * PageSize);
-        if (page == 0)
-        {
-            return Messages.PageFirst(from, to, total);
-        }
-
-        return to == total
-            ? Messages.PageLast(from, to, total)
-            : Messages.PageMiddle(from, to, total);
     }
 
     private static MenuLine Plain(string text) => new(text, false);

@@ -130,26 +130,17 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
         var pageCount = StatisticsScreen.PageCount(days.Count);
         var page = 0;
         DrawStatistics(days, totalSeconds, page);
-        while (true)
+        while (InputReader.ReadPageKey(_terminal) is not InputLine.Escaped and var key)
         {
-            int? next = InputReader.ReadPageKey(_terminal) switch
-            {
-                InputLine.PreviousPage => page - 1,
-                InputLine.NextPage => page + 1,
-                _ => null,
-            };
-            if (next is not { } target)
-            {
-                RedrawMenu(0);
-                return;
-            }
-
+            var target = key is InputLine.NextPage ? page + 1 : page - 1;
             if (IsPage(target, pageCount))
             {
                 page = target;
                 DrawStatistics(days, totalSeconds, page);
             }
         }
+
+        RedrawMenu(0);
     }
 
     private void DrawStatistics(IReadOnlyList<DayPractice> days, long totalSeconds, int page)

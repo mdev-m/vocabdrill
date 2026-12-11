@@ -24,7 +24,7 @@ internal static class MenuLayout
         lines.Add(Plain(Messages.Welcome));
         lines.Add(Plain(string.Empty));
         lines.Add(Plain(HeaderLine()));
-        lines.Add(Plain(Underline()));
+        lines.Add(Plain(TextLayout.Underline()));
         AddList(lines, rows, page, fileCompletionsForSuccess);
         if (Pages.PageLine(rows.Count, page) is { } pageLine)
         {
@@ -42,8 +42,6 @@ internal static class MenuLayout
         Plain(message(StatisticsModule.FormatTotalTime(seconds)));
 
     internal static string HeaderLine() => Columns("No.", "File name", "Words", "Completions");
-
-    internal static string Underline() => TextLayout.Underline();
 
     internal static string RowLine(MenuRow row) =>
         Columns(

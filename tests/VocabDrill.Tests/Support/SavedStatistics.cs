@@ -21,6 +21,13 @@ internal static class SavedStatistics
                     : null))
             .ToList());
 
+    public static List<(string Date, long Seconds)>? ReadDays(string appFolder, string fileId) =>
+        ReadJson(appFolder, root => root.EnumerateArray()
+            .Single(element => element.GetProperty("FileId").GetString() == fileId)
+            .TryGetProperty("Days", out var days)
+                ? days.EnumerateObject().Select(day => (day.Name, day.Value.GetInt64())).ToList()
+                : null);
+
     public static T ReadJson<T>(string appFolder, Func<JsonElement, T> read)
     {
         using var document = JsonDocument.Parse(File.ReadAllBytes(PathIn(appFolder)));

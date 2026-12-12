@@ -446,18 +446,15 @@ The practice time is the sum of the gaps between consecutive moments — the fir
 | FileId | File ID (§5.5) |
 | FileCompletions | Number of file completions (§1) |
 | TotalPracticeSeconds | Sum of practice times, in whole seconds |
-| LastPracticeDate | Local date of the last saved practice, `yyyy-MM-dd` |
-| DayPracticeSeconds | Sum of practice times saved on LastPracticeDate, in whole seconds |
-| WeekPracticeSeconds | Sum of practice times saved in the week of LastPracticeDate (Monday to Sunday), in whole seconds |
 | Days | Object: for each local date with a saved practice, `yyyy-MM-dd`, the sum of practice times saved on that date, in whole seconds |
 
 ```json
-{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840, "LastPracticeDate": "2026-12-04", "DayPracticeSeconds": 600, "WeekPracticeSeconds": 1800, "Days": { "2026-12-02": 1200, "2026-12-04": 600 } }
+{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840, "Days": { "2026-12-02": 1200, "2026-12-04": 600 } }
 ```
 
-- The file is valid when it is a JSON array of objects, each with a `FileId` in the format of §5.5 and `FileCompletions` and `TotalPracticeSeconds` as non-negative integers (at most 2147483647 and 9223372036854775807), and no `FileId` appears twice. `LastPracticeDate`, `DayPracticeSeconds`, and `WeekPracticeSeconds` are optional and appear together or not at all: a valid calendar date in the exact form `yyyy-MM-dd`, and non-negative integers (at most 9223372036854775807). `Days` is optional: a JSON object whose names are valid calendar dates in the exact form `yyyy-MM-dd`, no name twice, and whose values are non-negative integers (at most 9223372036854775807). A record without `Days` is read as if `Days` held one date, LastPracticeDate with DayPracticeSeconds, or no date when LastPracticeDate is absent. Unknown fields are ignored and are not kept when the file is written. A UTF-8 BOM is accepted; the file is written without one.
+- The file is valid when it is a JSON array of objects, each with a `FileId` in the format of §5.5 and `FileCompletions` and `TotalPracticeSeconds` as non-negative integers (at most 2147483647 and 9223372036854775807), and no `FileId` appears twice. `Days` is optional: a JSON object whose names are valid calendar dates in the exact form `yyyy-MM-dd`, no name twice, and whose values are non-negative integers (at most 9223372036854775807). A record without `Days` has no dates. Unknown fields, including `LastPracticeDate`, `DayPracticeSeconds`, and `WeekPracticeSeconds` written by vocabdrill 1.10.0 and earlier, are ignored and are not kept when the file is written. A UTF-8 BOM is accepted; the file is written without one.
 - Read every time the menu is shown. Written when a practice ends (finish or Esc → y): the file is read again, the practiced file's record is updated or appended, and the other records are written unchanged.
-- Saving a practice uses the local date of the save: DayPracticeSeconds restarts from 0 when LastPracticeDate is another date, WeekPracticeSeconds restarts from 0 when LastPracticeDate is in another week (weeks start on Monday); then the practice time is added to both and LastPracticeDate becomes the date of the save. The practice time is also added to the date of the save in `Days`, which is created when missing. `Days` is written after WeekPracticeSeconds, its dates in ascending order. A practice that crosses midnight counts for the day it is saved.
+- Saving a practice adds the practice time to the local date of the save in `Days`, which is created when missing. `Days` is written after TotalPracticeSeconds, its dates in ascending order. A practice that crosses midnight counts for the day it is saved.
 - Writes are atomic: write to a temporary file `.statistics.json.vocabdrill-tmp` in the same folder, then rename it over `statistics.json`. A leftover temporary file is overwritten.
 - Records of deleted files are kept.
 - Missing file or folder: statistics are empty. The folder and the file are created on the first save.
@@ -478,7 +475,7 @@ The practice time is the sum of the gaps between consecutive moments — the fir
 
 Total practice time = sum of TotalPracticeSeconds of all records, including records of deleted and archived files. Seconds are truncated.
 
-Today practice time = sum of DayPracticeSeconds of the records whose LastPracticeDate is today's local date. Week practice time = sum of WeekPracticeSeconds of the records whose LastPracticeDate is in the current week (Monday to Sunday, local time). Both include deleted and archived files and drop to 0 when the day or the week ends: after 23:59:59 every day, and after Sunday 23:59:59 for the week. Records without LastPracticeDate count 0.
+Today practice time = sum of the seconds of today's local date in `Days` of all records. Week practice time = sum of the seconds of the dates of the current week (Monday to Sunday, local time) in `Days` of all records. Both include deleted and archived files and drop to 0 when the day or the week ends: after 23:59:59 every day, and after Sunday 23:59:59 for the week. Records without `Days` count 0.
 
 ### 11.4 Statistics screen
 
@@ -491,6 +488,7 @@ ________________________________________________________________________________
 2026-12-11  Friday     1 hour, 5 minutes
 2026-12-10  Thursday   45 minutes
 2026-12-07  Monday     20 minutes
+Earlier                23 hours, 10 minutes
 
 Total practice time: 25 hours, 20 minutes
 Press Esc to return to the menu.
@@ -498,11 +496,12 @@ Press Esc to return to the menu.
 
 - The day practice time of a date is the sum of that date's seconds in `Days` of all records, including records of deleted and archived files.
 - One row per date with a day practice time above 0, newest first.
+- After the dates, when the total practice time (§11.3) is greater than the sum of the day practice times of all dates, a row `Earlier` with the difference: the time saved before vocabdrill kept `Days` (1.10.0). Its Date column holds `Earlier` and its Day column is empty. It is the last row and counts as a row for pages.
 - Columns, left-aligned, separated by two spaces: Date (width 10, `yyyy-MM-dd`), Day (width 9, the English name of the weekday), Practice time (the today, week, and total format of §11.3). Lines have no trailing spaces.
 - The first line is the separator line of §9.2 with the title `STATISTICS`; the underline is as in §9.2.
 - No rows: the list area shows `No practice yet.`
 - A page holds up to 30 rows. When there are more than 30 rows, the page line of §9.3 follows the list, with the same texts; ← / → switch pages: the screen is cleared and shown again with the other page. ← on the first page and → on the last page are ignored. The screen opens at its first page.
-- Total practice time is the total of the menu (§11.3). It may exceed the sum of the rows: time saved before `Days` existed has no date.
+- Total practice time is the total of the menu (§11.3); the practice times of the rows add up to it.
 - Screen order: the separator line; the header; the underline; the list; the page line, when shown; a blank line; the total practice time line; `Press Esc to return to the menu.`
 - Esc clears the screen and shows the menu at its first page, as at startup. Other keys are ignored and echo nothing.
 
@@ -567,6 +566,7 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | TotalTime | `Total practice time: {time}` |
 | StatisticsTitle | `STATISTICS` |
 | NoPractice | `No practice yet.` |
+| Earlier | `Earlier` |
 | StatisticsReturn | `Press Esc to return to the menu.` |
 | RepetitionsPrompt | `Enter repetitions per word ({default}):` |
 | ShufflePrompt | `Shuffle the words? (Y/n)` |
@@ -717,24 +717,21 @@ Shuffle question:
 
 Today and week practice time (today is Friday 2026-12-04, local time; the week is 2026-11-30 to 2026-12-06):
 
-| LastPracticeDate | DayPracticeSeconds | WeekPracticeSeconds | Today adds | Week adds |
-|---|---|---|---|---|
-| 2026-12-04 | 600 | 1800 | 600 | 1800 |
-| 2026-11-30 | 300 | 300 | 0 | 300 |
-| 2026-11-29 | 900 | 900 | 0 | 0 |
-| absent | — | — | 0 | 0 |
-
-Saving 120 s on 2026-12-04 to a record with LastPracticeDate `2026-12-02`, DayPracticeSeconds 50, WeekPracticeSeconds 400 → `2026-12-04`, 120, 520. The same save to a record with `2026-11-29`, 50, 400 → `2026-12-04`, 120, 120. To a record without the fields, or a new record → `2026-12-04`, 120, 120.
-
-Days, saving 120 s on 2026-12-04:
-
-| Days before | LastPracticeDate, DayPracticeSeconds | Days after |
+| Days | Today adds | Week adds |
 |---|---|---|
-| `{ "2026-12-02": 50 }` | `2026-12-02`, 50 | `{ "2026-12-02": 50, "2026-12-04": 120 }` |
-| `{ "2026-12-04": 30 }` | `2026-12-04`, 30 | `{ "2026-12-04": 150 }` |
-| absent | `2026-12-02`, 50 | `{ "2026-12-02": 50, "2026-12-04": 120 }` |
-| absent | `2026-12-04`, 30 | `{ "2026-12-04": 150 }` |
-| absent | absent, or a new record | `{ "2026-12-04": 120 }` |
+| `{ "2026-11-29": 900, "2026-11-30": 300, "2026-12-04": 600 }` | 600 | 900 |
+| `{ "2026-12-06": 60 }` | 0 | 60 |
+| `{ "2026-11-29": 900 }` | 0 | 0 |
+| absent | 0 | 0 |
+
+Saving 120 s on 2026-12-04:
+
+| Days before | Days after |
+|---|---|
+| `{ "2026-12-02": 50 }` | `{ "2026-12-02": 50, "2026-12-04": 120 }` |
+| `{ "2026-12-04": 30 }` | `{ "2026-12-04": 150 }` |
+| absent, or a new record | `{ "2026-12-04": 120 }` |
+| absent, with `"LastPracticeDate": "2026-12-02", "DayPracticeSeconds": 50, "WeekPracticeSeconds": 50` | `{ "2026-12-04": 120 }`; the three fields are not written |
 
 ### 17.8 Category separator (W = 80)
 
@@ -837,9 +834,10 @@ Date        Day        Practice time
 ________________________________________________________________________________
 2026-12-04  Friday     30 minutes
 2026-12-02  Wednesday  0 minutes
+Earlier                1 hour, 44 minutes
 
 Total practice time: 2 hours, 15 minutes
 Press Esc to return to the menu.
 ```
 
-`2026-11-29` has 0 seconds and is not shown. 35 dates with practice → the first page shows the 30 newest and `1–30 of 35. Press → for the next page.`; → shows the 5 oldest and `31–35 of 35. Press ← for the previous page.`
+`2026-11-29` has 0 seconds and is not shown. `Earlier` holds 8100 − 1830 = 6270 seconds. With TotalPracticeSeconds equal to the sum of the dates, there is no `Earlier` row. 35 dates with practice and no `Earlier` row → the first page shows the 30 newest and `1–30 of 35. Press → for the next page.`; → shows the 5 oldest and `31–35 of 35. Press ← for the previous page.` 30 dates and an `Earlier` row → 31 rows: the second page shows only `Earlier`. Only an `Earlier` row (no `Days` in any record, TotalPracticeSeconds above 0) → the list shows `Earlier` alone, not `No practice yet.`

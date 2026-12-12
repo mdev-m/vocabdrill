@@ -1,6 +1,6 @@
 # vocabdrill
 
-Single-user macOS console application for memorizing foreign words by typing translations. C# / .NET 10, distributed as a self-contained single-file executable for `osx-arm64`.
+Single-user console application for macOS and Windows for memorizing foreign words by typing translations. C# / .NET 10, distributed as a self-contained single-file executable for `osx-arm64` and `win-x64`.
 
 ## Sources of truth
 
@@ -18,8 +18,9 @@ dotnet test --filter "FullyQualifiedName~<Class>"     # one test class
 dotnet watch test --project tests/VocabDrill.Tests    # TDD loop
 dotnet tool restore && (cd tests/VocabDrill.Tests && dotnet stryker)   # mutation testing, report in StrykerOutput/
 dotnet publish src/VocabDrill -c Release -r osx-arm64 -o publish
+dotnet publish src/VocabDrill -c Release -r win-x64 -o publish-win   # cross-publish from macOS
 tests/e2e/pty-scenarios.sh publish/vocabdrill        # end-to-end scenarios in a pseudo-terminal (macOS, after publish)
-.github/scripts/package-release.sh publish dist && tests/e2e/install-scenarios.sh dist   # release archive + install scenarios
+.github/scripts/package-release.sh publish dist publish-win && tests/e2e/install-scenarios.sh dist   # release archives + install scenarios
 ```
 
 ## Layout
@@ -28,7 +29,8 @@ tests/e2e/pty-scenarios.sh publish/vocabdrill        # end-to-end scenarios in a
 - `tests/VocabDrill.Tests` — xUnit tests, `<Module>Tests.cs`, in the same folders as `src` (`App` for App and Program tests); shared helpers in `Support/`.
 - `tests/e2e` — scenarios that drive the published binary in a pseudo-terminal (`script`) and the install script on a packaged archive; run in the CI job `Publish osx-arm64` and in the release workflow.
 - `examples/` — demo word lists and the demo config (`TargetLanguage: fr_FR`) shipped in the release archive; English → French A1, every noun with `un`/`une`.
-- `install.sh` — the install script published with each release; `.github/scripts/package-release.sh` builds the archive and `SHA256SUMS`.
+- `install.sh` (macOS) and `install.ps1` (Windows, ASCII only for Windows PowerShell 5.1) — the install scripts published with each release; `.github/scripts/package-release.sh` builds both archives and `SHA256SUMS`.
+- Platform-specific code sits behind interfaces with one implementation per system, chosen in `Program` (decision 124): `ISpeechEngine` (`SayEngine` on macOS, `WindowsSpeechEngine` with System.Speech on Windows) and the console setup. Tests run on macOS and Linux only; the Windows implementations are excluded from mutation testing and checked by hand on Windows.
 - User documentation: `README.md`, `docs/getting-started.md` (tutorial), `docs/user-guide.md` (how-to), `docs/reference.md` (reference), `docs/how-it-works.md` (explanation), `CHANGELOG.md` (Keep a Changelog). A change of behavior updates them with the spec.
 - `Directory.Build.props` — nullable, warnings as errors, analyzers `latest-recommended`, code style enforced in build.
 - `.claude/` — TDD agents, skill, and hook (see below); skill `word-lists` creates user word lists (from words, from another dictionary, from PDF pages) and checks them with `scripts/check-list.sh`.

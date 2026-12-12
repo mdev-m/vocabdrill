@@ -2,9 +2,11 @@
 
 In this tutorial you install vocabdrill, practice the demo list of fruit in French, and add a word list of your own. It takes about ten minutes.
 
-You need a Mac with Apple silicon (M1 or later) and Terminal.app or iTerm2.
+You need a Mac with Apple silicon (M1 or later) and Terminal.app or iTerm2, or a Windows 11 computer with Windows Terminal.
 
 ## Install vocabdrill
+
+On macOS:
 
 1. Open Terminal.
 2. Run the install command:
@@ -17,9 +19,22 @@ You need a Mac with Apple silicon (M1 or later) and Terminal.app or iTerm2.
 
 vocabdrill is now in `~/vocabdrill`, with demo word lists for English speakers learning French.
 
+On Windows:
+
+1. Open Windows Terminal. Its default tab is PowerShell.
+2. Run the install command:
+
+   ```powershell
+   irm https://github.com/mdev-m/vocabdrill/releases/latest/download/install.ps1 | iex
+   ```
+
+3. If the output says that no voice was found for `fr_FR`, vocabdrill will not read words aloud until you add a French voice in **Settings > Time & language > Speech > Add voices**. You can do this later; the tutorial works without a voice.
+
+vocabdrill is now in `%USERPROFILE%\vocabdrill`, with the same demo word lists. In this tutorial, read `~/vocabdrill` as `%USERPROFILE%\vocabdrill`.
+
 ## Open the menu
 
-1. Make the Terminal window at least 80 columns wide.
+1. Make the terminal window at least 80 columns wide.
 2. Start vocabdrill:
 
    ```sh

@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- vocabdrill runs on Windows 11 in Windows Terminal, as `vocabdrill.exe` for x64; Windows on Arm runs it through x64 emulation. Install it in PowerShell with `irm https://github.com/mdev-m/vocabdrill/releases/latest/download/install.ps1 | iex`: the script installs into `%USERPROFILE%\vocabdrill`, adds it to your user `PATH`, keeps your word lists, configuration, and progress on update, and tells you where to add a voice when none is installed for `TargetLanguage`. The release has `vocabdrill-win-x64.zip` and `install.ps1` next to the macOS archive.
+- On Windows the voice comes from System.Speech; `Voice` takes a name from its list of installed voices, and `TargetLanguage` matches its languages written as `fr_FR`.
+- Windows Terminal gets 24-bit color: vocabdrill also uses it when `WT_SESSION` is set.
+
 ## [1.10.2] - 2026-12-12
 
 ### Changed

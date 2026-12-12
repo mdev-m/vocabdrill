@@ -2286,7 +2286,7 @@ public sealed class AppMenuTests : IDisposable
             new SayEngine(_processes),
             _clock,
             _random,
-            "truecolor");
+            true);
         Assert.True(app.Start());
         _startLength = _terminal.Output.Length;
         return app;

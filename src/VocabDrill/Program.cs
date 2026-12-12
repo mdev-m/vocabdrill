@@ -16,7 +16,7 @@ internal static class Program
             new SayEngine(new ProcessRunner()),
             TimeProvider.System,
             Random.Shared,
-            Environment.GetEnvironmentVariable("COLORTERM"));
+            ThemeModule.IsTrueColor(Environment.GetEnvironmentVariable("COLORTERM"), Environment.GetEnvironmentVariable("WT_SESSION")));
 
         void OnSignal(PosixSignalContext context)
         {

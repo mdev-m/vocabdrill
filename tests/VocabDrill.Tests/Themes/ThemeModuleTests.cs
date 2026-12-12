@@ -490,9 +490,9 @@ public sealed class ThemeModuleTests : IDisposable
     [Theory]
     [InlineData("truecolor")]
     [InlineData("24bit")]
-    public void IsTrueColor_SpecValue_ReturnsTrue(string colorTerm)
+    public void IsTrueColor_SpecColorTermWithoutWtSession_ReturnsTrue(string colorTerm)
     {
-        var result = ThemeModule.IsTrueColor(colorTerm);
+        var result = ThemeModule.IsTrueColor(colorTerm, null);
 
         Assert.True(result);
     }
@@ -503,9 +503,41 @@ public sealed class ThemeModuleTests : IDisposable
     [InlineData("TrueColor")]
     [InlineData("256color")]
     [InlineData(" truecolor")]
-    public void IsTrueColor_OtherValue_ReturnsFalse(string? colorTerm)
+    public void IsTrueColor_OtherColorTermWithoutWtSession_ReturnsFalse(string? colorTerm)
     {
-        var result = ThemeModule.IsTrueColor(colorTerm);
+        var result = ThemeModule.IsTrueColor(colorTerm, null);
+
+        Assert.False(result);
+    }
+
+    [Theory]
+    [InlineData(null, "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0")]
+    [InlineData("256color", "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0")]
+    [InlineData("", "1")]
+    [InlineData("truecolor", "0f1e2d3c-4b5a-6978-8796-a5b4c3d2e1f0")]
+    public void IsTrueColor_NonEmptyWtSession_ReturnsTrue(string? colorTerm, string wtSession)
+    {
+        var result = ThemeModule.IsTrueColor(colorTerm, wtSession);
+
+        Assert.True(result);
+    }
+
+    [Theory]
+    [InlineData("truecolor")]
+    [InlineData("24bit")]
+    public void IsTrueColor_SpecColorTermWithEmptyWtSession_ReturnsTrue(string colorTerm)
+    {
+        var result = ThemeModule.IsTrueColor(colorTerm, "");
+
+        Assert.True(result);
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("256color")]
+    public void IsTrueColor_OtherColorTermWithEmptyWtSession_ReturnsFalse(string? colorTerm)
+    {
+        var result = ThemeModule.IsTrueColor(colorTerm, "");
 
         Assert.False(result);
     }

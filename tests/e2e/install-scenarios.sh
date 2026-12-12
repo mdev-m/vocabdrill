@@ -95,6 +95,30 @@ scenario_checksum_mismatch() {
   echo "PASS: wrong checksum installs nothing"
 }
 
+scenario_windows_package() {
+  local zip="$dist/vocabdrill-win-x64.zip" listing
+  [[ -f "$zip" ]] || fail "Windows archive packaged"
+  listing="$(unzip -Z1 "$zip")"
+  grep -qx "vocabdrill/vocabdrill.exe" <<< "$listing" || fail "Windows archive holds vocabdrill.exe"
+  grep -qx "vocabdrill/LICENSE" <<< "$listing" || fail "Windows archive holds LICENSE"
+  grep -qx "vocabdrill/configuration/config.json" <<< "$listing" || fail "Windows archive holds the demo config"
+  [[ "$(grep -c '^vocabdrill/content/.*\.txt$' <<< "$listing")" == 15 ]] || fail "Windows archive holds 15 demo word lists"
+  unzip -q "$zip" vocabdrill/vocabdrill.exe -d "$work/windows"
+  file "$work/windows/vocabdrill/vocabdrill.exe" | grep -q "PE32+ executable (console) x86-64" || fail "vocabdrill.exe is a Windows x64 console executable"
+  grep -q " vocabdrill-win-x64.zip$" "$dist/SHA256SUMS" || fail "SHA256SUMS lists the Windows archive"
+  grep -q " install.ps1$" "$dist/SHA256SUMS" || fail "SHA256SUMS lists install.ps1"
+  (cd "$dist" && shasum -a 256 -c SHA256SUMS > /dev/null) || fail "SHA256SUMS matches every file"
+  if LC_ALL=C grep -q $'[^\t -~]' "$dist/install.ps1"; then
+    fail "install.ps1 is ASCII only"
+  fi
+  if command -v pwsh > /dev/null; then
+    pwsh -NoProfile -Command '$errors = $null; [System.Management.Automation.Language.Parser]::ParseFile($args[0], [ref] $null, [ref] $errors) > $null; exit $errors.Count' "$dist/install.ps1" \
+      || fail "install.ps1 parses"
+  fi
+  echo "PASS: Windows package"
+}
+
 scenario_fresh_install
 scenario_update_keeps_user_data
 scenario_checksum_mismatch
+scenario_windows_package

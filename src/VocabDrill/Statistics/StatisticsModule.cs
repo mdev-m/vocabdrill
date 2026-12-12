@@ -73,9 +73,10 @@ internal static class StatisticsModule
     internal static PracticeTotals Totals(IReadOnlyList<StatisticsRecord> records, DateOnly today)
     {
         var days = records.SelectMany(DaysOf).ToList();
+        var weekStart = WeekStart(today);
         return new(
             days.Where(day => day.Key == today).Sum(day => day.Value),
-            days.Where(day => WeekStart(day.Key) == WeekStart(today)).Sum(day => day.Value),
+            days.Where(day => WeekStart(day.Key) == weekStart).Sum(day => day.Value),
             records.Sum(record => record.TotalPracticeSeconds));
     }
 

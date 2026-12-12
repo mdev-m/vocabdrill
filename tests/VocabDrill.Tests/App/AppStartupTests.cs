@@ -525,7 +525,7 @@ public sealed class AppStartupTests : IDisposable
         new(
             _folder.Path,
             terminal,
-            processes ?? FakeProcessRunner.Succeeding(Voices),
+            new SayEngine(processes ?? FakeProcessRunner.Succeeding(Voices)),
             new FixedTimeProvider(new DateTimeOffset(2026, 11, 28, 9, 0, 0, TimeSpan.Zero), TimeZoneInfo.Utc),
             new ScriptedRandom(1),
             colorTerm);

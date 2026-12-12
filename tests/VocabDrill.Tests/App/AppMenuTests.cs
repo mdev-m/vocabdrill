@@ -2283,7 +2283,7 @@ public sealed class AppMenuTests : IDisposable
         var app = new App(
             _folder.Path,
             _terminal,
-            _processes,
+            new SayEngine(_processes),
             _clock,
             _random,
             "truecolor");

@@ -2,13 +2,13 @@ using System.Globalization;
 
 namespace VocabDrill;
 
-internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner processes, TimeProvider timeProvider, Random random, string? colorTerm)
+internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine speech, TimeProvider timeProvider, Random random, string? colorTerm)
 {
     private const int MinimumWidth = 80;
 
     private readonly string _appFolder = appFolder;
     private readonly ITerminal _terminal = terminal;
-    private readonly IProcessRunner _processes = processes;
+    private readonly ISpeechEngine _speech = speech;
     private readonly TimeProvider _timeProvider = timeProvider;
     private readonly Random _random = random;
     private readonly string? _colorTerm = colorTerm;
@@ -294,7 +294,7 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
             Foreground(Theme.Theme.Notes),
             Foreground(ThemeModule.Muted(Theme.Theme)));
         Action<string>? speak = Voice is VoiceResolution.Available available
-            ? text => VoiceModule.Speak(_processes, available.Voice, text)
+            ? text => VoiceModule.Speak(_speech, available.Voice, text)
             : null;
         Action<long, bool> record = id is null
             ? (_, _) => { }
@@ -347,6 +347,6 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
 
     private void ResolveVoice()
     {
-        Voice = VoiceModule.Resolve(_processes, Config.Voice, Config.TargetLanguage);
+        Voice = VoiceModule.Resolve(_speech, Config.Voice, Config.TargetLanguage);
     }
 }

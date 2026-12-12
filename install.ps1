@@ -52,6 +52,7 @@
             Write-Host
             Write-Host "No voice found for $missing, so vocabdrill will not speak."
             Write-Host 'To add one: Settings > Time & language > Speech > Add voices.'
+            Write-Host 'vocabdrill can use only voices that System.Speech lists; see "Choose a voice" in the user guide.'
         }
     }
 

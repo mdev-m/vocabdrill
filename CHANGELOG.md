@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Fixed
+
+- The statistics screen no longer shows days before 1.10 with only part of their practice time. Time saved without a day is shown as one `Earlier` line at the end, so the lines add up to the total practice time.
+
+### Changed
+
+- Today and week practice time are added up from the practice time of each day. `.vocabdrill/statistics.json` no longer has `LastPracticeDate`, `DayPracticeSeconds`, and `WeekPracticeSeconds`; they are removed at the next save. Time of the current week saved by 1.10.0 or earlier leaves the week practice time and stays in the total.
+
 ## [1.10.0] - 2026-12-11
 
 ### Added

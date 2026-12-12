@@ -278,7 +278,7 @@ Progress is stored in `.vocabdrill/statistics.json` and updated when a practice 
 
 A practice adds a completion when it finishes, or when you end it with Esc after every word was shown. The time is saved in both cases, and also when you press Control-C or close the window.
 
-Each file's record also keeps the practice time of every day it was practiced. The day of the last practice saved by vocabdrill 1.9 or earlier is kept; earlier days count only in the total.
+Each file's record keeps the practice time of every day it was practiced; today and this week are added up from these days. Time saved by vocabdrill 1.10.0 or earlier has no day and counts only in the total.
 
 If the file is damaged, vocabdrill renames it to `statistics.corrupted-DATE.json`, where `DATE` is the local date and time as `yyyy-MM-dd-HHmmss`, and starts with empty progress.
 
@@ -295,6 +295,7 @@ ________________________________________________________________________________
 2026-12-11  Friday     1 hour, 5 minutes
 2026-12-10  Thursday   45 minutes
 2026-12-07  Monday     20 minutes
+Earlier                23 hours, 10 minutes
 
 Total practice time: 25 hours, 20 minutes
 Press Esc to return to the menu.
@@ -305,8 +306,9 @@ Press Esc to return to the menu.
 | Date | A day with practice, `yyyy-MM-dd`, newest first |
 | Day | The weekday |
 | Practice time | Practice time saved that day, of all files, including archived and deleted ones |
+| `Earlier` | Time saved without a day, by vocabdrill 1.10.0 or earlier |
 
-A page holds 30 days; ← / → switch pages. Without practice the list shows `No practice yet.` The total is the total of the menu; it can be larger than the sum of the days, because of the days practiced with vocabdrill 1.9 or earlier only the last one is known. Esc returns to the menu; other keys do nothing.
+Time saved without a day, by vocabdrill 1.10.0 or earlier, is shown as a last line `Earlier`, so the lines add up to the total, which is the total of the menu. A page holds 30 lines; ← / → switch pages. Without practice the list shows `No practice yet.` Esc returns to the menu; other keys do nothing.
 
 ## Messages
 

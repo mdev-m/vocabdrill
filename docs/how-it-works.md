@@ -28,9 +28,9 @@ The timer starts when the first word appears and stops when the practice ends. I
 
 Each practice adds its time to the three lines under the menu: today, this week, and the total. All three include archived and deleted lists, so the total is the time you spent with vocabdrill overall.
 
-Today and this week follow your Mac's clock: today starts again from 0 after 23:59, and the week runs from Monday to Sunday, starting again from 0 after Sunday 23:59. A practice counts for the day it ends, so a practice that runs past midnight counts for the new day. Practices saved by vocabdrill 1.4 or earlier count only in the total.
+Today and this week follow your Mac's clock: today starts again from 0 after 23:59, and the week runs from Monday to Sunday, starting again from 0 after Sunday 23:59. A practice counts for the day it ends, so a practice that runs past midnight counts for the new day. Today and this week are added up from the days kept for each word list, described below; time saved by vocabdrill 1.10.0 or earlier counts only in the total.
 
-vocabdrill also keeps the practice time of each day, per word list. The statistics screen (`-s` at the menu) adds these up over all lists, including archived and deleted ones, and shows one line per day with practice. vocabdrill 1.9 and earlier kept only the day of the last practice, so that day is the earliest one known; the total also includes the time before it.
+vocabdrill keeps the practice time of each day, per word list. The statistics screen (`-s` at the menu) adds these up over all lists, including archived and deleted ones, and shows one line per day with practice. Time saved before vocabdrill kept days, by version 1.10.0 or earlier, has no day: it is shown as one `Earlier` line at the end, so the lines add up to the total.
 
 ## How progress stays with a file
 

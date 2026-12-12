@@ -104,7 +104,9 @@ scenario_windows_package() {
   grep -qx "vocabdrill/configuration/config.json" <<< "$listing" || fail "Windows archive holds the demo config"
   [[ "$(grep -c '^vocabdrill/content/.*\.txt$' <<< "$listing")" == 15 ]] || fail "Windows archive holds 15 demo word lists"
   unzip -q "$zip" vocabdrill/vocabdrill.exe -d "$work/windows"
-  file "$work/windows/vocabdrill/vocabdrill.exe" | grep -q "PE32+ executable (console) x86-64" || fail "vocabdrill.exe is a Windows x64 console executable"
+  local type
+  type="$(file -b "$work/windows/vocabdrill/vocabdrill.exe")"
+  [[ "$type" == *PE32+* && "$type" == *console* && "$type" == *x86-64* ]] || fail "vocabdrill.exe is a Windows x64 console executable"
   grep -q " vocabdrill-win-x64.zip$" "$dist/SHA256SUMS" || fail "SHA256SUMS lists the Windows archive"
   grep -q " install.ps1$" "$dist/SHA256SUMS" || fail "SHA256SUMS lists install.ps1"
   (cd "$dist" && shasum -a 256 -c SHA256SUMS > /dev/null) || fail "SHA256SUMS matches every file"

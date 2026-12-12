@@ -46,5 +46,8 @@ internal sealed class WindowsSpeechEngine : ISpeechEngine
             or PlatformNotSupportedException
             or COMException
             or UnauthorizedAccessException
-            or ArgumentException;
+            or ArgumentException
+            or TypeInitializationException
+            or FileNotFoundException
+            or DllNotFoundException;
 }

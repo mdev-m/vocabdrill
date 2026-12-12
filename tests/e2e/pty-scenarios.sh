@@ -339,7 +339,7 @@ statistics_input() {
   wait_for_text "$folder/output.raw" "31–32 of 32" || true
   printf 'x\033[D'
   wait_for_count "$folder/output.raw" "1–30 of 32" 2 || true
-  printf '\033'
+  printf '\r'
   wait_for_count "$folder/output.raw" "$prompt" 2 || true
   printf '\033'
   wait_for_text "$folder/output.raw" "Quit vocabdrill?" || true
@@ -368,7 +368,7 @@ json.dump([{"FileId": "7f3a9c2e", "FileCompletions": 2, "TotalPracticeSeconds": 
     '2026-11-02  Monday     2 minutes' \
     '1–30 of 32\. Press → for the next page\.' \
     'Total practice time: 2 hours, 0 minutes' \
-    'Press Esc to return to the menu\.' \
+    'Press Esc or Enter to return to the menu\.' \
     '2026-11-01  Sunday     2 minutes' \
     'Earlier {16}58 minutes' \
     '31–32 of 32\. Press ← for the previous page\.' \
@@ -378,7 +378,7 @@ json.dump([{"FileId": "7f3a9c2e", "FileCompletions": 2, "TotalPracticeSeconds": 
     'Enter a file name or number:' \
     'Quit vocabdrill\? \(y/n\) y'
   [[ "$(grep -c 'Quit vocabdrill?' "$folder/output.txt")" == 1 ]] || fail "arrow read as Esc"
-  echo "PASS: statistics screen with pages and Esc"
+  echo "PASS: statistics screen with pages and Enter back to the menu"
 }
 
 scenario_success

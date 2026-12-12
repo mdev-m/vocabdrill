@@ -114,7 +114,7 @@ scenario_windows_package() {
     fail "install.ps1 is ASCII only"
   fi
   if command -v pwsh > /dev/null; then
-    pwsh -NoProfile -Command '$errors = $null; [System.Management.Automation.Language.Parser]::ParseFile($args[0], [ref] $null, [ref] $errors) > $null; exit $errors.Count' "$dist/install.ps1" \
+    INSTALL_PS1="$dist/install.ps1" pwsh -NoProfile -Command '$errors = $null; [System.Management.Automation.Language.Parser]::ParseFile($env:INSTALL_PS1, [ref] $null, [ref] $errors) > $null; $errors | ForEach-Object { $_.ToString() }; exit $errors.Count' \
       || fail "install.ps1 parses"
   fi
   echo "PASS: Windows package"

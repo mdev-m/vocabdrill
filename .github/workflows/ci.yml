@@ -70,6 +70,9 @@ jobs:
       - name: Publish single-file executable
         run: dotnet publish src/VocabDrill --configuration Release --runtime osx-arm64 --output publish
 
+      - name: Publish Windows executable
+        run: dotnet publish src/VocabDrill --configuration Release --runtime win-x64 --output publish-win
+
       - name: Smoke test
         timeout-minutes: 2
         run: |
@@ -82,7 +85,7 @@ jobs:
         run: tests/e2e/pty-scenarios.sh publish/vocabdrill
 
       - name: Package release archive
-        run: .github/scripts/package-release.sh publish dist
+        run: .github/scripts/package-release.sh publish dist publish-win
 
       - name: Install scenarios
         timeout-minutes: 3

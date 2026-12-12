@@ -24,4 +24,5 @@ StrykerOutput/
 
 # Local publish output
 publish/
+publish-win/
 dist/

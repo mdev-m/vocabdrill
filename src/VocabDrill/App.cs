@@ -127,7 +127,7 @@ internal sealed class App(string appFolder, ITerminal terminal, IProcessRunner p
         var records = StatisticsModule.Load(_appFolder, _timeProvider);
         var days = StatisticsModule.PracticeDays(records);
         var totalSeconds = StatisticsModule.Totals(records, Today).TotalSeconds;
-        var pageCount = StatisticsScreen.PageCount(days.Count);
+        var pageCount = StatisticsScreen.PageCount(days, totalSeconds);
         var page = 0;
         DrawStatistics(days, totalSeconds, page);
         while (InputReader.ReadPageKey(_terminal) is not InputLine.Escaped and var key)

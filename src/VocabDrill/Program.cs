@@ -10,10 +10,13 @@ internal static class Program
         Console.InputEncoding = new UTF8Encoding(false);
         Console.OutputEncoding = new UTF8Encoding(false);
 
+        ITerminal terminal = OperatingSystem.IsWindows() ? new WindowsConsoleTerminal(new ConsoleTerminal()) : new ConsoleTerminal();
+        ISpeechEngine speech = OperatingSystem.IsWindows() ? new WindowsSpeechEngine() : new SayEngine(new ProcessRunner());
+
         var app = new App(
             AppContext.BaseDirectory,
-            new ConsoleTerminal(),
-            new SayEngine(new ProcessRunner()),
+            terminal,
+            speech,
             TimeProvider.System,
             Random.Shared,
             ThemeModule.IsTrueColor(Environment.GetEnvironmentVariable("COLORTERM"), Environment.GetEnvironmentVariable("WT_SESSION")));

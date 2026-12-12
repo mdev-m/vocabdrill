@@ -29,7 +29,7 @@ vocabdrill is a single-user console application for macOS and Windows for memori
 
 ```
 vocabdrill                   executable (vocabdrill.exe on Windows)
-.vocabdrill/                 hidden; files the application needs but the user does not edit
+.vocabdrill/                 hidden on macOS; files the application needs but the user does not edit
   statistics.json
 configuration/
   config.json

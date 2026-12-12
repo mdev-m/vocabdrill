@@ -234,6 +234,12 @@ public sealed class MessagesTests
     }
 
     [Fact]
+    public void Earlier_Always_ReturnsSpecText()
+    {
+        Assert.Equal("Earlier", Messages.Earlier);
+    }
+
+    [Fact]
     public void StatisticsReturn_Always_ReturnsSpecText()
     {
         Assert.Equal("Press Esc to return to the menu.", Messages.StatisticsReturn);

@@ -60,12 +60,17 @@ public sealed class AppMenuTests : IDisposable
         " {\"FileId\": \"0b1c2d3e\", \"FileCompletions\": 2, \"TotalPracticeSeconds\": 7200," +
         " \"Days\": {\"2026-11-29\": 0, \"2026-12-04\": 1200}}]";
 
+    private const string OldFieldsStatistics =
+        "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 1, \"TotalPracticeSeconds\": 3720," +
+        " \"LastPracticeDate\": \"2026-07-14\", \"DayPracticeSeconds\": 600, \"WeekPracticeSeconds\": 1200}]";
+
     private const string ExampleStatisticsScreen =
         StatisticsSeparator + "\n"
         + StatisticsHeader + "\n"
         + "________________________________________________________________________________\n"
         + "2026-12-04  Friday     30 minutes\n"
         + "2026-12-02  Wednesday  0 minutes\n"
+        + "Earlier                1 hour, 44 minutes\n"
         + "\n"
         + "Total practice time: 2 hours, 15 minutes\n"
         + StatisticsReturn;
@@ -80,8 +85,6 @@ public sealed class AppMenuTests : IDisposable
     private const string Voices =
         "Albert              en_US    # Hello! My name is Albert.\n" +
         "Thomas              fr_FR    # Bonjour, je m’appelle Thomas.\n";
-
-    private static readonly DateOnly PracticeDay = new(2026, 7, 14);
 
     private readonly TemporaryFolder _folder = new();
     private readonly ScriptedTerminal _terminal = new();
@@ -271,17 +274,17 @@ public sealed class AppMenuTests : IDisposable
     }
 
     [Fact]
-    public void RunMenu_StatisticsWithRecentPractice_ShowsTodayWeekAndTotalPracticeTimes()
+    public void RunMenu_StatisticsWithDays_ShowsTodayWeekAndTotalPracticeTimes()
     {
         WriteConfig();
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(
             "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 2, \"TotalPracticeSeconds\": 3720," +
-            " \"LastPracticeDate\": \"2026-07-14\", \"DayPracticeSeconds\": 2100, \"WeekPracticeSeconds\": 2700}," +
+            " \"Days\": {\"2026-07-12\": 300, \"2026-07-13\": 600, \"2026-07-14\": 1500}}," +
             " {\"FileId\": \"0b1c2d3e\", \"FileCompletions\": 1, \"TotalPracticeSeconds\": 6000," +
-            " \"LastPracticeDate\": \"2026-07-13\", \"DayPracticeSeconds\": 600, \"WeekPracticeSeconds\": 5100}," +
+            " \"Days\": {\"2026-07-13\": 5100, \"2026-07-14\": 600}}," +
             " {\"FileId\": \"c1d2e3f4\", \"FileCompletions\": 1, \"TotalPracticeSeconds\": 900," +
-            " \"LastPracticeDate\": \"2026-07-12\", \"DayPracticeSeconds\": 900, \"WeekPracticeSeconds\": 900}]");
+            " \"Days\": {\"2026-07-12\": 900}}]");
         var app = StartApp();
         _terminal.QuitMenu();
 
@@ -298,13 +301,34 @@ public sealed class AppMenuTests : IDisposable
     }
 
     [Fact]
+    public void RunMenu_StatisticsWithOnlyOldPracticeFields_ShowsZeroTodayAndWeek()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        WriteStatistics(OldFieldsStatistics);
+        var app = StartApp();
+        _terminal.QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(
+            "\n\n"
+            + "Today practice time: 0 minutes\n"
+            + "Week practice time: 0 minutes\n"
+            + "Total practice time: 1 hour, 2 minutes\n"
+            + Prompt + QuitAnswered,
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void RunMenu_PracticeFinishedAfterEarlierPracticeToday_AddsSecondsToTodayWeekAndTotal()
     {
         WriteConfig();
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(
             "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 0, \"TotalPracticeSeconds\": 3000," +
-            " \"LastPracticeDate\": \"2026-07-14\", \"DayPracticeSeconds\": 600, \"WeekPracticeSeconds\": 1200}]");
+            " \"Days\": {\"2026-07-13\": 600, \"2026-07-14\": 600}}]");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
@@ -369,7 +393,7 @@ public sealed class AppMenuTests : IDisposable
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(
             "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 0, \"TotalPracticeSeconds\": 3000," +
-            " \"LastPracticeDate\": \"2026-12-04\", \"DayPracticeSeconds\": 2100, \"WeekPracticeSeconds\": 2700}]");
+            " \"Days\": {\"2026-11-30\": 600, \"2026-12-04\": 2100}}]");
         var app = StartApp();
         _terminal.QuitMenu();
 
@@ -400,18 +424,18 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Equal([new StatisticsRecord("7f3a9c2e", 1, 7, new RecentPractice(new DateOnly(2026, 12, 4), 7, 7))], StoredStatistics());
+        Assert.Equal([("2026-12-04", 7L)], SavedStatistics.ReadDays(_folder.Path, "7f3a9c2e"));
     }
 
     [Fact]
-    public void RunMenu_PracticeStartedSundayAndSavedAfterMidnight_SavesMondayWithOnlyThisPractice()
+    public void RunMenu_PracticeStartedSundayAndSavedAfterMidnight_AddsPracticeToMondayInDays()
     {
         SetLocalClock(new DateTimeOffset(2026, 12, 6, 22, 59, 50, TimeSpan.Zero));
         WriteConfig();
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(
             "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 0, \"TotalPracticeSeconds\": 3000," +
-            " \"LastPracticeDate\": \"2026-12-06\", \"DayPracticeSeconds\": 600, \"WeekPracticeSeconds\": 1200}]");
+            " \"Days\": {\"2026-12-06\": 600}}]");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
@@ -421,7 +445,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Equal([new StatisticsRecord("7f3a9c2e", 1, 3015, new RecentPractice(new DateOnly(2026, 12, 7), 15, 15))], StoredStatistics());
+        Assert.Equal([("2026-12-06", 600L), ("2026-12-07", 15L)], SavedStatistics.ReadDays(_folder.Path, "7f3a9c2e"));
     }
 
     [Fact]
@@ -917,7 +941,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Equal([new StatisticsRecord("7f3a9c2e", 1, 7, new RecentPractice(PracticeDay, 7, 7))], StoredStatistics());
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 1, 7)], StoredStatistics());
     }
 
     [Fact]
@@ -950,7 +974,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Equal([new StatisticsRecord("a1b2c3d4", 1, 7, new RecentPractice(PracticeDay, 7, 7))], StoredStatistics());
+        Assert.Equal([new StatisticsRecord("a1b2c3d4", 1, 7)], StoredStatistics());
     }
 
     [Fact]
@@ -967,7 +991,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Equal([new StatisticsRecord("7f3a9c2e", 0, 4, new RecentPractice(PracticeDay, 4, 4))], StoredStatistics());
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 0, 4)], StoredStatistics());
     }
 
     [Fact]
@@ -1445,7 +1469,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Equal([new StatisticsRecord("0b1c2d3e", 1, 0, new RecentPractice(PracticeDay, 0, 0))], StoredStatistics());
+        Assert.Equal([new StatisticsRecord("0b1c2d3e", 1, 0)], StoredStatistics());
     }
 
     [Fact]
@@ -1512,7 +1536,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Equal([new StatisticsRecord("7f3a9c2e", 1, 0, new RecentPractice(PracticeDay, 0, 0))], StoredStatistics());
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 1, 0)], StoredStatistics());
     }
 
     [Fact]
@@ -1532,7 +1556,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Equal([new StatisticsRecord("7f3a9c2e", 0, 6, new RecentPractice(PracticeDay, 6, 6))], StoredStatistics());
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 0, 6)], StoredStatistics());
     }
 
     [Fact]
@@ -1991,6 +2015,63 @@ public sealed class AppMenuTests : IDisposable
         Assert.Equal(outputBefore, outputAfter);
     }
 
+    [Fact]
+    public void RunMenu_StatisticsCommandWithOnlyOldPracticeFields_ShowsOnlyEarlierRow()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        WriteStatistics(OldFieldsStatistics);
+        var app = StartApp();
+        var outputOnScreen = string.Empty;
+        _terminal.Type("-s").Press(Keys.Enter).Do(() => outputOnScreen = MenuOutput).Press(Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(
+            ClearScreen
+            + StatisticsSeparator + "\n"
+            + StatisticsHeader + "\n"
+            + new string('_', 80) + "\n"
+            + "Earlier                1 hour, 2 minutes\n"
+            + "\n"
+            + "Total practice time: 1 hour, 2 minutes\n"
+            + StatisticsReturn,
+            outputOnScreen,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_RightArrowOnStatisticsScreenWithThirtyDaysAndEarlier_ShowsSecondPageWithOnlyEarlier()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        WriteStatistics(ThirtyDaysWithEarlierStatistics());
+        var app = StartApp();
+        var outputOnScreen = string.Empty;
+        _terminal
+            .Type("-s").Press(Keys.Enter, Keys.RightArrow)
+            .Do(() => outputOnScreen = MenuOutput).Press(Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.EndsWith(
+            "1–30 of 31. Press → for the next page.\n"
+            + "\n"
+            + "Total practice time: 1 hour, 0 minutes\n"
+            + StatisticsReturn
+            + ClearScreen
+            + StatisticsSeparator + "\n"
+            + StatisticsHeader + "\n"
+            + new string('_', 80) + "\n"
+            + "Earlier                30 minutes\n"
+            + "31–31 of 31. Press ← for the previous page.\n"
+            + "\n"
+            + "Total practice time: 1 hour, 0 minutes\n"
+            + StatisticsReturn,
+            outputOnScreen,
+            StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData('\0', ConsoleKey.LeftArrow)]
     [InlineData('\0', ConsoleKey.RightArrow)]
@@ -2264,11 +2345,15 @@ public sealed class AppMenuTests : IDisposable
         return output[(start + ClearScreen.Length)..];
     }
 
-    private static string ThirtyFiveDaysStatistics()
+    private static string ThirtyFiveDaysStatistics() => ConsecutiveDaysStatistics(35, 2100);
+
+    private static string ThirtyDaysWithEarlierStatistics() => ConsecutiveDaysStatistics(30, 3600);
+
+    private static string ConsecutiveDaysStatistics(int dayCount, long totalSeconds)
     {
-        var days = Enumerable.Range(0, 35)
+        var days = Enumerable.Range(0, dayCount)
             .Select(offset => $"\"{new DateOnly(2026, 11, 1).AddDays(offset).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)}\": 60");
-        return "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 0, \"TotalPracticeSeconds\": 2100, \"Days\": {" + string.Join(", ", days) + "}}]";
+        return "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 0, \"TotalPracticeSeconds\": " + totalSeconds + ", \"Days\": {" + string.Join(", ", days) + "}}]";
     }
 
     private void AddPagedFiles()

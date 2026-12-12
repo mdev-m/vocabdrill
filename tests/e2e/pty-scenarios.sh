@@ -334,11 +334,11 @@ statistics_input() {
   local folder="$1" prompt="Enter a file name or number:"
   wait_for_count "$folder/output.raw" "$prompt" 1 || true
   printf -- '-s\r'
-  wait_for_text "$folder/output.raw" "1–30 of 31" || true
+  wait_for_text "$folder/output.raw" "1–30 of 32" || true
   printf '\033[C'
-  wait_for_text "$folder/output.raw" "31–31 of 31" || true
+  wait_for_text "$folder/output.raw" "31–32 of 32" || true
   printf 'x\033[D'
-  wait_for_count "$folder/output.raw" "1–30 of 31" 2 || true
+  wait_for_count "$folder/output.raw" "1–30 of 32" 2 || true
   printf '\033'
   wait_for_count "$folder/output.raw" "$prompt" 2 || true
   printf '\033'
@@ -366,13 +366,14 @@ json.dump([{"FileId": "7f3a9c2e", "FileCompletions": 2, "TotalPracticeSeconds": 
     '_{80}' \
     '2026-12-01  Tuesday    2 minutes' \
     '2026-11-02  Monday     2 minutes' \
-    '1–30 of 31\. Press → for the next page\.' \
+    '1–30 of 32\. Press → for the next page\.' \
     'Total practice time: 2 hours, 0 minutes' \
     'Press Esc to return to the menu\.' \
     '2026-11-01  Sunday     2 minutes' \
-    '31–31 of 31\. Press ← for the previous page\.' \
+    'Earlier {16}58 minutes' \
+    '31–32 of 32\. Press ← for the previous page\.' \
     '2026-12-01  Tuesday    2 minutes' \
-    '1–30 of 31\. Press → for the next page\.' \
+    '1–30 of 32\. Press → for the next page\.' \
     'WELCOME TO VOCABDRILL!' \
     'Enter a file name or number:' \
     'Quit vocabdrill\? \(y/n\) y'

@@ -19,8 +19,6 @@ public sealed class AppLifecycleTests : IDisposable
         "Albert              en_US    # Hello! My name is Albert.\n" +
         "Thomas              fr_FR    # Bonjour, je m’appelle Thomas.\n";
 
-    private static readonly DateOnly PracticeDay = new(2026, 7, 14);
-
     private readonly TemporaryFolder _folder = new();
     private readonly ScriptedTerminal _terminal = new();
     private readonly MenuRandom _random = new();
@@ -113,7 +111,7 @@ public sealed class AppLifecycleTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Equal([new StatisticsRecord("7f3a9c2e", 0, 10, new RecentPractice(PracticeDay, 10, 10))], StoredStatistics());
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 0, 10)], StoredStatistics());
     }
 
     [Fact]
@@ -131,7 +129,7 @@ public sealed class AppLifecycleTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Equal([new StatisticsRecord("7f3a9c2e", 1, 0, new RecentPractice(PracticeDay, 0, 0))], StoredStatistics());
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 1, 0)], StoredStatistics());
     }
 
     [Fact]
@@ -155,7 +153,7 @@ public sealed class AppLifecycleTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Equal([new StatisticsRecord("7f3a9c2e", 0, 6, new RecentPractice(PracticeDay, 6, 6))], statisticsAtReset);
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 0, 6)], statisticsAtReset);
     }
 
     [Fact]
@@ -271,7 +269,7 @@ public sealed class AppLifecycleTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Equal([new StatisticsRecord("7f3a9c2e", 0, 6, new RecentPractice(PracticeDay, 6, 6))], StoredStatistics());
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 0, 6)], StoredStatistics());
     }
 
     private Exception? SignalWithFailingWrites(App app)

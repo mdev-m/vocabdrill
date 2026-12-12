@@ -1,38 +1,47 @@
-using System.ComponentModel;
 using VocabDrill.Tests.Support;
 
 namespace VocabDrill.Tests;
 
 public sealed class VoiceModuleTests
 {
-    private const string Voices =
-        "Albert              en_US    # Hello! My name is Albert.\n" +
-        "Amélie (French (Canada)) fr_CA    # Bonjour! Je m’appelle Amélie.\n" +
-        "Bad News            en_US    # Hello! My name is Bad News.\n" +
-        "Eddy (English (US)) en_US    # Hello! My name is Eddy.\n" +
-        "Thomas              fr_FR    # Bonjour, je m’appelle Thomas.\n" +
-        "Jacques             fr_FR    # Bonjour, je m’appelle Jacques.\n";
+    private static readonly SystemVoice[] Voices =
+    [
+        new("Albert", "en_US"),
+        new("Amélie (French (Canada))", "fr_CA"),
+        new("Bad News", "en_US"),
+        new("Eddy (English (US))", "en_US"),
+        new("Thomas", "fr_FR"),
+        new("Jacques", "fr_FR"),
+    ];
 
     [Fact]
-    public void Resolve_Always_RunsSayVoiceListOnce()
+    public void Resolve_Always_ListsVoicesOnce()
     {
-        var runner = FakeProcessRunner.Succeeding(Voices);
+        var speech = new FakeSpeechEngine(Voices);
 
-        VoiceModule.Resolve(runner, "Thomas", "fr_FR");
+        VoiceModule.Resolve(speech, "Thomas", "fr_FR");
 
-        var call = Assert.Single(runner.RunCalls);
-        Assert.Equal("/usr/bin/say", call.FileName);
-        Assert.Equal(["-v", "?"], call.Arguments);
+        Assert.Equal(1, speech.ListCalls);
     }
 
     [Fact]
-    public void Resolve_Always_StartsNoProcess()
+    public void Resolve_VoiceEmpty_ListsVoicesOnce()
     {
-        var runner = FakeProcessRunner.Succeeding(Voices);
+        var speech = new FakeSpeechEngine(Voices);
 
-        VoiceModule.Resolve(runner, string.Empty, "fr_FR");
+        VoiceModule.Resolve(speech, string.Empty, "fr_FR");
 
-        Assert.Empty(runner.StartCalls);
+        Assert.Equal(1, speech.ListCalls);
+    }
+
+    [Fact]
+    public void Resolve_Always_SpeaksNothing()
+    {
+        var speech = new FakeSpeechEngine(Voices);
+
+        VoiceModule.Resolve(speech, string.Empty, "fr_FR");
+
+        Assert.Empty(speech.SpeakCalls);
     }
 
     [Theory]
@@ -44,9 +53,9 @@ public sealed class VoiceModuleTests
     [InlineData("Amélie (French (Canada))", "Amélie (French (Canada))")]
     public void Resolve_VoiceListed_ReturnsAvailableVoice(string voice, string expected)
     {
-        var runner = FakeProcessRunner.Succeeding(Voices);
+        var speech = new FakeSpeechEngine(Voices);
 
-        var result = VoiceModule.Resolve(runner, voice, "en_US");
+        var result = VoiceModule.Resolve(speech, voice, "en_US");
 
         Assert.Equal(new VoiceResolution.Available(expected), result);
     }
@@ -59,9 +68,9 @@ public sealed class VoiceModuleTests
     [InlineData("AMÉLIE (FRENCH (CANADA))", "Amélie (French (Canada))")]
     public void Resolve_VoiceInDifferentCase_ReturnsListedName(string voice, string expected)
     {
-        var runner = FakeProcessRunner.Succeeding(Voices);
+        var speech = new FakeSpeechEngine(Voices);
 
-        var result = VoiceModule.Resolve(runner, voice, "fr_FR");
+        var result = VoiceModule.Resolve(speech, voice, "fr_FR");
 
         Assert.Equal(new VoiceResolution.Available(expected), result);
     }
@@ -77,9 +86,9 @@ public sealed class VoiceModuleTests
     [InlineData("Hello! My name is Albert.")]
     public void Resolve_VoiceNotListed_ReturnsUnavailableWithVoice(string voice)
     {
-        var runner = FakeProcessRunner.Succeeding(Voices);
+        var speech = new FakeSpeechEngine(Voices);
 
-        var result = VoiceModule.Resolve(runner, voice, "en_US");
+        var result = VoiceModule.Resolve(speech, voice, "en_US");
 
         Assert.Equal(new VoiceResolution.Unavailable(voice), result);
     }
@@ -87,9 +96,9 @@ public sealed class VoiceModuleTests
     [Fact]
     public void Resolve_VoiceNotListedButLocaleHasVoices_ReturnsUnavailableWithVoice()
     {
-        var runner = FakeProcessRunner.Succeeding(Voices);
+        var speech = new FakeSpeechEngine(Voices);
 
-        var result = VoiceModule.Resolve(runner, "Daniel", "fr_FR");
+        var result = VoiceModule.Resolve(speech, "Daniel", "fr_FR");
 
         Assert.Equal(new VoiceResolution.Unavailable("Daniel"), result);
     }
@@ -100,9 +109,9 @@ public sealed class VoiceModuleTests
     [InlineData("fr_CA", "Amélie (French (Canada))")]
     public void Resolve_VoiceEmpty_ReturnsFirstListedVoiceOfTargetLanguage(string targetLanguage, string expected)
     {
-        var runner = FakeProcessRunner.Succeeding(Voices);
+        var speech = new FakeSpeechEngine(Voices);
 
-        var result = VoiceModule.Resolve(runner, string.Empty, targetLanguage);
+        var result = VoiceModule.Resolve(speech, string.Empty, targetLanguage);
 
         Assert.Equal(new VoiceResolution.Available(expected), result);
     }
@@ -110,12 +119,9 @@ public sealed class VoiceModuleTests
     [Fact]
     public void Resolve_VoiceEmptyAndJacquesListedBeforeThomas_ReturnsJacques()
     {
-        const string output =
-            "Jacques             fr_FR    # Bonjour, je m’appelle Jacques.\n" +
-            "Thomas              fr_FR    # Bonjour, je m’appelle Thomas.\n";
-        var runner = FakeProcessRunner.Succeeding(output);
+        var speech = new FakeSpeechEngine(new SystemVoice("Jacques", "fr_FR"), new SystemVoice("Thomas", "fr_FR"));
 
-        var result = VoiceModule.Resolve(runner, string.Empty, "fr_FR");
+        var result = VoiceModule.Resolve(speech, string.Empty, "fr_FR");
 
         Assert.Equal(new VoiceResolution.Available("Jacques"), result);
     }
@@ -123,13 +129,12 @@ public sealed class VoiceModuleTests
     [Fact]
     public void Resolve_VoiceEmptyAndFirstVoiceOfLocaleHasSpaces_ReturnsFullName()
     {
-        const string output =
-            "Thomas              fr_FR    # Bonjour, je m’appelle Thomas.\n" +
-            "Bad News            en_US    # Hello! My name is Bad News.\n" +
-            "Albert              en_US    # Hello! My name is Albert.\n";
-        var runner = FakeProcessRunner.Succeeding(output);
+        var speech = new FakeSpeechEngine(
+            new SystemVoice("Thomas", "fr_FR"),
+            new SystemVoice("Bad News", "en_US"),
+            new SystemVoice("Albert", "en_US"));
 
-        var result = VoiceModule.Resolve(runner, string.Empty, "en_US");
+        var result = VoiceModule.Resolve(speech, string.Empty, "en_US");
 
         Assert.Equal(new VoiceResolution.Available("Bad News"), result);
     }
@@ -137,9 +142,9 @@ public sealed class VoiceModuleTests
     [Fact]
     public void Resolve_VoiceEmptyAndNoVoiceOfTargetLanguage_ReturnsUnavailableWithTargetLanguage()
     {
-        var runner = FakeProcessRunner.Succeeding(Voices);
+        var speech = new FakeSpeechEngine(Voices);
 
-        var result = VoiceModule.Resolve(runner, string.Empty, "en_GB");
+        var result = VoiceModule.Resolve(speech, string.Empty, "en_GB");
 
         Assert.Equal(new VoiceResolution.Unavailable("en_GB"), result);
     }
@@ -147,183 +152,46 @@ public sealed class VoiceModuleTests
     [Fact]
     public void Resolve_VoiceEmptyAndOnlyFrenchCanadaVoice_ReturnsUnavailableForFrenchFrance()
     {
-        const string output =
-            "Albert              en_US    # Hello! My name is Albert.\n" +
-            "Amélie (French (Canada)) fr_CA    # Bonjour! Je m’appelle Amélie.\n";
-        var runner = FakeProcessRunner.Succeeding(output);
+        var speech = new FakeSpeechEngine(
+            new SystemVoice("Albert", "en_US"),
+            new SystemVoice("Amélie (French (Canada))", "fr_CA"));
 
-        var result = VoiceModule.Resolve(runner, string.Empty, "fr_FR");
-
-        Assert.Equal(new VoiceResolution.Unavailable("fr_FR"), result);
-    }
-
-    [Fact]
-    public void Resolve_VoiceEmptyAndEmptyOutput_ReturnsUnavailableWithTargetLanguage()
-    {
-        var runner = FakeProcessRunner.Succeeding(string.Empty);
-
-        var result = VoiceModule.Resolve(runner, string.Empty, "fr_FR");
+        var result = VoiceModule.Resolve(speech, string.Empty, "fr_FR");
 
         Assert.Equal(new VoiceResolution.Unavailable("fr_FR"), result);
     }
 
     [Fact]
-    public void Resolve_SayFailsAndVoiceSet_ReturnsUnavailableWithVoice()
+    public void Resolve_NoVoicesAndVoiceSet_ReturnsUnavailableWithVoice()
     {
-        var runner = FakeProcessRunner.Failing(Voices);
+        var speech = new FakeSpeechEngine();
 
-        var result = VoiceModule.Resolve(runner, "Thomas", "fr_FR");
+        var result = VoiceModule.Resolve(speech, "Thomas", "fr_FR");
 
         Assert.Equal(new VoiceResolution.Unavailable("Thomas"), result);
     }
 
     [Fact]
-    public void Resolve_SayFailsAndVoiceEmpty_ReturnsUnavailableWithTargetLanguage()
+    public void Resolve_NoVoicesAndVoiceEmpty_ReturnsUnavailableWithTargetLanguage()
     {
-        var runner = FakeProcessRunner.Failing(Voices);
+        var speech = new FakeSpeechEngine();
 
-        var result = VoiceModule.Resolve(runner, string.Empty, "fr_FR");
+        var result = VoiceModule.Resolve(speech, string.Empty, "fr_FR");
 
         Assert.Equal(new VoiceResolution.Unavailable("fr_FR"), result);
-    }
-
-    [Fact]
-    public void Resolve_OutputWithBlankLines_ReturnsListedVoice()
-    {
-        const string output =
-            "\n" +
-            "Albert              en_US    # Hello! My name is Albert.\n" +
-            "   \n" +
-            "\t\n" +
-            "Thomas              fr_FR    # Bonjour, je m’appelle Thomas.\n" +
-            "\n";
-        var runner = FakeProcessRunner.Succeeding(output);
-
-        var result = VoiceModule.Resolve(runner, string.Empty, "fr_FR");
-
-        Assert.Equal(new VoiceResolution.Available("Thomas"), result);
-    }
-
-    [Fact]
-    public void Resolve_LineWithoutHash_ParsesWholeLineAsNameAndLocale()
-    {
-        const string output =
-            "Albert              en_US    # Hello! My name is Albert.\n" +
-            "Thomas              fr_FR\n";
-        var runner = FakeProcessRunner.Succeeding(output);
-
-        var result = VoiceModule.Resolve(runner, string.Empty, "fr_FR");
-
-        Assert.Equal(new VoiceResolution.Available("Thomas"), result);
-    }
-
-    [Fact]
-    public void Resolve_LineWithoutHashWithTrailingSpaces_ParsesLocale()
-    {
-        const string output = "Thomas              fr_FR    \n";
-        var runner = FakeProcessRunner.Succeeding(output);
-
-        var result = VoiceModule.Resolve(runner, string.Empty, "fr_FR");
-
-        Assert.Equal(new VoiceResolution.Available("Thomas"), result);
-    }
-
-    [Fact]
-    public void Resolve_LineWithoutHashAndVoiceSet_MatchesNameWithoutLocale()
-    {
-        const string output = "Bad News            en_US\n";
-        var runner = FakeProcessRunner.Succeeding(output);
-
-        var result = VoiceModule.Resolve(runner, "bad news", "fr_FR");
-
-        Assert.Equal(new VoiceResolution.Available("Bad News"), result);
-    }
-
-    [Fact]
-    public void Resolve_HashInsideSample_SplitsOnFirstHashOnly()
-    {
-        const string output = "Albert              en_US    # Hello! # My name is Albert.\n";
-        var runner = FakeProcessRunner.Succeeding(output);
-
-        var result = VoiceModule.Resolve(runner, "Albert", "fr_FR");
-
-        Assert.Equal(new VoiceResolution.Available("Albert"), result);
-    }
-
-    [Fact]
-    public void Resolve_HashInsideSampleAndVoiceEmpty_UsesLocaleBeforeFirstHash()
-    {
-        const string output = "Albert              en_US    # Hello! # fr_FR\n";
-        var runner = FakeProcessRunner.Succeeding(output);
-
-        var result = VoiceModule.Resolve(runner, string.Empty, "en_US");
-
-        Assert.Equal(new VoiceResolution.Available("Albert"), result);
-    }
-
-    [Fact]
-    public void Resolve_LineWithTrailingSpaces_ReturnsListedVoice()
-    {
-        const string output = "Bad News            en_US    # Hello! My name is Bad News.   \n";
-        var runner = FakeProcessRunner.Succeeding(output);
-
-        var result = VoiceModule.Resolve(runner, "Bad News", "fr_FR");
-
-        Assert.Equal(new VoiceResolution.Available("Bad News"), result);
-    }
-
-    [Fact]
-    public void Resolve_CrlfLineEndings_ReturnsListedVoice()
-    {
-        const string output =
-            "Albert              en_US    # Hello! My name is Albert.\r\n" +
-            "Thomas              fr_FR    # Bonjour, je m’appelle Thomas.\r\n";
-        var runner = FakeProcessRunner.Succeeding(output);
-
-        var result = VoiceModule.Resolve(runner, "thomas", "en_US");
-
-        Assert.Equal(new VoiceResolution.Available("Thomas"), result);
-    }
-
-    [Fact]
-    public void Resolve_CrlfLineEndingsWithoutHash_ParsesLocale()
-    {
-        const string output =
-            "Albert              en_US\r\n" +
-            "Thomas              fr_FR\r\n";
-        var runner = FakeProcessRunner.Succeeding(output);
-
-        var result = VoiceModule.Resolve(runner, string.Empty, "fr_FR");
-
-        Assert.Equal(new VoiceResolution.Available("Thomas"), result);
-    }
-
-    [Fact]
-    public void Resolve_LastLineWithoutNewline_ReturnsListedVoice()
-    {
-        const string output =
-            "Albert              en_US    # Hello! My name is Albert.\n" +
-            "Thomas              fr_FR    # Bonjour, je m’appelle Thomas.";
-        var runner = FakeProcessRunner.Succeeding(output);
-
-        var result = VoiceModule.Resolve(runner, string.Empty, "fr_FR");
-
-        Assert.Equal(new VoiceResolution.Available("Thomas"), result);
     }
 
     [Theory]
     [InlineData("J'ai un chien")]
     [InlineData("L'été coûte \"5 $\"")]
     [InlineData("Ça coûte 5 $ ; c'est cher")]
-    public void Speak_Translation_StartsSayWithVoiceAndTranslationAsArguments(string translation)
+    public void Speak_Translation_SpeaksTranslationWithVoiceOnce(string translation)
     {
-        var runner = FakeProcessRunner.Succeeding(string.Empty);
+        var speech = new FakeSpeechEngine(Voices);
 
-        VoiceModule.Speak(runner, "Thomas", translation);
+        VoiceModule.Speak(speech, "Thomas", translation);
 
-        var call = Assert.Single(runner.StartCalls);
-        Assert.Equal("/usr/bin/say", call.FileName);
-        Assert.Equal(["-v", "Thomas", translation], call.Arguments);
+        Assert.Equal(new SpeechCall("Thomas", translation), Assert.Single(speech.SpeakCalls));
     }
 
     [Theory]
@@ -335,14 +203,13 @@ public sealed class VoiceModuleTests
     [InlineData("le chat(s)", "le chat")]
     [InlineData("a (b", "a (b")]
     [InlineData("le chat) noir", "le chat) noir")]
-    public void Speak_TextWithParentheses_StartsSayWithoutParenthesesParts(string text, string expected)
+    public void Speak_TextWithParentheses_SpeaksTextWithoutParenthesesParts(string text, string expected)
     {
-        var runner = FakeProcessRunner.Succeeding(string.Empty);
+        var speech = new FakeSpeechEngine(Voices);
 
-        VoiceModule.Speak(runner, "Thomas", text);
+        VoiceModule.Speak(speech, "Thomas", text);
 
-        var call = Assert.Single(runner.StartCalls);
-        Assert.Equal(["-v", "Thomas", expected], call.Arguments);
+        Assert.Equal(new SpeechCall("Thomas", expected), Assert.Single(speech.SpeakCalls));
     }
 
     [Theory]
@@ -350,78 +217,45 @@ public sealed class VoiceModuleTests
     [InlineData("  le chat  ", "le chat")]
     [InlineData("le \t chat", "le chat")]
     [InlineData("le chat (cat)  ", "le chat")]
-    public void Speak_TextWithExtraWhitespace_StartsSayWithWhitespaceTrimmedAndCollapsed(string text, string expected)
+    public void Speak_TextWithExtraWhitespace_SpeaksTextWithWhitespaceTrimmedAndCollapsed(string text, string expected)
     {
-        var runner = FakeProcessRunner.Succeeding(string.Empty);
+        var speech = new FakeSpeechEngine(Voices);
 
-        VoiceModule.Speak(runner, "Thomas", text);
+        VoiceModule.Speak(speech, "Thomas", text);
 
-        var call = Assert.Single(runner.StartCalls);
-        Assert.Equal(["-v", "Thomas", expected], call.Arguments);
+        Assert.Equal(new SpeechCall("Thomas", expected), Assert.Single(speech.SpeakCalls));
     }
 
     [Theory]
     [InlineData("(seulement un indice)")]
     [InlineData("  (un indice)  (m) ")]
     [InlineData("()")]
-    public void Speak_NothingLeftAfterRemovingParentheses_StartsNoProcess(string text)
+    public void Speak_NothingLeftAfterRemovingParentheses_SpeaksNothing(string text)
     {
-        var runner = FakeProcessRunner.Succeeding(string.Empty);
+        var speech = new FakeSpeechEngine(Voices);
 
-        VoiceModule.Speak(runner, "Thomas", text);
+        VoiceModule.Speak(speech, "Thomas", text);
 
-        Assert.Empty(runner.StartCalls);
-        Assert.Empty(runner.RunCalls);
+        Assert.Empty(speech.SpeakCalls);
     }
 
     [Fact]
-    public void Speak_VoiceWithSpaces_PassesVoiceAsOneArgument()
+    public void Speak_VoiceWithSpaces_PassesVoiceUnchanged()
     {
-        var runner = FakeProcessRunner.Succeeding(string.Empty);
+        var speech = new FakeSpeechEngine(Voices);
 
-        VoiceModule.Speak(runner, "Eddy (English (US))", "le chat");
+        VoiceModule.Speak(speech, "Eddy (English (US))", "le chat");
 
-        var call = Assert.Single(runner.StartCalls);
-        Assert.Equal(["-v", "Eddy (English (US))", "le chat"], call.Arguments);
+        Assert.Equal(new SpeechCall("Eddy (English (US))", "le chat"), Assert.Single(speech.SpeakCalls));
     }
 
     [Fact]
-    public void Speak_Always_RunsNoWaitingProcess()
+    public void Speak_Always_ListsNoVoices()
     {
-        var runner = FakeProcessRunner.Succeeding(string.Empty);
+        var speech = new FakeSpeechEngine(Voices);
 
-        VoiceModule.Speak(runner, "Thomas", "le chat");
+        VoiceModule.Speak(speech, "Thomas", "le chat");
 
-        Assert.Empty(runner.RunCalls);
-    }
-
-    [Fact]
-    public void Speak_StartThrowsWin32Exception_DoesNotThrow()
-    {
-        var runner = FakeProcessRunner.StartThrowing(new Win32Exception(2, "No such file or directory"));
-
-        var exception = Record.Exception(() => VoiceModule.Speak(runner, "Thomas", "le chat"));
-
-        Assert.Null(exception);
-    }
-
-    [Fact]
-    public void Speak_StartThrowsInvalidOperationException_DoesNotThrow()
-    {
-        var runner = FakeProcessRunner.StartThrowing(new InvalidOperationException("No file name was specified."));
-
-        var exception = Record.Exception(() => VoiceModule.Speak(runner, "Thomas", "le chat"));
-
-        Assert.Null(exception);
-    }
-
-    [Fact]
-    public void Speak_StartThrows_StillAttemptedStartOnce()
-    {
-        var runner = FakeProcessRunner.StartThrowing(new Win32Exception(2, "No such file or directory"));
-
-        Record.Exception(() => VoiceModule.Speak(runner, "Thomas", "le chat"));
-
-        Assert.Single(runner.StartCalls);
+        Assert.Equal(0, speech.ListCalls);
     }
 }

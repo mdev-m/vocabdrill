@@ -13,7 +13,7 @@ internal static class Program
         var app = new App(
             AppContext.BaseDirectory,
             new ConsoleTerminal(),
-            new ProcessRunner(),
+            new SayEngine(new ProcessRunner()),
             TimeProvider.System,
             Random.Shared,
             Environment.GetEnvironmentVariable("COLORTERM"));

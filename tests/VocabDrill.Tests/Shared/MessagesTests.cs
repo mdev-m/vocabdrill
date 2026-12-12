@@ -242,6 +242,6 @@ public sealed class MessagesTests
     [Fact]
     public void StatisticsReturn_Always_ReturnsSpecText()
     {
-        Assert.Equal("Press Esc to return to the menu.", Messages.StatisticsReturn);
+        Assert.Equal("Press Esc or Enter to return to the menu.", Messages.StatisticsReturn);
     }
 }

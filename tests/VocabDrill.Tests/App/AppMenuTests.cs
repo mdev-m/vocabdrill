@@ -52,7 +52,7 @@ public sealed class AppMenuTests : IDisposable
 
     private const string StatisticsHeader = "Date        Day        Practice time";
 
-    private const string StatisticsReturn = "Press Esc to return to the menu.\n";
+    private const string StatisticsReturn = "Press Esc or Enter to return to the menu.\n";
 
     private const string ExampleStatistics =
         "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 1, \"TotalPracticeSeconds\": 900," +
@@ -2099,7 +2099,6 @@ public sealed class AppMenuTests : IDisposable
     [InlineData('y', ConsoleKey.Y)]
     [InlineData('n', ConsoleKey.N)]
     [InlineData('é', default(ConsoleKey))]
-    [InlineData('\r', ConsoleKey.Enter)]
     [InlineData('\b', ConsoleKey.Backspace)]
     [InlineData('\t', ConsoleKey.Tab)]
     [InlineData(' ', ConsoleKey.Spacebar)]
@@ -2144,13 +2143,15 @@ public sealed class AppMenuTests : IDisposable
         Assert.Equal(outputBefore, outputAfter);
     }
 
-    [Fact]
-    public void RunMenu_EscOnStatisticsScreen_ClearsScreenAndShowsMenuThenPrompt()
+    [Theory]
+    [InlineData('\u001b', ConsoleKey.Escape)]
+    [InlineData('\r', ConsoleKey.Enter)]
+    public void RunMenu_EscOrEnterOnStatisticsScreen_ClearsScreenAndShowsMenuThenPrompt(char keyChar, ConsoleKey key)
     {
         WriteConfig();
         AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
-        _terminal.Type("-s").Press(Keys.Enter, Keys.Escape).QuitMenu();
+        _terminal.Type("-s").Press(Keys.Enter, Keys.Special(keyChar, key)).QuitMenu();
 
         app.RunMenu();
 

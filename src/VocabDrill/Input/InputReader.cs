@@ -85,7 +85,7 @@ internal static class InputReader
         {
             switch (terminal.ReadKey().Key)
             {
-                case ConsoleKey.Escape:
+                case ConsoleKey.Escape or ConsoleKey.Enter:
                     return new InputLine.Escaped();
                 case ConsoleKey.LeftArrow:
                     return new InputLine.PreviousPage();

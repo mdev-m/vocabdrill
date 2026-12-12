@@ -52,7 +52,8 @@ internal static partial class ThemeModule
         return new ThemeLoad(builtIn, false);
     }
 
-    internal static bool IsTrueColor(string? colorTerm, string? wtSession) => throw new NotImplementedException();
+    internal static bool IsTrueColor(string? colorTerm, string? wtSession) =>
+        colorTerm is "truecolor" or "24bit" || !string.IsNullOrEmpty(wtSession);
 
     internal static int Nearest256(string color)
     {

@@ -1,6 +1,6 @@
 # vocabdrill — Specification
 
-vocabdrill is a single-user macOS console application for memorizing foreign words and phrases by typing their translations repeatedly. It runs locally, has no accounts, and is licensed under MIT.
+vocabdrill is a single-user console application for macOS and Windows for memorizing foreign words and phrases by typing their translations repeatedly. It runs locally, has no accounts, and is licensed under MIT.
 
 ## 1. Terms
 
@@ -20,14 +20,15 @@ vocabdrill is a single-user macOS console application for memorizing foreign wor
 
 ## 2. Platform
 
-- macOS, Terminal.app and iTerm2.
-- Distributed as a self-contained single-file executable named `vocabdrill` for `osx-arm64` (Apple Silicon). The .NET runtime is not required on the user's machine.
+- macOS, Terminal.app and iTerm2; Windows 11, Windows Terminal.
+- Distributed as a self-contained single-file executable: `vocabdrill` for `osx-arm64` (Apple Silicon) and `vocabdrill.exe` for `win-x64`, which also runs on Windows on Arm through x64 emulation. The .NET runtime is not required on the user's machine.
+- On Windows, at startup the application turns on virtual terminal processing of the console output, so the escape sequences of §7–§10 take effect; when it cannot, startup continues.
 - All text I/O uses UTF-8. Console input and output encodings are set to UTF-8 at startup.
 
 ## 3. App folder layout
 
 ```
-vocabdrill                   executable
+vocabdrill                   executable (vocabdrill.exe on Windows)
 .vocabdrill/                 hidden; files the application needs but the user does not edit
   statistics.json
 configuration/
@@ -159,7 +160,7 @@ Accents and diacritics are significant: `e`, `é`, `è`, `ê` are different lett
 | FileCompletionsForSuccess | integer, 1–99 | A menu row is shown in the success color when the file's completions ≥ this value |
 | Theme | non-empty string; a built-in theme name or the name of an existing file in `configuration/themes/` | Active theme |
 | TargetLanguage | string matching `^[a-z]{2}_[A-Z]{2}$` | Locale of translations, used to pick a voice |
-| Voice | string, may be empty | Name of a macOS voice; empty means the first listed voice for TargetLanguage (§12.1) |
+| Voice | string, may be empty | Name of a voice of the system (§12.1); empty means the first listed voice for TargetLanguage (§12.1) |
 | AutoPlay | `true` or `false`; optional, a missing field means `false` | Speak the translation automatically, when an exercise appears or after the answer (PlayAtStart, §12.2) |
 | PlayAtStart | `true` or `false`; optional, a missing field means `true` | With AutoPlay `true`: `true` speaks the exercise when it appears, `false` speaks it after the answer (§12.2); ignored while AutoPlay is `false` |
 | DisplayVocabularyOnStart | `true` or `false`; optional, a missing field means `true` | Print the file's originals and translations before the first exercise (§10.2) |
@@ -224,14 +225,14 @@ The Muted color is not in the theme file; it is computed from the theme: each ch
 
 - Built-in theme file missing or invalid (including a missing `themes/` folder): recreate it from the hard-coded definition without asking. The file is written in the layout of §7.1, with all five colors (UTF-8 without BOM, LF line endings, upper-case hex). When it cannot be written, the hard-coded definition is used for this session without a message.
 - Custom theme file invalid: use the hard-coded Dark theme for this session and show `Theme file {name}.json is invalid. Using Dark.` above the menu.
-- Rendering: 24-bit color when the `COLORTERM` environment variable is `truecolor` or `24bit`; otherwise the nearest color of the 256-color palette. Colors are set with SGR sequences: `ESC[38;2;{r};{g};{b}m` and `ESC[48;2;{r};{g};{b}m` for 24-bit, `ESC[38;5;{n}m` and `ESC[48;5;{n}m` for 256 colors; `ESC[0m` resets.
+- Rendering: 24-bit color when the `COLORTERM` environment variable is `truecolor` or `24bit`, or when the `WT_SESSION` environment variable is set and not empty (Windows Terminal); otherwise the nearest color of the 256-color palette. Colors are set with SGR sequences: `ESC[38;2;{r};{g};{b}m` and `ESC[48;2;{r};{g};{b}m` for 24-bit, `ESC[38;5;{n}m` and `ESC[48;5;{n}m` for 256 colors; `ESC[0m` resets.
 - Nearest color: the palette entry 16–255 with the smallest squared RGB distance; on a tie, the lowest index. Cube levels are 0, 95, 135, 175, 215, 255; grays are 8 + 10·k for k = 0…23. Entries 0–15 are skipped.
 - On every exit (normal, Esc, signal) the application resets terminal colors and clears the screen.
 
 ## 8. Terminal size
 
 - Layout width `W` is 80 columns. Output never uses more than `W` columns, regardless of the window width.
-- At startup, when the window is narrower than 80 columns, the application requests a resize to 80 columns with the escape sequence `ESC[8;{rows};80t`.
+- At startup, when the window is narrower than 80 columns, the application requests a resize to 80 columns with the escape sequence `ESC[8;{rows};80t`. Terminals that ignore it, such as Windows Terminal, keep their width.
 - When the window is still narrower than 80 columns, the menu shows `Please widen the window to at least 80 columns.` above the header. The width is checked each time the menu is shown; the application does not wait for the resize.
 
 ## 9. Menu
@@ -509,14 +510,16 @@ Press Esc or Enter to return to the menu.
 
 ### 12.1 Resolution at startup
 
-1. Voices come from `/usr/bin/say -v '?'` (name and locale per line). In each line, the text before the first `#` holds the name and the locale; the locale is its last word, and the name is the rest (names may contain spaces). When `say` cannot be run or fails, the list is empty.
+1. Voices come from the system, as a list of names with their locales.
+   - macOS: `/usr/bin/say -v '?'` (name and locale per line). In each line, the text before the first `#` holds the name and the locale; the locale is its last word, and the name is the rest (names may contain spaces). When `say` cannot be run or fails, the list is empty.
+   - Windows: the installed voices of System.Speech, in the order it lists them: the voice name, and its culture name with `-` replaced by `_` as the locale (`fr-FR` → `fr_FR`). When the voices cannot be listed, the list is empty.
 2. Voice is set and present in the list (compared case-insensitively) → use the listed name.
 3. Voice is empty → use the first listed voice with the locale TargetLanguage.
 4. Otherwise voice is disabled, and the menu shows `Voice is unavailable: no voice found for {voice}.` above the header. `{voice}` is the Voice field, or TargetLanguage when Voice is empty.
 
 ### 12.2 Playback
 
-At `Enter the translation:`, when the input is empty, typing lower-case `p` and then `p` as two consecutive key presses (any other key in between breaks the pair) erases both characters and speaks the current exercise's spoken text: `/usr/bin/say` runs directly, without a shell, with the arguments `-v`, `{voice}`, `{text}`. Speech runs in the background; input stays available. Each `pp` starts a new `say`; a failure to start it is ignored. While voice is disabled, `pp` is ordinary input.
+At `Enter the translation:`, when the input is empty, typing lower-case `p` and then `p` as two consecutive key presses (any other key in between breaks the pair) erases both characters and speaks the current exercise's spoken text. On macOS, `/usr/bin/say` runs directly, without a shell, with the arguments `-v`, `{voice}`, `{text}`. On Windows, a new System.Speech synthesizer speaks `{text}` with `{voice}` on the default audio device. Speech runs in the background; input stays available. Each `pp` starts a new speech (a new `say` on macOS, a new synthesizer on Windows), so speeches may overlap; a failure to start it is ignored. While voice is disabled, `pp` is ordinary input.
 
 The spoken text is the exercise's translation, or its original when the spoken side of the file is `original` (§5.8), with every part in parentheses removed: from each `(` to the next `)`, both included. Whitespace is then trimmed and collapsed as in §5.2. When nothing remains, nothing is spoken. The screen is unchanged: parentheses are removed only from what is spoken.
 
@@ -524,7 +527,7 @@ When AutoPlay is `true` and PlayAtStart is `true`, the spoken text is also spoke
 
 ## 13. Signals and hard exit
 
-- SIGINT (Ctrl+C), SIGTERM, SIGHUP (closing the terminal window, Cmd+Q): during a practice, save statistics as for Esc → y first (a practice is saved at most once); then reset terminal colors and clear the screen, ignoring output errors; then exit.
+- SIGINT (Ctrl+C), SIGTERM, SIGHUP (closing the terminal window, Cmd+Q; on Windows, closing the window or the tab): during a practice, save statistics as for Esc → y first (a practice is saved at most once); then reset terminal colors and clear the screen, ignoring output errors; then exit.
 - A killed process (SIGKILL) loses the current practice. Atomic writes keep `statistics.json` intact.
 
 ## 14. Performance
@@ -535,7 +538,7 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 
 | Module | Responsibility |
 |---|---|
-| Program | Entry point and orchestration. Holds no logic of its own. The entry point (`Program.cs`) creates the real console, process launcher, clock, and random and handles signals; the orchestration of §4, §9, and §10 lives in an `App` class that receives them injected, so it can be tested. |
+| Program | Entry point and orchestration. Holds no logic of its own. The entry point (`Program.cs`) creates the real console, the speech engine of the platform (§12), clock, and random and handles signals; the orchestration of §4, §9, and §10 lives in an `App` class that receives them injected, so it can be tested. |
 | ConfigurationModule | Reads, validates, and restores `config.json`. |
 | ThemeModule | Reads, validates, and restores themes; renders colors. |
 | Defaults | Hard-coded default config and built-in themes. |
@@ -544,7 +547,7 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | FileIdentity | Reads, assigns, and deduplicates File IDs. |
 | FileReader | Reads and parses a content file into exercises, notes, and the spoken side, or an error. |
 | PracticeModule | Practice loop, selection algorithm, timer with idle handling, notes and tips output. |
-| VoiceModule | Voice resolution and playback. |
+| VoiceModule | Voice resolution and playback through the speech engine of the platform: `say` on macOS, System.Speech on Windows. |
 | StatisticsModule | Reads and writes `statistics.json`, recovers from corruption, sums practice time per day. |
 | StatisticsScreen | Builds the lines and pages of the statistics screen. |
 | Models | `Exercise`, `StatisticsRecord`, `Config`, `Theme`. |

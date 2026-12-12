@@ -265,7 +265,7 @@ To reset one word list, delete its `# vocabdrill-id:` line. vocabdrill then trea
 
 ## Move vocabdrill to another folder or computer
 
-Copy the whole vocabdrill folder, including the hidden `.vocabdrill` folder. vocabdrill finds everything relative to its own location. The folder works the same on macOS and Windows, apart from the executable: copy word lists, `configuration`, and `.vocabdrill` into a vocabdrill folder installed on the other system.
+Copy the whole vocabdrill folder, including the `.vocabdrill` folder (hidden on macOS). vocabdrill finds everything relative to its own location. The folder works the same on macOS and Windows, apart from the executable: copy word lists, `configuration`, and `.vocabdrill` into a vocabdrill folder installed on the other system.
 
 If you installed with the install script, `~/.local/bin/vocabdrill` still points to the old folder. Link it again:
 

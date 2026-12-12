@@ -83,7 +83,7 @@ The script does the following:
 1. Downloads the latest release and checks its SHA-256 checksum.
 2. Installs vocabdrill into `%USERPROFILE%\vocabdrill`. On a first install, it also adds the same demo word lists and configuration as on macOS.
 3. Adds `%USERPROFILE%\vocabdrill` to your user `PATH`, so `vocabdrill` runs from any folder. In PowerShell windows that were already open, open a new tab first.
-4. Checks that a voice for the configured language is installed. If none is, it tells you where to add one: **Settings > Time & language > Speech > Add voices**. vocabdrill works without a voice; it just does not speak.
+4. Checks that a voice for the configured language is installed. If none is, it tells you where to add one: **Settings > Time & language > Speech > Add voices**. vocabdrill can use only the voices that System.Speech lists, and some voices added in Settings are not among them; see [Choose a voice](docs/user-guide.md#choose-a-voice). vocabdrill works without a voice; it just does not speak.
 
 The script does not need administrator rights and changes nothing outside the vocabdrill folder and your user `PATH`. To read it before running it, download [install.ps1](https://github.com/mdev-m/vocabdrill/releases/latest/download/install.ps1) from the latest release.
 
@@ -144,7 +144,9 @@ On Windows, delete the app folder and remove it from your user `PATH` in PowerSh
 
 ```powershell
 Remove-Item -Recurse -Force "$env:USERPROFILE\vocabdrill"
-[Environment]::SetEnvironmentVariable('Path', (([Environment]::GetEnvironmentVariable('Path', 'User') -split ';') -ne "$env:USERPROFILE\vocabdrill" -join ';'), 'User')
+$key = [Microsoft.Win32.Registry]::CurrentUser.CreateSubKey('Environment')
+$path = $key.GetValue('Path', '', 'DoNotExpandEnvironmentNames') -split ';' -ne "$env:USERPROFILE\vocabdrill" -join ';'
+$key.SetValue('Path', $path, 'ExpandString'); $key.Close()
 ```
 
 This also deletes your word lists, settings, and progress. To keep them, first copy the folders `content`, `configuration`, and `.vocabdrill` from the vocabdrill folder somewhere else.

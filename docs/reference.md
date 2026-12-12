@@ -24,7 +24,7 @@ content/                your word lists
 configuration/
   config.json           settings
   themes/*.json         built-in and custom themes
-.vocabdrill/            hidden; data you don't edit
+.vocabdrill/            hidden on macOS; data you don't edit
   statistics.json       progress
 ```
 
@@ -258,7 +258,7 @@ vocabdrill speaks with the voices of the system. At startup it reads the list of
 
 Then:
 
-- When `Voice` is set, it must match a listed name, ignoring case. Names of newer voices include the language, for example `Eddy (French (France))`.
+- When `Voice` is set, it must match a listed name, ignoring case. On macOS, names of newer voices include the language, for example `Eddy (French (France))`.
 - When `Voice` is `""`, the first listed voice for `TargetLanguage` is used.
 - When no voice matches, `pp` is typed as ordinary text, `AutoPlay` speaks nothing, and the menu shows `Voice is unavailable: no voice found for NAME.`
 

@@ -28,7 +28,7 @@ On Windows:
    irm https://github.com/mdev-m/vocabdrill/releases/latest/download/install.ps1 | iex
    ```
 
-3. If the output says that no voice was found for `fr_FR`, vocabdrill will not read words aloud until you add a French voice in **Settings > Time & language > Speech > Add voices**. You can do this later; the tutorial works without a voice.
+3. If the output says that no voice was found for `fr_FR`, vocabdrill will not read words aloud until you add a French voice in **Settings > Time & language > Speech > Add voices**, and only if Windows makes it available to System.Speech; see [Choose a voice](user-guide.md#choose-a-voice). You can do this later; the tutorial works without a voice.
 
 vocabdrill is now in `%USERPROFILE%\vocabdrill`, with the same demo word lists. In this tutorial, read `~/vocabdrill` as `%USERPROFILE%\vocabdrill`.
 

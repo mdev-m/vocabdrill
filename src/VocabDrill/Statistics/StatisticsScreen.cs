@@ -9,9 +9,8 @@ internal static class StatisticsScreen
     private const int ColumnGap = 2;
     private static readonly Paging Pages = new(30);
 
-    internal static int PageCount(int dayCount) => Pages.PageCount(dayCount);
-
-    internal static int PageCount(IReadOnlyList<DayPractice> days, long totalSeconds) => throw new NotImplementedException();
+    internal static int PageCount(IReadOnlyList<DayPractice> days, long totalSeconds) =>
+        Pages.PageCount(Rows(days, totalSeconds).Count);
 
     internal static IReadOnlyList<string> Render(IReadOnlyList<DayPractice> days, long totalSeconds, int page)
     {
@@ -21,13 +20,14 @@ internal static class StatisticsScreen
             Columns("Date", "Day", "Practice time"),
             TextLayout.Underline(),
         ];
-        if (days.Count == 0)
+        var rows = Rows(days, totalSeconds);
+        if (rows.Count == 0)
         {
             lines.Add(Messages.NoPractice);
         }
 
-        lines.AddRange(Pages.Page(days, page).Select(DayLine));
-        if (Pages.PageLine(days.Count, page) is { } pageLine)
+        lines.AddRange(Pages.Page(rows, page));
+        if (Pages.PageLine(rows.Count, page) is { } pageLine)
         {
             lines.Add(pageLine);
         }
@@ -36,6 +36,18 @@ internal static class StatisticsScreen
         lines.Add(Messages.TotalTime(StatisticsModule.FormatTotalTime(totalSeconds)));
         lines.Add(Messages.StatisticsReturn);
         return lines;
+    }
+
+    private static List<string> Rows(IReadOnlyList<DayPractice> days, long totalSeconds)
+    {
+        List<string> rows = [.. days.Select(DayLine)];
+        var earlierSeconds = totalSeconds - days.Sum(day => day.Seconds);
+        if (earlierSeconds > 0)
+        {
+            rows.Add(Columns(Messages.Earlier, string.Empty, StatisticsModule.FormatTotalTime(earlierSeconds)));
+        }
+
+        return rows;
     }
 
     private static string DayLine(DayPractice day) =>

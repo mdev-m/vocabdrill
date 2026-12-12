@@ -48,7 +48,7 @@ internal static class Messages
 
     internal const string NoPractice = "No practice yet.";
 
-    internal static string Earlier => throw new NotImplementedException();
+    internal const string Earlier = "Earlier";
 
     internal const string StatisticsReturn = "Press Esc to return to the menu.";
 

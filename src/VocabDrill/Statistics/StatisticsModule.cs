@@ -12,11 +12,7 @@ internal static class StatisticsModule
     private const string FileIdField = "FileId";
     private const string FileCompletionsField = "FileCompletions";
     private const string TotalPracticeSecondsField = "TotalPracticeSeconds";
-    private const string LastPracticeDateField = "LastPracticeDate";
-    private const string DayPracticeSecondsField = "DayPracticeSeconds";
-    private const string WeekPracticeSecondsField = "WeekPracticeSeconds";
     private const string DaysField = "Days";
-    private static readonly string[] RecentPracticeFields = [LastPracticeDateField, DayPracticeSecondsField, WeekPracticeSecondsField];
 
     internal static string FormatPracticeTime(long seconds) =>
         $"{Quantity(seconds / 60, "minute")}, {Quantity(seconds % 60, "second")}";
@@ -74,19 +70,28 @@ internal static class StatisticsModule
         Write(path, records);
     }
 
-    internal static PracticeTotals Totals(IReadOnlyList<StatisticsRecord> records, DateOnly today) =>
-        new(
-            records.Sum(record => record.Recent?.DaySecondsOn(today) ?? 0),
-            records.Sum(record => record.Recent?.WeekSecondsIn(today) ?? 0),
+    internal static PracticeTotals Totals(IReadOnlyList<StatisticsRecord> records, DateOnly today)
+    {
+        var days = records.SelectMany(DaysOf).ToList();
+        return new(
+            days.Where(day => day.Key == today).Sum(day => day.Value),
+            days.Where(day => WeekStart(day.Key) == WeekStart(today)).Sum(day => day.Value),
             records.Sum(record => record.TotalPracticeSeconds));
+    }
 
     internal static IReadOnlyList<DayPractice> PracticeDays(IReadOnlyList<StatisticsRecord> records) =>
         [.. records
-            .SelectMany(record => record.PracticeDays())
+            .SelectMany(DaysOf)
             .GroupBy(day => day.Key, day => day.Value)
             .Select(group => new DayPractice(group.Key, group.Sum()))
             .Where(day => day.Seconds > 0)
             .OrderByDescending(day => day.Date)];
+
+    private static IReadOnlyDictionary<DateOnly, long> DaysOf(StatisticsRecord record) =>
+        record.Days ?? ReadOnlyDictionary<DateOnly, long>.Empty;
+
+    private static DateOnly WeekStart(DateOnly date) =>
+        date.AddDays(-(((int)date.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7));
 
     private static StoredStatistics Read(string path)
     {
@@ -121,7 +126,7 @@ internal static class StatisticsModule
         var index = records.FindIndex(record => record.FileId == fileId);
         if (index < 0)
         {
-            records.Add(new StatisticsRecord(fileId, completions, seconds, new RecentPractice(today, seconds, seconds), AddDayPractice(ReadOnlyDictionary<DateOnly, long>.Empty, seconds, today)));
+            records.Add(new StatisticsRecord(fileId, completions, seconds, AddDayPractice(ReadOnlyDictionary<DateOnly, long>.Empty, seconds, today)));
             return;
         }
 
@@ -130,13 +135,9 @@ internal static class StatisticsModule
         {
             FileCompletions = existing.FileCompletions + completions,
             TotalPracticeSeconds = existing.TotalPracticeSeconds + seconds,
-            Recent = AddRecentPractice(existing.Recent, seconds, today),
-            Days = AddDayPractice(existing.PracticeDays(), seconds, today),
+            Days = AddDayPractice(DaysOf(existing), seconds, today),
         };
     }
-
-    private static RecentPractice AddRecentPractice(RecentPractice? recent, long seconds, DateOnly today) =>
-        new(today, (recent?.DaySecondsOn(today) ?? 0) + seconds, (recent?.WeekSecondsIn(today) ?? 0) + seconds);
 
     private static Dictionary<DateOnly, long> AddDayPractice(IReadOnlyDictionary<DateOnly, long> days, long seconds, DateOnly today)
     {
@@ -162,13 +163,6 @@ internal static class StatisticsModule
             writer.WriteString(FileIdField, record.FileId);
             writer.WriteNumber(FileCompletionsField, record.FileCompletions);
             writer.WriteNumber(TotalPracticeSecondsField, record.TotalPracticeSeconds);
-            if (record.Recent is { } recent)
-            {
-                writer.WriteString(LastPracticeDateField, FormatDate(recent.Date));
-                writer.WriteNumber(DayPracticeSecondsField, recent.DaySeconds);
-                writer.WriteNumber(WeekPracticeSecondsField, recent.WeekSeconds);
-            }
-
             if (record.Days is { } days)
             {
                 WriteDays(writer, days);
@@ -239,33 +233,12 @@ internal static class StatisticsModule
             || !TryGetFileId(element, out var fileId)
             || !JsonFields.TryGetInt32InRange(element, FileCompletionsField, 0, int.MaxValue, out var fileCompletions)
             || !JsonFields.TryGetInt64InRange(element, TotalPracticeSecondsField, 0, long.MaxValue, out var totalPracticeSeconds)
-            || !TryGetRecentPractice(element, out var recent)
             || !TryGetDays(element, out var days))
         {
             return false;
         }
 
-        record = new StatisticsRecord(fileId, fileCompletions, totalPracticeSeconds, recent, days);
-        return true;
-    }
-
-    private static bool TryGetRecentPractice(JsonElement element, out RecentPractice? recent)
-    {
-        recent = null;
-        if (!RecentPracticeFields.Any(field => element.TryGetProperty(field, out _)))
-        {
-            return true;
-        }
-
-        if (!JsonFields.TryGetString(element, LastPracticeDateField, out var dateText)
-            || !TryParseDate(dateText, out var date)
-            || !JsonFields.TryGetInt64InRange(element, DayPracticeSecondsField, 0, long.MaxValue, out var daySeconds)
-            || !JsonFields.TryGetInt64InRange(element, WeekPracticeSecondsField, 0, long.MaxValue, out var weekSeconds))
-        {
-            return false;
-        }
-
-        recent = new RecentPractice(date, daySeconds, weekSeconds);
+        record = new StatisticsRecord(fileId, fileCompletions, totalPracticeSeconds, days);
         return true;
     }
 

@@ -2,7 +2,7 @@ using System.Globalization;
 
 namespace VocabDrill;
 
-internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine speech, TimeProvider timeProvider, Random random, string? colorTerm)
+internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine speech, TimeProvider timeProvider, Random random, bool trueColor)
 {
     private const int MinimumWidth = 80;
 
@@ -11,7 +11,6 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
     private readonly ISpeechEngine _speech = speech;
     private readonly TimeProvider _timeProvider = timeProvider;
     private readonly Random _random = random;
-    private readonly string? _colorTerm = colorTerm;
     private IReadOnlyList<MenuRow> _rows = [];
     private int _page;
     private PracticeModule? _practice;
@@ -206,7 +205,7 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
         _terminal.Write(text + "\n");
     }
 
-    private bool TrueColor => ThemeModule.IsTrueColor(_colorTerm);
+    private bool TrueColor { get; } = trueColor;
 
     private string Foreground(string color) => ThemeModule.Foreground(color, TrueColor);
 

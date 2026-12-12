@@ -125,14 +125,12 @@ public sealed class AppStartupTests : IDisposable
         Assert.Equal(["-v", "?"], call.Arguments);
     }
 
-    [Theory]
-    [InlineData("truecolor")]
-    [InlineData("24bit")]
-    public void Start_TrueColorTerminal_FillsScreenWithThemeColors(string colorTerm)
+    [Fact]
+    public void Start_TrueColorTerminal_FillsScreenWithThemeColors()
     {
         WriteConfig("Nord", "fr_FR", "Thomas");
         var terminal = new ScriptedTerminal();
-        var app = CreateApp(terminal, colorTerm: colorTerm);
+        var app = CreateApp(terminal, trueColor: true);
 
         app.Start();
 
@@ -140,11 +138,11 @@ public sealed class AppStartupTests : IDisposable
     }
 
     [Fact]
-    public void Start_NoColorTerm_FillsScreenWith256Colors()
+    public void Start_NoTrueColor_FillsScreenWith256Colors()
     {
         WriteConfig("Dark", "en_US", "");
         var terminal = new ScriptedTerminal();
-        var app = CreateApp(terminal, colorTerm: null);
+        var app = CreateApp(terminal, trueColor: false);
 
         app.Start();
 
@@ -521,14 +519,14 @@ public sealed class AppStartupTests : IDisposable
     public static TheoryData<string?> InvalidConfigs() =>
         new(null, "not json", "{\"WordRepetitionsAmount\": 0, \"FileCompletionsForSuccess\": 3, \"Theme\": \"Dark\", \"TargetLanguage\": \"en_US\", \"Voice\": \"\"}");
 
-    private App CreateApp(ScriptedTerminal terminal, FakeProcessRunner? processes = null, string? colorTerm = "truecolor") =>
+    private App CreateApp(ScriptedTerminal terminal, FakeProcessRunner? processes = null, bool trueColor = true) =>
         new(
             _folder.Path,
             terminal,
             new SayEngine(processes ?? FakeProcessRunner.Succeeding(Voices)),
             new FixedTimeProvider(new DateTimeOffset(2026, 11, 28, 9, 0, 0, TimeSpan.Zero), TimeZoneInfo.Utc),
             new ScriptedRandom(1),
-            colorTerm);
+            trueColor);
 
     private static string MenuOutputAfterStart(App app, ScriptedTerminal terminal)
     {

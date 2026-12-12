@@ -491,7 +491,7 @@ ________________________________________________________________________________
 Earlier                23 hours, 10 minutes
 
 Total practice time: 25 hours, 20 minutes
-Press Esc to return to the menu.
+Press Esc or Enter to return to the menu.
 ```
 
 - The day practice time of a date is the sum of that date's seconds in `Days` of all records, including records of deleted and archived files.
@@ -502,8 +502,8 @@ Press Esc to return to the menu.
 - No rows: the list area shows `No practice yet.`
 - A page holds up to 30 rows. When there are more than 30 rows, the page line of §9.3 follows the list, with the same texts; ← / → switch pages: the screen is cleared and shown again with the other page. ← on the first page and → on the last page are ignored. The screen opens at its first page.
 - Total practice time is the total of the menu (§11.3); the practice times of the rows add up to it.
-- Screen order: the separator line; the header; the underline; the list; the page line, when shown; a blank line; the total practice time line; `Press Esc to return to the menu.`
-- Esc clears the screen and shows the menu at its first page, as at startup. Other keys are ignored and echo nothing.
+- Screen order: the separator line; the header; the underline; the list; the page line, when shown; a blank line; the total practice time line; `Press Esc or Enter to return to the menu.`
+- Esc or Enter clears the screen and shows the menu at its first page, as at startup. Other keys are ignored and echo nothing.
 
 ## 12. Voice
 
@@ -567,7 +567,7 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | StatisticsTitle | `STATISTICS` |
 | NoPractice | `No practice yet.` |
 | Earlier | `Earlier` |
-| StatisticsReturn | `Press Esc to return to the menu.` |
+| StatisticsReturn | `Press Esc or Enter to return to the menu.` |
 | RepetitionsPrompt | `Enter repetitions per word ({default}):` |
 | ShufflePrompt | `Shuffle the words? (Y/n)` |
 | InvalidRepetitions | `Invalid input. Enter a number from 1 to 99.` |
@@ -837,7 +837,7 @@ ________________________________________________________________________________
 Earlier                1 hour, 44 minutes
 
 Total practice time: 2 hours, 15 minutes
-Press Esc to return to the menu.
+Press Esc or Enter to return to the menu.
 ```
 
 `2026-11-29` has 0 seconds and is not shown. `Earlier` holds 8100 − 1830 = 6270 seconds. With TotalPracticeSeconds equal to the sum of the dates, there is no `Earlier` row. 35 dates with practice and no `Earlier` row → the first page shows the 30 newest and `1–30 of 35. Press → for the next page.`; → shows the 5 oldest and `31–35 of 35. Press ← for the previous page.` 30 dates and an `Earlier` row → 31 rows: the second page shows only `Earlier`. Only an `Earlier` row (no `Days` in any record, TotalPracticeSeconds above 0) → the list shows `Earlier` alone, not `No practice yet.`

@@ -169,7 +169,7 @@ Accents count: `e`, `é`, `è`, and `ê` are different letters, as are `c` and `
 | Menu | `-s` or `-statistics`, then Enter | Opens the statistics screen |
 | Menu | Esc | Asks `Quit vocabdrill? (y/n)`: `y` quits, `n` shows the menu again from its first page |
 | Statistics screen | ← / → | Previous or next page |
-| Statistics screen | Esc | Returns to the menu, at its first page |
+| Statistics screen | Esc or Enter | Returns to the menu, at its first page |
 | Repetitions | Enter | Accepts the typed or suggested number |
 | Repetitions | Esc | Returns to the file prompt |
 | Shuffle question | Enter or `y` | Random order |
@@ -298,7 +298,7 @@ ________________________________________________________________________________
 Earlier                23 hours, 10 minutes
 
 Total practice time: 25 hours, 20 minutes
-Press Esc to return to the menu.
+Press Esc or Enter to return to the menu.
 ```
 
 | Column | Content |
@@ -308,7 +308,7 @@ Press Esc to return to the menu.
 | Practice time | Practice time saved that day, of all files, including archived and deleted ones |
 | `Earlier` | Time saved without a day, by vocabdrill 1.9 or earlier |
 
-Time saved without a day, by vocabdrill 1.9 or earlier, is shown as a last line `Earlier`, so the lines add up to the total, which is the total of the menu. A page holds 30 lines; ← / → switch pages. Without practice the list shows `No practice yet.` Esc returns to the menu; other keys do nothing.
+Time saved without a day, by vocabdrill 1.9 or earlier, is shown as a last line `Earlier`, so the lines add up to the total, which is the total of the menu. A page holds 30 lines; ← / → switch pages. Without practice the list shows `No practice yet.` Esc or Enter returns to the menu; other keys do nothing.
 
 ## Messages
 

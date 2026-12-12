@@ -1226,10 +1226,12 @@ public sealed class InputReaderTests
         Assert.Equal("", terminal.Output);
     }
 
-    [Fact]
-    public void ReadPageKey_Escape_ReturnsEscaped()
+    [Theory]
+    [InlineData('\u001b', ConsoleKey.Escape)]
+    [InlineData('\r', ConsoleKey.Enter)]
+    public void ReadPageKey_EscapeOrEnter_ReturnsEscaped(char keyChar, ConsoleKey consoleKey)
     {
-        var terminal = new ScriptedTerminal(Keys.Escape);
+        var terminal = new ScriptedTerminal(Keys.Special(keyChar, consoleKey));
 
         var key = InputReader.ReadPageKey(terminal);
 
@@ -1260,7 +1262,7 @@ public sealed class InputReaderTests
     public void ReadPageKey_OtherKeysBeforeEscape_ReadsUpToEscape()
     {
         var terminal = new ScriptedTerminal(
-            Keys.Char('c'), Keys.Char('é'), Keys.Enter, Keys.Backspace, Keys.F5, Keys.CtrlR,
+            Keys.Char('c'), Keys.Char('é'), Keys.Backspace, Keys.F5, Keys.CtrlR,
             Keys.Special('\t', ConsoleKey.Tab), Keys.Special('\0', ConsoleKey.UpArrow), Keys.Char(' '), Keys.Escape, Keys.Char('a'));
 
         var key = InputReader.ReadPageKey(terminal);
@@ -1272,7 +1274,7 @@ public sealed class InputReaderTests
     [Fact]
     public void ReadPageKey_OtherKeysBeforeRightArrow_ReturnsNextPage()
     {
-        var terminal = new ScriptedTerminal(Keys.Char('s'), Keys.Enter, Keys.RightArrow);
+        var terminal = new ScriptedTerminal(Keys.Char('s'), Keys.Backspace, Keys.RightArrow);
 
         var key = InputReader.ReadPageKey(terminal);
 
@@ -1282,7 +1284,7 @@ public sealed class InputReaderTests
     [Fact]
     public void ReadPageKey_KeysUntilEscape_EchoNothing()
     {
-        var terminal = new ScriptedTerminal(Keys.Char('c'), Keys.Char('é'), Keys.Enter, Keys.Backspace, Keys.F5, Keys.CtrlR, Keys.Escape);
+        var terminal = new ScriptedTerminal(Keys.Char('c'), Keys.Char('é'), Keys.Backspace, Keys.F5, Keys.CtrlR, Keys.Escape);
 
         InputReader.ReadPageKey(terminal);
 

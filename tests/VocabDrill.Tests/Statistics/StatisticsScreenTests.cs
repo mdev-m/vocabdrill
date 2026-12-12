@@ -10,7 +10,7 @@ public sealed class StatisticsScreenTests
 
     private const string Underline = "________________________________________________________________________________";
 
-    private const string ReturnLine = "Press Esc to return to the menu.";
+    private const string ReturnLine = "Press Esc or Enter to return to the menu.";
 
     private static readonly DateOnly NewestDate = new(2026, 12, 11);
 

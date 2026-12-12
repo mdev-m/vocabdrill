@@ -50,7 +50,7 @@ internal static class Messages
 
     internal const string Earlier = "Earlier";
 
-    internal const string StatisticsReturn = "Press Esc to return to the menu.";
+    internal const string StatisticsReturn = "Press Esc or Enter to return to the menu.";
 
     internal static string TodayTime(string time) => $"Today practice time: {time}";
 

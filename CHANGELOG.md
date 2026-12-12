@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.10.1] - 2026-12-12
+
 ### Fixed
 
 - The statistics screen no longer guesses days before 1.10 from the last practice of each word list, which showed them with only part of their practice time; a day that 1.10.0 already saved this way stays. Time saved without a day is shown as one `Earlier` line at the end, so the lines add up to the total practice time.
@@ -120,7 +122,8 @@ First release.
 - Confirmation questions before ending a practice (`End this session? (y/n)`) and before quitting from the menu (`Quit vocabdrill? (y/n)`).
 - Install script for macOS on Apple silicon, with 15 English–French demo word lists.
 
-[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.10.0...HEAD
+[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.10.1...HEAD
+[1.10.1]: https://github.com/mdev-m/vocabdrill/compare/v1.10.0...v1.10.1
 [1.10.0]: https://github.com/mdev-m/vocabdrill/compare/v1.9.0...v1.10.0
 [1.9.0]: https://github.com/mdev-m/vocabdrill/compare/v1.8.0...v1.9.0
 [1.8.0]: https://github.com/mdev-m/vocabdrill/compare/v1.7.0...v1.8.0

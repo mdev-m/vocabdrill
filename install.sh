@@ -11,8 +11,14 @@ fail() {
   exit 1
 }
 
+case "$(uname -s)" in
+  MINGW* | MSYS* | CYGWIN*)
+    fail "on Windows, run this in PowerShell instead: irm https://github.com/mdev-m/vocabdrill/releases/latest/download/install.ps1 | iex"
+    ;;
+esac
+
 [[ "$(uname -s)" == "Darwin" && "$(uname -m)" == "arm64" ]] \
-  || fail "vocabdrill runs on macOS on Apple silicon only."
+  || fail "vocabdrill runs on macOS on Apple silicon and on Windows only."
 
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT

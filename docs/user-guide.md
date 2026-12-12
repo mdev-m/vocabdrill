@@ -2,7 +2,7 @@
 
 Each section below shows how to do one task. For the exact rules behind them, see the [Reference](reference.md).
 
-All paths are relative to the vocabdrill folder, `~/vocabdrill` after a [quick install](../README.md#quick-install).
+All paths are relative to the vocabdrill folder: after a [quick install](../README.md#quick-install), `~/vocabdrill` on macOS and `%USERPROFILE%\vocabdrill` on Windows.
 
 - [Add a word list](#add-a-word-list)
 - [Add notes and tips to a word list](#add-notes-and-tips-to-a-word-list)
@@ -19,7 +19,7 @@ All paths are relative to the vocabdrill folder, `~/vocabdrill` after a [quick i
 - [Create your own theme](#create-your-own-theme)
 - [Change the default number of repetitions](#change-the-default-number-of-repetitions)
 - [Reset progress](#reset-progress)
-- [Move vocabdrill to another folder or Mac](#move-vocabdrill-to-another-folder-or-mac)
+- [Move vocabdrill to another folder or computer](#move-vocabdrill-to-another-folder-or-computer)
 - [Fix common problems](#fix-common-problems)
 
 ## Add a word list
@@ -99,6 +99,8 @@ Move the file into `content/Archive/`. Files in `Archive/` are not shown in the 
 
 ## Choose a voice
 
+On macOS:
+
 1. List the voices installed on your Mac:
 
    ```sh
@@ -124,6 +126,28 @@ Move the file into `content/Archive/`. Files in `Archive/` are not shown in the 
 With `"Voice": ""`, vocabdrill uses the first listed voice for `TargetLanguage`.
 
 To install more voices, open **System Settings > Accessibility > Spoken Content**, click the info button next to **System voice**, and download the voices you want.
+
+On Windows:
+
+1. List the installed voices in Windows PowerShell, the default tab of Windows Terminal:
+
+   ```powershell
+   Add-Type -AssemblyName System.Speech; (New-Object System.Speech.Synthesis.SpeechSynthesizer).GetInstalledVoices().VoiceInfo | Select-Object Name, Culture
+   ```
+
+   Each line shows a voice name and its language; vocabdrill writes the language as `fr_FR` for `fr-FR`:
+
+   ```
+   Name                       Culture
+   ----                       -------
+   Microsoft Hortense Desktop fr-FR
+   Microsoft Zira Desktop     en-US
+   ```
+
+2. Copy the voice name exactly as listed, for example `Microsoft Hortense Desktop`.
+3. In `configuration\config.json`, set `Voice` to that name, and restart vocabdrill.
+
+To install more voices, open **Settings > Time & language > Speech > Add voices**. vocabdrill sees only the voices in the list above; a voice added in Settings that does not appear there cannot be used yet.
 
 ## Hear each word as it appears
 
@@ -239,9 +263,9 @@ rm ~/vocabdrill/.vocabdrill/statistics.json
 
 To reset one word list, delete its `# vocabdrill-id:` line. vocabdrill then treats it as a new file and gives it a new ID.
 
-## Move vocabdrill to another folder or Mac
+## Move vocabdrill to another folder or computer
 
-Copy the whole vocabdrill folder, including the hidden `.vocabdrill` folder. vocabdrill finds everything relative to its own location.
+Copy the whole vocabdrill folder, including the hidden `.vocabdrill` folder. vocabdrill finds everything relative to its own location. The folder works the same on macOS and Windows, apart from the executable: copy word lists, `configuration`, and `.vocabdrill` into a vocabdrill folder installed on the other system.
 
 If you installed with the install script, `~/.local/bin/vocabdrill` still points to the old folder. Link it again:
 
@@ -249,13 +273,21 @@ If you installed with the install script, `~/.local/bin/vocabdrill` still points
 ln -sf NEW_FOLDER/vocabdrill ~/.local/bin/vocabdrill
 ```
 
-Replace `NEW_FOLDER` with the full path of the new folder.
+Replace `NEW_FOLDER` with the full path of the new folder. On Windows, the install script added `%USERPROFILE%\vocabdrill` to your `PATH`; run `.\vocabdrill.exe` in the new folder, or add the new folder to your `PATH` in **Settings > System > About > Advanced system settings > Environment Variables**.
 
 ## Fix common problems
 
 ### `zsh: command not found: vocabdrill`
 
 `~/.local/bin` is not in your `PATH`. Run `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.zshrc` and open a new Terminal window.
+
+### `vocabdrill : The term 'vocabdrill' is not recognized` on Windows
+
+The PowerShell window was opened before the install. Open a new tab or window. If the message stays, run the install command again: it adds `%USERPROFILE%\vocabdrill` to your user `PATH`.
+
+### `vocabdrill install: vocabdrill is running.` on Windows
+
+A running `vocabdrill.exe` cannot be replaced. Quit vocabdrill in every window, then run the install command again.
 
 ### macOS says "vocabdrill" cannot be opened because Apple cannot check it for malicious software
 
@@ -267,14 +299,15 @@ The file was downloaded with a browser. In the vocabdrill folder, run `xattr -d 
 
 ### `Please widen the window to at least 80 columns.`
 
-Make the Terminal window wider. The message disappears the next time the menu is shown.
+Make the terminal window wider. The message disappears the next time the menu is shown.
 
 ### `Voice is unavailable: no voice found for NAME.`
 
 `NAME` is the `Voice` setting, or `TargetLanguage` when `Voice` is empty.
 
-- If `NAME` is a voice name, it does not match an installed voice. Copy the full name from `say -v '?'`; see [Choose a voice](#choose-a-voice).
+- If `NAME` is a voice name, it does not match an installed voice. Copy the full name from the list of voices; see [Choose a voice](#choose-a-voice).
 - If `NAME` is a language code such as `fr_FR`, no voice for that language is installed. Install one, see [Choose a voice](#choose-a-voice), or set `Voice` to an installed voice.
+- On Windows, a voice added in Settings may still be missing from the list that vocabdrill reads; see [Choose a voice](#choose-a-voice).
 
 ### `Invalid file structure on line N. Each line must be: original<Tab>translation.`
 

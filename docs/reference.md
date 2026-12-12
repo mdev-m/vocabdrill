@@ -13,10 +13,10 @@
 
 ## Folder layout
 
-vocabdrill keeps everything in the folder that contains the `vocabdrill` executable, the app folder. It is laid out as follows, where `CATEGORY` is any folder name you choose:
+vocabdrill keeps everything in the folder that contains the `vocabdrill` executable (`vocabdrill.exe` on Windows), the app folder. It is laid out as follows, where `CATEGORY` is any folder name you choose:
 
 ```
-vocabdrill              the executable
+vocabdrill              the executable (vocabdrill.exe on Windows)
 content/                your word lists
   *.txt                 lists without a category
   CATEGORY/             a category: its lists and subfolders
@@ -210,7 +210,7 @@ Other keys, such as Tab, ↑, and ↓, are ignored.
 | `FileCompletionsForSuccess` | Integer, 1–99 | Completions after which a menu row is shown in the Success color |
 | `Theme` | A built-in theme name, or the name of a file in `configuration/themes/` without `.json`; case-sensitive | Colors |
 | `TargetLanguage` | A locale such as `fr_FR`: two lower-case letters, `_`, two capital letters | Language of the translations, used to pick a voice |
-| `Voice` | A voice name from `say -v '?'`, or `""` | Voice for `pp` and `AutoPlay`; `""` means the first voice for `TargetLanguage` |
+| `Voice` | A voice name from the list of voices (see [Voices](#voices)), or `""` | Voice for `pp` and `AutoPlay`; `""` means the first voice for `TargetLanguage` |
 | `AutoPlay` | `true` or `false`, without quotes; optional, `false` when missing | Speak each word (its [spoken side](#spoken-side)), and wait for Enter or Space after a wrong or empty answer |
 | `PlayAtStart` | `true` or `false`, without quotes; optional, `true` when missing | With `AutoPlay`: `true` speaks when the word appears, `false` after you answer; no effect without `AutoPlay` |
 | `DisplayVocabularyOnStart` | `true` or `false`, without quotes; optional, `true` when missing | Show every word of the list with its translation before the first word |
@@ -247,11 +247,16 @@ Built-in theme files are recreated when they are missing or invalid. A built-in 
 
 During a practice, `Enter the translation:` and tips use a muted color that vocabdrill computes from the theme: 55 % of `Text` mixed with 45 % of `Background`. Only `Great!` and `Wrong.` are shown in color; the correct answer after `Wrong.` is regular text.
 
-vocabdrill uses 24-bit color when the `COLORTERM` environment variable is `truecolor` or `24bit`, as in iTerm2. Otherwise it uses the nearest of the 256 standard terminal colors, as in Terminal.app.
+vocabdrill uses 24-bit color when the `COLORTERM` environment variable is `truecolor` or `24bit`, as in iTerm2, or when `WT_SESSION` is set, as in Windows Terminal. Otherwise it uses the nearest of the 256 standard terminal colors, as in Terminal.app.
 
 ## Voices
 
-vocabdrill speaks with the macOS `say` command. At startup it reads the voices from `say -v '?'`:
+vocabdrill speaks with the voices of the system. At startup it reads the list of installed voices, each with its language:
+
+- On macOS, from the `say` command, as `say -v '?'` lists them.
+- On Windows, from System.Speech, the speech engine of Windows. The language is written as in `TargetLanguage`: `fr-FR` becomes `fr_FR`. Voices added in **Settings > Time & language > Speech** appear only when System.Speech lists them; see [Choose a voice](user-guide.md#choose-a-voice).
+
+Then:
 
 - When `Voice` is set, it must match a listed name, ignoring case. Names of newer voices include the language, for example `Eddy (French (France))`.
 - When `Voice` is `""`, the first listed voice for `TargetLanguage` is used.

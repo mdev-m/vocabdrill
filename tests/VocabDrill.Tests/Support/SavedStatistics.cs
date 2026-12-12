@@ -1,4 +1,3 @@
-using System.Globalization;
 using System.Text.Json;
 
 namespace VocabDrill.Tests.Support;
@@ -12,13 +11,7 @@ internal static class SavedStatistics
             .Select(element => new StatisticsRecord(
                 element.GetProperty("FileId").GetString()!,
                 element.GetProperty("FileCompletions").GetInt32(),
-                element.GetProperty("TotalPracticeSeconds").GetInt64(),
-                element.TryGetProperty("LastPracticeDate", out var date)
-                    ? new RecentPractice(
-                        DateOnly.ParseExact(date.GetString()!, "yyyy-MM-dd", CultureInfo.InvariantCulture),
-                        element.GetProperty("DayPracticeSeconds").GetInt64(),
-                        element.GetProperty("WeekPracticeSeconds").GetInt64())
-                    : null))
+                element.GetProperty("TotalPracticeSeconds").GetInt64()))
             .ToList());
 
     public static List<(string Date, long Seconds)>? ReadDays(string appFolder, string fileId) =>

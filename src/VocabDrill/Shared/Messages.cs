@@ -48,6 +48,8 @@ internal static class Messages
 
     internal const string NoPractice = "No practice yet.";
 
+    internal static string Earlier => throw new NotImplementedException();
+
     internal const string StatisticsReturn = "Press Esc to return to the menu.";
 
     internal static string TodayTime(string time) => $"Today practice time: {time}";

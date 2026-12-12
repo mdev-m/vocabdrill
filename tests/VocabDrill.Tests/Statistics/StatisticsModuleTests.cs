@@ -32,18 +32,12 @@ public sealed class StatisticsModuleTests : IDisposable
 
     private static readonly DateOnly Friday = new(2026, 12, 4);
 
-    private static readonly string[] FieldsWithoutRecentPractice = ["FileCompletions", "FileId", "TotalPracticeSeconds"];
+    private const string RecordWithOldPracticeFields =
+        """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840, "LastPracticeDate": "2026-12-04", "DayPracticeSeconds": 600, "WeekPracticeSeconds": 1800 }]""";
 
-    private static readonly string[] FieldsWithRecentPractice =
-    [
-        "DayPracticeSeconds",
-        "Days",
-        "FileCompletions",
-        "FileId",
-        "LastPracticeDate",
-        "TotalPracticeSeconds",
-        "WeekPracticeSeconds",
-    ];
+    private static readonly string[] FieldsWithoutDays = ["FileCompletions", "FileId", "TotalPracticeSeconds"];
+
+    private static readonly string[] FieldsWithDays = ["Days", "FileCompletions", "FileId", "TotalPracticeSeconds"];
 
     private static readonly FixedTimeProvider Clock = new(
         new DateTimeOffset(2026, 11, 28, 13, 30, 5, TimeSpan.Zero),
@@ -127,7 +121,7 @@ public sealed class StatisticsModuleTests : IDisposable
     }
 
     [Fact]
-    public void Totals_SeveralRecordsWithoutRecentPractice_ReturnsSumOfAllRecordsAsTotal()
+    public void Totals_SeveralRecordsWithoutDays_ReturnsSumOfAllRecordsAsTotal()
     {
         StatisticsRecord[] records =
         [
@@ -156,45 +150,58 @@ public sealed class StatisticsModuleTests : IDisposable
     }
 
     [Fact]
-    public void Totals_ExampleRecords_ReturnsTodayWeekAndTotalSeconds()
+    public void Totals_ExampleRecords_ReturnsTodayAndWeekSummedFromDaysOfAllRecords()
     {
         StatisticsRecord[] records =
         [
-            new("7f3a9c2e", 2, 3720, new RecentPractice(new DateOnly(2026, 12, 4), 600, 1800)),
-            new("0b4d1e85", 1, 300, new RecentPractice(new DateOnly(2026, 11, 30), 300, 300)),
-            new("c1d2e3f4", 1, 900, new RecentPractice(new DateOnly(2026, 11, 29), 900, 900)),
+            new("7f3a9c2e", 2, 1800, Days: DaysFrom("""{ "2026-11-29": 900, "2026-11-30": 300, "2026-12-04": 600 }""")),
+            new("0b4d1e85", 1, 60, Days: DaysFrom("""{ "2026-12-06": 60 }""")),
+            new("c1d2e3f4", 1, 900, Days: DaysFrom("""{ "2026-11-29": 900 }""")),
             new("deadbeef", 0, 61),
         ];
 
         var result = StatisticsModule.Totals(records, Friday);
 
-        Assert.Equal(new PracticeTotals(600, 2100, 4981), result);
+        Assert.Equal(new PracticeTotals(600, 960, 2821), result);
     }
 
     [Theory]
-    [InlineData("2026-12-04", "2026-12-04", 600, 1800, 600, 1800)]
-    [InlineData("2026-12-04", "2026-11-30", 300, 300, 0, 300)]
-    [InlineData("2026-12-04", "2026-11-29", 900, 900, 0, 0)]
-    [InlineData("2026-12-04", "2026-12-06", 200, 700, 0, 700)]
-    [InlineData("2026-12-04", "2026-12-05", 200, 700, 0, 700)]
-    [InlineData("2026-12-04", "2026-12-07", 200, 700, 0, 0)]
-    [InlineData("2026-12-04", "2025-12-04", 200, 700, 0, 0)]
-    [InlineData("2026-12-04", "2027-12-04", 200, 700, 0, 0)]
-    [InlineData("2026-12-06", "2026-11-30", 300, 300, 0, 300)]
-    [InlineData("2026-12-06", "2026-12-06", 200, 700, 200, 700)]
-    [InlineData("2026-12-07", "2026-12-06", 200, 700, 0, 0)]
-    [InlineData("2026-11-30", "2026-11-29", 900, 900, 0, 0)]
-    [InlineData("2027-01-03", "2026-12-28", 300, 300, 0, 300)]
-    [InlineData("2027-01-04", "2027-01-03", 300, 300, 0, 0)]
-    public void Totals_OneRecordWithRecentPractice_ReturnsTodayAndWeekSecondsOfItsPeriod(
+    [InlineData("""{ "2026-11-29": 900, "2026-11-30": 300, "2026-12-04": 600 }""", 600, 900)]
+    [InlineData("""{ "2026-12-06": 60 }""", 0, 60)]
+    [InlineData("""{ "2026-11-29": 900 }""", 0, 0)]
+    [InlineData("""{ }""", 0, 0)]
+    public void Totals_OneRecordWithExampleDays_ReturnsTodayAndWeekSeconds(string days, long expectedToday, long expectedWeek)
+    {
+        StatisticsRecord[] records = [new("7f3a9c2e", 1, 5730, Days: DaysFrom(days))];
+
+        var result = StatisticsModule.Totals(records, Friday);
+
+        Assert.Equal(new PracticeTotals(expectedToday, expectedWeek, 5730), result);
+    }
+
+    [Theory]
+    [InlineData("2026-12-04", "2026-12-04", 600, 600, 600)]
+    [InlineData("2026-12-04", "2026-11-30", 300, 0, 300)]
+    [InlineData("2026-12-04", "2026-11-29", 900, 0, 0)]
+    [InlineData("2026-12-04", "2026-12-06", 200, 0, 200)]
+    [InlineData("2026-12-04", "2026-12-05", 200, 0, 200)]
+    [InlineData("2026-12-04", "2026-12-07", 200, 0, 0)]
+    [InlineData("2026-12-04", "2025-12-04", 200, 0, 0)]
+    [InlineData("2026-12-04", "2027-12-04", 200, 0, 0)]
+    [InlineData("2026-12-06", "2026-11-30", 300, 0, 300)]
+    [InlineData("2026-12-06", "2026-12-06", 200, 200, 200)]
+    [InlineData("2026-12-07", "2026-12-06", 200, 0, 0)]
+    [InlineData("2026-11-30", "2026-11-29", 900, 0, 0)]
+    [InlineData("2027-01-03", "2026-12-28", 300, 0, 300)]
+    [InlineData("2027-01-04", "2027-01-03", 300, 0, 0)]
+    public void Totals_OneRecordWithOneDate_ReturnsTodayAndWeekSecondsOfItsPeriod(
         string today,
-        string lastPracticeDate,
-        long daySeconds,
-        long weekSeconds,
+        string date,
+        long seconds,
         long expectedToday,
         long expectedWeek)
     {
-        StatisticsRecord[] records = [new("7f3a9c2e", 1, 5730, new RecentPractice(Date(lastPracticeDate), daySeconds, weekSeconds))];
+        StatisticsRecord[] records = [new("7f3a9c2e", 1, 5730, Days: new Dictionary<DateOnly, long> { [Date(date)] = seconds })];
 
         var result = StatisticsModule.Totals(records, Date(today));
 
@@ -202,9 +209,20 @@ public sealed class StatisticsModuleTests : IDisposable
     }
 
     [Fact]
-    public void Totals_RecordWithoutRecentPractice_ReturnsZeroTodayAndWeek()
+    public void Totals_RecordWithoutDays_ReturnsZeroTodayAndWeek()
     {
         StatisticsRecord[] records = [new("7f3a9c2e", 3, 1840)];
+
+        var result = StatisticsModule.Totals(records, Friday);
+
+        Assert.Equal(new PracticeTotals(0, 0, 1840), result);
+    }
+
+    [Fact]
+    public void Totals_LoadedRecordWithOnlyOldPracticeFieldsOfToday_ReturnsZeroTodayAndWeek()
+    {
+        _folder.CreateFile(RecordWithOldPracticeFields, DataEntry(StatisticsFileName));
+        var records = StatisticsModule.Load(_folder.Path, Clock);
 
         var result = StatisticsModule.Totals(records, Friday);
 
@@ -234,21 +252,7 @@ public sealed class StatisticsModuleTests : IDisposable
     }
 
     [Fact]
-    public void PracticeDays_RecordWithoutDays_UsesLastPracticeDateWithDaySeconds()
-    {
-        StatisticsRecord[] records =
-        [
-            new("7f3a9c2e", 1, 1840, new RecentPractice(Date("2026-12-02"), 600, 1800)),
-            new("0b4d1e85", 1, 300, Days: new Dictionary<DateOnly, long> { [Date("2026-12-02")] = 45, [Friday] = 300 }),
-        ];
-
-        var result = StatisticsModule.PracticeDays(records);
-
-        Assert.Equal([new DayPractice(Friday, 300), new DayPractice(Date("2026-12-02"), 645)], result);
-    }
-
-    [Fact]
-    public void PracticeDays_RecordWithoutDaysOrRecentPractice_AddsNoDate()
+    public void PracticeDays_RecordWithoutDays_AddsNoDate()
     {
         StatisticsRecord[] records =
         [
@@ -262,9 +266,10 @@ public sealed class StatisticsModuleTests : IDisposable
     }
 
     [Fact]
-    public void PracticeDays_RecordWithRecentPracticeOfZeroSeconds_AddsNoDate()
+    public void PracticeDays_LoadedRecordWithOnlyOldPracticeFields_ReturnsNoDates()
     {
-        StatisticsRecord[] records = [new("7f3a9c2e", 0, 0, new RecentPractice(Friday, 0, 0))];
+        _folder.CreateFile(RecordWithOldPracticeFields, DataEntry(StatisticsFileName));
+        var records = StatisticsModule.Load(_folder.Path, Clock);
 
         var result = StatisticsModule.PracticeDays(records);
 
@@ -319,8 +324,8 @@ public sealed class StatisticsModuleTests : IDisposable
     {
         StatisticsRecord[] records =
         [
-            new("7f3a9c2e", 1, 2_147_483_647, new RecentPractice(Friday, 2_147_483_647, 2_147_483_647)),
-            new("0b4d1e85", 1, 2_147_483_647, new RecentPractice(Friday, 2_147_483_647, 2_147_483_647)),
+            new("7f3a9c2e", 1, 2_147_483_647, Days: new Dictionary<DateOnly, long> { [Friday] = 2_147_483_647 }),
+            new("0b4d1e85", 1, 2_147_483_647, Days: new Dictionary<DateOnly, long> { [Friday] = 2_147_483_647 }),
         ];
 
         var result = StatisticsModule.Totals(records, Friday);
@@ -466,8 +471,8 @@ public sealed class StatisticsModuleTests : IDisposable
 
         Assert.Equal(
             [
-                new StatisticsRecord("7f3a9c2e", 1, 850, new RecentPractice(Friday, 850, 850)),
-                new StatisticsRecord("0b4d1e85", 0, 61, new RecentPractice(Friday, 61, 61)),
+                new StatisticsRecord("7f3a9c2e", 1, 850),
+                new StatisticsRecord("0b4d1e85", 0, 61),
             ],
             result.Select(record => record with { Days = null }));
     }
@@ -667,7 +672,7 @@ public sealed class StatisticsModuleTests : IDisposable
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed, Friday);
 
         Assert.Equal(
-            [new StatisticsRecord("7f3a9c2e", expectedCompletions, 845, new RecentPractice(Friday, 845, 845))],
+            [new StatisticsRecord("7f3a9c2e", expectedCompletions, 845)],
             SavedStatistics.Read(_folder.Path));
     }
 
@@ -689,7 +694,7 @@ public sealed class StatisticsModuleTests : IDisposable
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed, Friday);
 
         Assert.Equal(
-            [new StatisticsRecord("7f3a9c2e", expectedCompletions, 845, new RecentPractice(Friday, 845, 845))],
+            [new StatisticsRecord("7f3a9c2e", expectedCompletions, 845)],
             SavedStatistics.Read(_folder.Path));
     }
 
@@ -705,7 +710,7 @@ public sealed class StatisticsModuleTests : IDisposable
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed, Friday);
 
         Assert.Equal(
-            [new StatisticsRecord("7f3a9c2e", expectedCompletions, 2685, new RecentPractice(Friday, 845, 845))],
+            [new StatisticsRecord("7f3a9c2e", expectedCompletions, 2685)],
             SavedStatistics.Read(_folder.Path));
     }
 
@@ -719,7 +724,7 @@ public sealed class StatisticsModuleTests : IDisposable
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true, Friday);
 
         Assert.Equal(
-            [new StatisticsRecord("7f3a9c2e", 4, 2685, new RecentPractice(Friday, 845, 845))],
+            [new StatisticsRecord("7f3a9c2e", 4, 2685)],
             SavedStatistics.Read(_folder.Path));
     }
 
@@ -741,7 +746,7 @@ public sealed class StatisticsModuleTests : IDisposable
         Assert.Equal(
             [
                 new StatisticsRecord("0b4d1e85", 1, 61),
-                new StatisticsRecord("7f3a9c2e", 4, 1845, new RecentPractice(Friday, 5, 5)),
+                new StatisticsRecord("7f3a9c2e", 4, 1845),
                 new StatisticsRecord("c1d2e3f4", 0, 0),
             ],
             SavedStatistics.Read(_folder.Path));
@@ -767,7 +772,7 @@ public sealed class StatisticsModuleTests : IDisposable
             [
                 new StatisticsRecord("7f3a9c2e", 3, 1840),
                 new StatisticsRecord("c1d2e3f4", 12, 5730),
-                new StatisticsRecord("0b4d1e85", expectedCompletions, 61, new RecentPractice(Friday, 61, 61)),
+                new StatisticsRecord("0b4d1e85", expectedCompletions, 61),
             ],
             SavedStatistics.Read(_folder.Path));
     }
@@ -780,7 +785,7 @@ public sealed class StatisticsModuleTests : IDisposable
         StatisticsModule.RecordPractice(_folder.Path, "0b4d1e85", 61, completed: false, Friday);
 
         Assert.Equal(
-            [new StatisticsRecord("0b4d1e85", 0, 61, new RecentPractice(Friday, 61, 61))],
+            [new StatisticsRecord("0b4d1e85", 0, 61)],
             SavedStatistics.Read(_folder.Path));
     }
 
@@ -791,7 +796,7 @@ public sealed class StatisticsModuleTests : IDisposable
 
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true, Friday);
 
-        Assert.Equal([FieldsWithoutRecentPractice, FieldsWithRecentPractice], ReadSavedFieldNames(_folder.Path));
+        Assert.Equal([FieldsWithoutDays, FieldsWithDays], ReadSavedFieldNames(_folder.Path));
     }
 
     [Fact]
@@ -804,7 +809,7 @@ public sealed class StatisticsModuleTests : IDisposable
         Assert.Equal(
             [
                 new StatisticsRecord("0b4d1e85", 1, 61),
-                new StatisticsRecord("7f3a9c2e", 4, 2685, new RecentPractice(Friday, 845, 845)),
+                new StatisticsRecord("7f3a9c2e", 4, 2685),
             ],
             SavedStatistics.Read(_folder.Path));
     }
@@ -819,7 +824,7 @@ public sealed class StatisticsModuleTests : IDisposable
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 2_147_483_647, completed: false, Friday);
 
         Assert.Equal(
-            [new StatisticsRecord("7f3a9c2e", 3, 4_294_967_294, new RecentPractice(Friday, 2_147_483_647, 2_147_483_647))],
+            [new StatisticsRecord("7f3a9c2e", 3, 4_294_967_294)],
             SavedStatistics.Read(_folder.Path));
     }
 
@@ -855,7 +860,7 @@ public sealed class StatisticsModuleTests : IDisposable
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 845, completed: true, Friday);
 
         Assert.Equal(
-            [new StatisticsRecord("7f3a9c2e", 1, 845, new RecentPractice(Friday, 845, 845))],
+            [new StatisticsRecord("7f3a9c2e", 1, 845)],
             SavedStatistics.Read(_folder.Path));
     }
 
@@ -996,168 +1001,91 @@ public sealed class StatisticsModuleTests : IDisposable
     }
 
     [Fact]
-    public void Load_RecordWithRecentPracticeFields_ReturnsRecordWithRecentPractice()
+    public void Load_RecordWithOldPracticeFields_ReturnsRecordWithoutThem()
     {
-        _folder.CreateFile(RecordWithRecentPractice("\"2026-12-04\"", "600", "1800"), DataEntry(StatisticsFileName));
+        _folder.CreateFile(RecordWithOldPracticeFields, DataEntry(StatisticsFileName));
 
         var result = StatisticsModule.Load(_folder.Path, Clock);
 
-        Assert.Equal([new StatisticsRecord("7f3a9c2e", 3, 1840, new RecentPractice(Friday, 600, 1800))], result);
-    }
-
-    [Fact]
-    public void Load_RecordsWithAndWithoutRecentPracticeFields_ReturnsEachRecordAsStored()
-    {
-        _folder.CreateFile(
-            """
-            [
-              { "FileId": "0b4d1e85", "FileCompletions": 1, "TotalPracticeSeconds": 61 },
-              {
-                "WeekPracticeSeconds": 400,
-                "FileId": "7f3a9c2e",
-                "DayPracticeSeconds": 50,
-                "FileCompletions": 3,
-                "LastPracticeDate": "2026-12-02",
-                "TotalPracticeSeconds": 1840
-              }
-            ]
-            """,
-            DataEntry(StatisticsFileName));
-
-        var result = StatisticsModule.Load(_folder.Path, Clock);
-
-        Assert.Equal(
-            [
-                new StatisticsRecord("0b4d1e85", 1, 61),
-                new StatisticsRecord("7f3a9c2e", 3, 1840, new RecentPractice(new DateOnly(2026, 12, 2), 50, 400)),
-            ],
-            result);
-    }
-
-    [Fact]
-    public void Load_RecentPracticeSecondsAtLongMaxValue_ReturnsExactValues()
-    {
-        _folder.CreateFile(
-            """
-            [{
-              "FileId": "7f3a9c2e",
-              "FileCompletions": 3,
-              "TotalPracticeSeconds": 9223372036854775807,
-              "LastPracticeDate": "2026-12-04",
-              "DayPracticeSeconds": 9223372036854775807,
-              "WeekPracticeSeconds": 9223372036854775807
-            }]
-            """,
-            DataEntry(StatisticsFileName));
-
-        var result = StatisticsModule.Load(_folder.Path, Clock);
-
-        Assert.Equal(
-            [new StatisticsRecord("7f3a9c2e", 3, long.MaxValue, new RecentPractice(Friday, long.MaxValue, long.MaxValue))],
-            result);
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 3, 1840)], result);
     }
 
     [Theory]
-    [MemberData(nameof(InvalidRecentPracticeContents))]
-    public void Load_InvalidRecentPracticeFields_ReturnsNoRecords(string content)
+    [MemberData(nameof(OldPracticeFieldsContents))]
+    public void Load_OldPracticeFieldsWithAnyValues_ReturnsRecordIgnoringThem(string content)
     {
         _folder.CreateFile(content, DataEntry(StatisticsFileName));
 
         var result = StatisticsModule.Load(_folder.Path, Clock);
 
-        Assert.Empty(result);
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 3, 1840)], result);
     }
 
     [Theory]
-    [MemberData(nameof(InvalidRecentPracticeContents))]
-    public void Load_InvalidRecentPracticeFields_RenamesFileToBackupWithIdenticalBytes(string content)
-    {
-        var original = _folder.CreateFile(content, DataEntry(StatisticsFileName));
-        var originalBytes = File.ReadAllBytes(original);
-
-        StatisticsModule.Load(_folder.Path, Clock);
-
-        var backup = Path.Combine(DataFolder, BackupFileName);
-        Assert.Equal([backup], Directory.GetFileSystemEntries(DataFolder));
-        Assert.Equal(originalBytes, File.ReadAllBytes(backup));
-    }
-
-    [Theory]
-    [MemberData(nameof(InvalidRecentPracticeContents))]
-    public void RecordPractice_InvalidRecentPracticeFields_LeavesFileBytesUnchanged(string content)
+    [MemberData(nameof(OldPracticeFieldsContents))]
+    public void Load_OldPracticeFieldsWithAnyValues_LeavesFileInPlaceWithoutBackup(string content)
     {
         var path = _folder.CreateFile(content, DataEntry(StatisticsFileName));
         var originalBytes = File.ReadAllBytes(path);
 
-        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 120, completed: true, Friday);
+        StatisticsModule.Load(_folder.Path, Clock);
 
+        Assert.Equal([path], Directory.GetFileSystemEntries(DataFolder));
         Assert.Equal(originalBytes, File.ReadAllBytes(path));
     }
 
-    [Fact]
-    public void RecordPractice_NewRecord_WritesRecentPracticeFieldsAsDateStringAndNumbers()
+    [Theory]
+    [MemberData(nameof(OldPracticeFieldsContents))]
+    public void RecordPractice_OldPracticeFieldsWithAnyValues_WritesRecordWithoutThem(string content)
     {
+        _folder.CreateFile(content, DataEntry(StatisticsFileName));
+
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 120, completed: true, Friday);
 
-        var fields = ReadSavedRawFields(_folder.Path, "7f3a9c2e");
-        Assert.Equal("\"2026-12-04\"", fields.GetValueOrDefault("LastPracticeDate"));
-        Assert.Equal("120", fields.GetValueOrDefault("DayPracticeSeconds"));
-        Assert.Equal("120", fields.GetValueOrDefault("WeekPracticeSeconds"));
+        Assert.Equal([FieldsWithDays], ReadSavedFieldNames(_folder.Path));
     }
 
-    [Fact]
-    public void RecordPractice_NewRecord_StoresSecondsAsDayAndWeekOfSaveDate()
-    {
-        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 120, completed: true, Friday);
-
-        Assert.Equal(
-            [new StatisticsRecord("7f3a9c2e", 1, 120, new RecentPractice(Friday, 120, 120))],
-            SavedStatistics.Read(_folder.Path));
-    }
-
-    [Fact]
-    public void RecordPractice_RecordWithoutRecentPractice_StoresSecondsAsDayAndWeekOfSaveDate()
+    [Theory]
+    [InlineData("2026-12-02", 50, 50)]
+    [InlineData("2026-12-04", 30, 400)]
+    public void RecordPractice_RecordWithOnlyOldPracticeFields_WritesDaysWithSaveDateOnly(
+        string lastPracticeDate,
+        long daySeconds,
+        long weekSeconds)
     {
         _folder.CreateFile(
-            """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""",
+            RecordWithFields($"\"LastPracticeDate\": \"{lastPracticeDate}\", \"DayPracticeSeconds\": {daySeconds}, \"WeekPracticeSeconds\": {weekSeconds}"),
             DataEntry(StatisticsFileName));
 
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 120, completed: true, Friday);
 
-        Assert.Equal(
-            [new StatisticsRecord("7f3a9c2e", 4, 1960, new RecentPractice(Friday, 120, 120))],
-            SavedStatistics.Read(_folder.Path));
-    }
-
-    [Theory]
-    [InlineData("2026-12-04", "2026-12-04", 170, 520)]
-    [InlineData("2026-12-02", "2026-12-04", 120, 520)]
-    [InlineData("2026-11-30", "2026-12-04", 120, 520)]
-    [InlineData("2026-12-04", "2026-12-06", 120, 520)]
-    [InlineData("2026-11-29", "2026-12-04", 120, 120)]
-    [InlineData("2026-12-06", "2026-12-07", 120, 120)]
-    [InlineData("2025-12-04", "2026-12-04", 120, 120)]
-    [InlineData("2026-12-31", "2027-01-03", 120, 520)]
-    [InlineData("2027-01-03", "2027-01-04", 120, 120)]
-    [InlineData("2026-12-05", "2026-12-04", 120, 520)]
-    [InlineData("2026-12-10", "2026-12-04", 120, 120)]
-    public void RecordPractice_RecordWithRecentPractice_StoresDayAndWeekByDateOfSave(
-        string lastPracticeDate,
-        string saveDate,
-        long expectedDaySeconds,
-        long expectedWeekSeconds)
-    {
-        _folder.CreateFile(RecordWithRecentPractice($"\"{lastPracticeDate}\"", "50", "400"), DataEntry(StatisticsFileName));
-
-        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 120, completed: true, Date(saveDate));
-
-        Assert.Equal(
-            [new StatisticsRecord("7f3a9c2e", 4, 1960, new RecentPractice(Date(saveDate), expectedDaySeconds, expectedWeekSeconds))],
-            SavedStatistics.Read(_folder.Path));
+        AssertSavedDays("""{ "2026-12-04": 120 }""", "7f3a9c2e");
     }
 
     [Fact]
-    public void RecordPractice_OtherRecordWithRecentPractice_KeepsItsRecentPracticeUnchanged()
+    public void RecordPractice_NewRecord_WritesFileIdCompletionsTotalThenDays()
+    {
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 120, completed: true, Friday);
+
+        var names = SavedStatistics.ReadJson(_folder.Path, root => root[0].EnumerateObject().Select(property => property.Name).ToList());
+        Assert.Equal(["FileId", "FileCompletions", "TotalPracticeSeconds", "Days"], names);
+    }
+
+    [Fact]
+    public void RecordPractice_ExistingRecordWithOldPracticeFieldsAndDays_WritesFileIdCompletionsTotalThenDays()
+    {
+        _folder.CreateFile(
+            RecordWithFields(""" "Days": { "2026-12-02": 50 }, "LastPracticeDate": "2026-12-02", "DayPracticeSeconds": 50, "WeekPracticeSeconds": 50 """),
+            DataEntry(StatisticsFileName));
+
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 120, completed: true, Friday);
+
+        var names = SavedStatistics.ReadJson(_folder.Path, root => root[0].EnumerateObject().Select(property => property.Name).ToList());
+        Assert.Equal(["FileId", "FileCompletions", "TotalPracticeSeconds", "Days"], names);
+    }
+
+    [Fact]
+    public void RecordPractice_OtherRecordWithOldPracticeFields_WritesItWithoutThem()
     {
         _folder.CreateFile(
             """
@@ -1177,16 +1105,33 @@ public sealed class StatisticsModuleTests : IDisposable
 
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 120, completed: false, Friday);
 
+        Assert.Equal([FieldsWithoutDays, FieldsWithDays], ReadSavedFieldNames(_folder.Path));
+    }
+
+    [Fact]
+    public void RecordPractice_OtherRecordWithOldPracticeFields_KeepsItsKnownValues()
+    {
+        _folder.CreateFile(
+            """
+            [
+              { "FileId": "c1d2e3f4", "FileCompletions": 12, "TotalPracticeSeconds": 5730, "LastPracticeDate": "2026-11-29", "DayPracticeSeconds": 900, "WeekPracticeSeconds": 900 },
+              { "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }
+            ]
+            """,
+            DataEntry(StatisticsFileName));
+
+        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 120, completed: false, Friday);
+
         Assert.Equal(
             [
-                new StatisticsRecord("c1d2e3f4", 12, 5730, new RecentPractice(new DateOnly(2026, 11, 29), 900, 900)),
-                new StatisticsRecord("7f3a9c2e", 3, 1960, new RecentPractice(Friday, 120, 120)),
+                new StatisticsRecord("c1d2e3f4", 12, 5730),
+                new StatisticsRecord("7f3a9c2e", 3, 1960),
             ],
             SavedStatistics.Read(_folder.Path));
     }
 
     [Fact]
-    public void RecordPractice_OtherRecordWithoutRecentPractice_WritesItWithoutRecentPracticeFields()
+    public void RecordPractice_OtherRecordWithoutDays_WritesItWithoutDays()
     {
         _folder.CreateFile(
             """
@@ -1199,11 +1144,11 @@ public sealed class StatisticsModuleTests : IDisposable
 
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 120, completed: false, Friday);
 
-        Assert.Equal([FieldsWithoutRecentPractice, FieldsWithRecentPractice], ReadSavedFieldNames(_folder.Path));
+        Assert.Equal([FieldsWithoutDays, FieldsWithDays], ReadSavedFieldNames(_folder.Path));
     }
 
     [Fact]
-    public void RecordPractice_OtherRecordWithRecentPracticeWithoutDays_WritesItWithoutDays()
+    public void RecordPractice_OtherRecordWithOldPracticeFieldsWithoutDays_WritesItWithoutDays()
     {
         _folder.CreateFile(
             """
@@ -1234,7 +1179,7 @@ public sealed class StatisticsModuleTests : IDisposable
     }
 
     [Fact]
-    public void Load_RecordWithDaysWithoutRecentPractice_ReturnsItsPracticeDays()
+    public void Load_RecordWithOnlyDays_ReturnsItsPracticeDays()
     {
         _folder.CreateFile(RecordWithFields("""  "Days": { "2026-11-30": 300 } """), DataEntry(StatisticsFileName));
 
@@ -1244,7 +1189,7 @@ public sealed class StatisticsModuleTests : IDisposable
     }
 
     [Fact]
-    public void Load_RecordWithEmptyDaysAndRecentPractice_ReturnsNoPracticeDays()
+    public void Load_RecordWithEmptyDaysAndOldPracticeFields_ReturnsNoPracticeDays()
     {
         _folder.CreateFile(
             RecordWithFields("""  "LastPracticeDate": "2026-12-04", "DayPracticeSeconds": 600, "WeekPracticeSeconds": 1800, "Days": {} """),
@@ -1268,17 +1213,17 @@ public sealed class StatisticsModuleTests : IDisposable
     }
 
     [Fact]
-    public void Load_RecordWithoutDays_ReturnsLastPracticeDateAsOnlyPracticeDay()
+    public void Load_RecordWithOnlyOldPracticeFields_ReturnsRecordWithoutDays()
     {
-        _folder.CreateFile(RecordWithRecentPractice("\"2026-12-02\"", "50", "400"), DataEntry(StatisticsFileName));
+        _folder.CreateFile(RecordWithOldPracticeFields, DataEntry(StatisticsFileName));
 
         var result = StatisticsModule.Load(_folder.Path, Clock);
 
-        Assert.Equal([(new DateOnly(2026, 12, 2), 50L)], PracticeDaysOf(Assert.Single(result)));
+        Assert.Null(Assert.Single(result).Days);
     }
 
     [Fact]
-    public void Load_RecordWithoutDaysOrRecentPractice_ReturnsNoPracticeDays()
+    public void Load_RecordWithoutDays_ReturnsNoPracticeDays()
     {
         _folder.CreateFile(
             """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""",
@@ -1327,32 +1272,11 @@ public sealed class StatisticsModuleTests : IDisposable
     }
 
     [Theory]
-    [InlineData("""{ "2026-12-02": 50 }""", "2026-12-02", 50, """{ "2026-12-02": 50, "2026-12-04": 120 }""")]
-    [InlineData("""{ "2026-12-04": 30 }""", "2026-12-04", 30, """{ "2026-12-04": 150 }""")]
-    public void RecordPractice_RecordWithDays_AddsSecondsToSaveDateInDays(
-        string daysBefore,
-        string lastPracticeDate,
-        long daySeconds,
-        string expectedDays)
+    [InlineData("""{ "2026-12-02": 50 }""", """{ "2026-12-02": 50, "2026-12-04": 120 }""")]
+    [InlineData("""{ "2026-12-04": 30 }""", """{ "2026-12-04": 150 }""")]
+    public void RecordPractice_RecordWithDays_AddsSecondsToSaveDateInDays(string daysBefore, string expectedDays)
     {
-        _folder.CreateFile(
-            RecordWithFields($"\"LastPracticeDate\": \"{lastPracticeDate}\", \"DayPracticeSeconds\": {daySeconds}, \"WeekPracticeSeconds\": 400, \"Days\": {daysBefore}"),
-            DataEntry(StatisticsFileName));
-
-        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 120, completed: true, Friday);
-
-        AssertSavedDays(expectedDays, "7f3a9c2e");
-    }
-
-    [Theory]
-    [InlineData("2026-12-02", 50, """{ "2026-12-02": 50, "2026-12-04": 120 }""")]
-    [InlineData("2026-12-04", 30, """{ "2026-12-04": 150 }""")]
-    public void RecordPractice_RecordWithoutDays_AddsSecondsToLastPracticeDayInDays(
-        string lastPracticeDate,
-        long daySeconds,
-        string expectedDays)
-    {
-        _folder.CreateFile(RecordWithRecentPractice($"\"{lastPracticeDate}\"", $"{daySeconds}", "400"), DataEntry(StatisticsFileName));
+        _folder.CreateFile(RecordWithFields($"\"Days\": {daysBefore}"), DataEntry(StatisticsFileName));
 
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 120, completed: true, Friday);
 
@@ -1360,7 +1284,7 @@ public sealed class StatisticsModuleTests : IDisposable
     }
 
     [Fact]
-    public void RecordPractice_RecordWithoutDaysOrRecentPractice_WritesDaysWithSaveDateOnly()
+    public void RecordPractice_RecordWithoutDays_WritesDaysWithSaveDateOnly()
     {
         _folder.CreateFile(
             """[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840 }]""",
@@ -1388,16 +1312,6 @@ public sealed class StatisticsModuleTests : IDisposable
     }
 
     [Fact]
-    public void RecordPractice_RecordWithDaysWithoutRecentPractice_AddsSaveDateToDays()
-    {
-        _folder.CreateFile(RecordWithFields("""  "Days": { "2026-12-02": 50 } """), DataEntry(StatisticsFileName));
-
-        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 120, completed: true, Friday);
-
-        AssertSavedDays("""{ "2026-12-02": 50, "2026-12-04": 120 }""", "7f3a9c2e");
-    }
-
-    [Fact]
     public void RecordPractice_DaysInFileOutOfOrder_WritesDatesInAscendingOrder()
     {
         _folder.CreateFile(
@@ -1407,15 +1321,6 @@ public sealed class StatisticsModuleTests : IDisposable
         StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 120, completed: true, Friday);
 
         AssertSavedDays("""{ "2026-11-30": 300, "2026-12-02": 50, "2026-12-04": 120, "2026-12-10": 70 }""", "7f3a9c2e");
-    }
-
-    [Fact]
-    public void RecordPractice_NewRecord_WritesDaysAfterWeekPracticeSeconds()
-    {
-        StatisticsModule.RecordPractice(_folder.Path, "7f3a9c2e", 120, completed: true, Friday);
-
-        var names = SavedStatistics.ReadJson(_folder.Path, root => root[0].EnumerateObject().Select(property => property.Name).ToList());
-        Assert.Equal(["WeekPracticeSeconds", "Days"], names.SkipWhile(name => name != "WeekPracticeSeconds"));
     }
 
     [Fact]
@@ -1469,36 +1374,26 @@ public sealed class StatisticsModuleTests : IDisposable
         RecordWithFields("""  "Days": { "2026-12-02": 50, "2026-12-04": 30, "2026-12-04": 30 } """),
     };
 
-    public static TheoryData<string> InvalidRecentPracticeContents() => new()
+    public static TheoryData<string> OldPracticeFieldsContents() => new()
     {
+        RecordWithOldPracticeFields,
         RecordWithFields("""  "LastPracticeDate": "2026-12-04" """),
         RecordWithFields("""  "DayPracticeSeconds": 600 """),
         RecordWithFields("""  "WeekPracticeSeconds": 1800 """),
         RecordWithFields("""  "LastPracticeDate": "2026-12-04", "DayPracticeSeconds": 600 """),
-        RecordWithFields("""  "LastPracticeDate": "2026-12-04", "WeekPracticeSeconds": 1800 """),
         RecordWithFields("""  "DayPracticeSeconds": 600, "WeekPracticeSeconds": 1800 """),
-        RecordWithRecentPractice("\"2026-12-4\"", "600", "1800"),
-        RecordWithRecentPractice("\"2026-02-30\"", "600", "1800"),
-        RecordWithRecentPractice("\"04.12.2026\"", "600", "1800"),
-        RecordWithRecentPractice("\"2026-12-04T10:00:00\"", "600", "1800"),
-        RecordWithRecentPractice("\"\"", "600", "1800"),
-        RecordWithRecentPractice("\" 2026-12-04\"", "600", "1800"),
-        RecordWithRecentPractice("\"2026-12-04 \"", "600", "1800"),
-        RecordWithRecentPractice("20261204", "600", "1800"),
-        RecordWithRecentPractice("null", "600", "1800"),
-        RecordWithRecentPractice("\"2026-12-04\"", "-1", "1800"),
-        RecordWithRecentPractice("\"2026-12-04\"", "1.5", "1800"),
-        RecordWithRecentPractice("\"2026-12-04\"", "600.0", "1800"),
-        RecordWithRecentPractice("\"2026-12-04\"", "1e3", "1800"),
-        RecordWithRecentPractice("\"2026-12-04\"", "\"600\"", "1800"),
-        RecordWithRecentPractice("\"2026-12-04\"", "null", "1800"),
-        RecordWithRecentPractice("\"2026-12-04\"", "9223372036854775808", "1800"),
-        RecordWithRecentPractice("\"2026-12-04\"", "600", "-1"),
-        RecordWithRecentPractice("\"2026-12-04\"", "600", "1.5"),
-        RecordWithRecentPractice("\"2026-12-04\"", "600", "1e3"),
-        RecordWithRecentPractice("\"2026-12-04\"", "600", "\"1800\""),
-        RecordWithRecentPractice("\"2026-12-04\"", "600", "null"),
-        RecordWithRecentPractice("\"2026-12-04\"", "600", "9223372036854775808"),
+        RecordWithOldFieldValues("\"2026-02-30\"", "600", "1800"),
+        RecordWithOldFieldValues("\"04.12.2026\"", "600", "1800"),
+        RecordWithOldFieldValues("\"été\"", "600", "1800"),
+        RecordWithOldFieldValues("null", "600", "1800"),
+        RecordWithOldFieldValues("20261204", "600", "1800"),
+        RecordWithOldFieldValues("\"2026-12-04\"", "-1", "1800"),
+        RecordWithOldFieldValues("\"2026-12-04\"", "1.5", "1800"),
+        RecordWithOldFieldValues("\"2026-12-04\"", "\"600\"", "1800"),
+        RecordWithOldFieldValues("\"2026-12-04\"", "9223372036854775808", "1800"),
+        RecordWithOldFieldValues("\"2026-12-04\"", "600", "-1"),
+        RecordWithOldFieldValues("\"2026-12-04\"", "600", "null"),
+        RecordWithOldFieldValues("{}", "[]", "{ \"Day\": \"lundi\" }"),
     };
 
     public static TheoryData<string> InvalidContents() => new()
@@ -1563,7 +1458,7 @@ public sealed class StatisticsModuleTests : IDisposable
     private static string RecordWithFields(string fields) =>
         $$"""[{ "FileId": "7f3a9c2e", "FileCompletions": 3, "TotalPracticeSeconds": 1840, {{fields}} }]""";
 
-    private static string RecordWithRecentPractice(string date, string daySeconds, string weekSeconds) =>
+    private static string RecordWithOldFieldValues(string date, string daySeconds, string weekSeconds) =>
         RecordWithFields($"\"LastPracticeDate\": {date}, \"DayPracticeSeconds\": {daySeconds}, \"WeekPracticeSeconds\": {weekSeconds}");
 
     private static DateOnly Date(string text) => DateOnly.ParseExact(text, "yyyy-MM-dd", CultureInfo.InvariantCulture);
@@ -1586,7 +1481,13 @@ public sealed class StatisticsModuleTests : IDisposable
             .ToList());
 
     private static List<(DateOnly, long)> PracticeDaysOf(StatisticsRecord record) =>
-        record.PracticeDays().OrderBy(day => day.Key).Select(day => (day.Key, day.Value)).ToList();
+        (record.Days ?? new Dictionary<DateOnly, long>()).OrderBy(day => day.Key).Select(day => (day.Key, day.Value)).ToList();
+
+    private static Dictionary<DateOnly, long> DaysFrom(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        return document.RootElement.EnumerateObject().ToDictionary(day => Date(day.Name), day => day.Value.GetInt64());
+    }
 
     private void AssertSavedDays(string expectedDays, string fileId)
     {

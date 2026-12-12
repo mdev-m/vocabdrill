@@ -11,6 +11,8 @@ internal static class StatisticsScreen
 
     internal static int PageCount(int dayCount) => Pages.PageCount(dayCount);
 
+    internal static int PageCount(IReadOnlyList<DayPractice> days, long totalSeconds) => throw new NotImplementedException();
+
     internal static IReadOnlyList<string> Render(IReadOnlyList<DayPractice> days, long totalSeconds, int page)
     {
         List<string> lines =

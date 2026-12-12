@@ -2,7 +2,9 @@
   "stryker-config": {
     "project": "VocabDrill.csproj",
     "mutate": [
-      "!**/Program.cs"
+      "!**/Program.cs",
+      "!**/Voice/WindowsSpeechEngine.cs",
+      "!**/Input/WindowsConsoleTerminal.cs"
     ],
     "reporters": [
       "progress",

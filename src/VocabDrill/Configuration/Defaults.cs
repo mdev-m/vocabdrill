@@ -29,5 +29,7 @@ internal static class Defaults
         new("Gruvbox", new Theme("#282828", "#EBDBB2", "#B8BB26", "#FB4934", "#FABD2F")),
         new("Dracula", new Theme("#282A36", "#F8F8F2", "#50FA7B", "#FF5555", "#F1FA8C")),
         new("Monokai", new Theme("#272822", "#F8F8F2", "#A6E22E", "#F92672", "#E6DB74")),
+        new("Latte", new Theme("#EFF1F5", "#4C4F69", "#2E7D1F", "#D20F39", "#A0620F")),
+        new("Paper", new Theme("#F7F0E1", "#433422", "#3F6B2A", "#A33A2B", "#8A5A12")),
     ];
 }

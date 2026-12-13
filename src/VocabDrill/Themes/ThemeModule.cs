@@ -32,12 +32,10 @@ internal static partial class ThemeModule
 
     internal static ThemeLoad Load(string appFolder, string name)
     {
-        var themesFolder = Path.Combine(appFolder, AppPaths.ConfigFolder, AppPaths.ThemesFolder);
-        var path = Path.Combine(themesFolder, name + AppPaths.JsonExtension);
+        var themesFolder = ThemesFolder(appFolder);
+        var path = ThemePath(themesFolder, name);
         var builtIn = FindBuiltIn(name);
-        var fileTheme = ContentFile.TryReadBytes(path, File.ReadAllBytes, out var bytes, out _)
-            ? ParseTheme(ContentFile.WithoutBom(bytes), builtIn?.Notes)
-            : null;
+        var fileTheme = ReadTheme(path, builtIn);
         if (fileTheme is not null)
         {
             return new ThemeLoad(fileTheme, false);
@@ -52,7 +50,29 @@ internal static partial class ThemeModule
         return new ThemeLoad(builtIn, false);
     }
 
-    internal static void RestoreBuiltIns(string appFolder) => throw new NotImplementedException();
+    internal static void RestoreBuiltIns(string appFolder)
+    {
+        var themesFolder = ThemesFolder(appFolder);
+        foreach (var (name, builtIn) in Defaults.BuiltInThemes)
+        {
+            var path = ThemePath(themesFolder, name);
+            if (ReadTheme(path, builtIn) is null)
+            {
+                Recreate(themesFolder, path, builtIn);
+            }
+        }
+    }
+
+    private static string ThemesFolder(string appFolder) =>
+        Path.Combine(appFolder, AppPaths.ConfigFolder, AppPaths.ThemesFolder);
+
+    private static string ThemePath(string themesFolder, string name) =>
+        Path.Combine(themesFolder, name + AppPaths.JsonExtension);
+
+    private static Theme? ReadTheme(string path, Theme? builtIn) =>
+        ContentFile.TryReadBytes(path, File.ReadAllBytes, out var bytes, out _)
+            ? ParseTheme(ContentFile.WithoutBom(bytes), builtIn?.Notes)
+            : null;
 
     internal static bool IsTrueColor(string? colorTerm, string? wtSession) =>
         colorTerm is "truecolor" or "24bit" || !string.IsNullOrEmpty(wtSession);

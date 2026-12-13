@@ -51,7 +51,7 @@ The executable resolves every path from its own location. The executable require
 
 1. Set console encodings to UTF-8.
 2. Load and validate `configuration/config.json` (§6).
-3. Load and validate the configured theme (§7). Apply the theme: fill the screen with the background color.
+3. Recreate missing or invalid built-in theme files (§7.3). Load and validate the configured theme (§7). Apply the theme: fill the screen with the background color.
 4. Ensure the terminal is at least 80 columns wide (§8).
 5. Resolve the voice (§12).
 6. Show the menu (§9).
@@ -220,10 +220,12 @@ The Muted color is not in the theme file; it is computed from the theme: each ch
 | Gruvbox | #282828 | #EBDBB2 | #B8BB26 | #FB4934 | #FABD2F |
 | Dracula | #282A36 | #F8F8F2 | #50FA7B | #FF5555 | #F1FA8C |
 | Monokai | #272822 | #F8F8F2 | #A6E22E | #F92672 | #E6DB74 |
+| Latte | #EFF1F5 | #4C4F69 | #2E7D1F | #D20F39 | #A0620F |
+| Paper | #F7F0E1 | #433422 | #3F6B2A | #A33A2B | #8A5A12 |
 
 ### 7.3 Loading and recovery
 
-- Built-in theme file missing or invalid (including a missing `themes/` folder): recreate it from the hard-coded definition without asking. The file is written in the layout of §7.1, with all five colors (UTF-8 without BOM, LF line endings, upper-case hex). When it cannot be written, the hard-coded definition is used for this session without a message.
+- At startup every built-in theme file that is missing or invalid (including a missing `themes/` folder) is recreated from the hard-coded definition without asking, whichever theme is configured. The file is written in the layout of §7.1, with all five colors (UTF-8 without BOM, LF line endings, upper-case hex). When a file cannot be written, it is skipped without a message; for the configured theme the hard-coded definition is used for this session.
 - Custom theme file invalid: use the hard-coded Dark theme for this session and show `Theme file {name}.json is invalid. Using Dark.` above the menu.
 - Rendering: 24-bit color when the `COLORTERM` environment variable is `truecolor` or `24bit`, or when the `WT_SESSION` environment variable is set and not empty (Windows Terminal); otherwise the nearest color of the 256-color palette. Colors are set with SGR sequences: `ESC[38;2;{r};{g};{b}m` and `ESC[48;2;{r};{g};{b}m` for 24-bit, `ESC[38;5;{n}m` and `ESC[48;5;{n}m` for 256 colors; `ESC[0m` resets.
 - Nearest color: the palette entry 16–255 with the smallest squared RGB distance; on a tie, the lowest index. Cube levels are 0, 95, 135, 175, 215, 255; grays are 8 + 10·k for k = 0…23. Entries 0–15 are skipped.
@@ -770,6 +772,7 @@ content/Empty/
 | Default content | valid |
 | `WordRepetitionsAmount: 0` or `100` | invalid |
 | `Theme: "Nord"` with `themes/Nord.json` deleted | valid; Nord.json recreated |
+| `Theme: "Dark"`, `themes/` folder absent | valid; all ten built-in theme files created |
 | `Theme: "Custom"`, `themes/Custom.json` absent | invalid |
 | `TargetLanguage: "french"` | invalid |
 | Missing `Voice` field | invalid |

@@ -93,6 +93,8 @@ public sealed class ThemeModuleTests : IDisposable
     [InlineData("Gruvbox", "#282828", "#EBDBB2", "#B8BB26", "#FB4934", "#FABD2F")]
     [InlineData("Dracula", "#282A36", "#F8F8F2", "#50FA7B", "#FF5555", "#F1FA8C")]
     [InlineData("Monokai", "#272822", "#F8F8F2", "#A6E22E", "#F92672", "#E6DB74")]
+    [InlineData("Latte", "#EFF1F5", "#4C4F69", "#2E7D1F", "#D20F39", "#A0620F")]
+    [InlineData("Paper", "#F7F0E1", "#433422", "#3F6B2A", "#A33A2B", "#8A5A12")]
     public void Load_BuiltInFileMissing_ReturnsBuiltInTheme(string name, string background, string text, string success, string error, string notes)
     {
         _folder.CreateFolder(ThemesFolderName);
@@ -111,6 +113,8 @@ public sealed class ThemeModuleTests : IDisposable
     [InlineData("Gruvbox", "#282828", "#EBDBB2", "#B8BB26", "#FB4934", "#FABD2F")]
     [InlineData("Dracula", "#282A36", "#F8F8F2", "#50FA7B", "#FF5555", "#F1FA8C")]
     [InlineData("Monokai", "#272822", "#F8F8F2", "#A6E22E", "#F92672", "#E6DB74")]
+    [InlineData("Latte", "#EFF1F5", "#4C4F69", "#2E7D1F", "#D20F39", "#A0620F")]
+    [InlineData("Paper", "#F7F0E1", "#433422", "#3F6B2A", "#A33A2B", "#8A5A12")]
     public void Load_BuiltInFileMissing_CreatesFileInSpecLayout(string name, string background, string text, string success, string error, string notes)
     {
         _folder.CreateFolder(ThemesFolderName);
@@ -362,6 +366,8 @@ public sealed class ThemeModuleTests : IDisposable
     [InlineData("Gruvbox", "#FABD2F")]
     [InlineData("Dracula", "#F1FA8C")]
     [InlineData("Monokai", "#E6DB74")]
+    [InlineData("Latte", "#A0620F")]
+    [InlineData("Paper", "#8A5A12")]
     public void Load_BuiltInNamedFileWithoutNotes_ReturnsBuiltInNotes(string name, string notes)
     {
         WriteTheme(name, OceanContent);
@@ -485,6 +491,176 @@ public sealed class ThemeModuleTests : IDisposable
         ThemeModule.Load(_folder.Path, "Ocean");
 
         Assert.Empty(Directory.EnumerateFileSystemEntries(configurationFolder));
+    }
+
+    [Theory]
+    [InlineData("Dark", "#1E1E1E", "#FFFFFF", "#4EC94E", "#F14C4C", "#FFD700")]
+    [InlineData("Light", "#FFFFFF", "#1E1E1E", "#107C10", "#C50F1F", "#986801")]
+    [InlineData("Blue", "#012456", "#FFFFFF", "#3BD16F", "#FF6B6B", "#FFD700")]
+    [InlineData("SolarizedDark", "#002B36", "#93A1A1", "#859900", "#DC322F", "#B58900")]
+    [InlineData("Nord", "#2E3440", "#ECEFF4", "#A3BE8C", "#BF616A", "#EBCB8B")]
+    [InlineData("Gruvbox", "#282828", "#EBDBB2", "#B8BB26", "#FB4934", "#FABD2F")]
+    [InlineData("Dracula", "#282A36", "#F8F8F2", "#50FA7B", "#FF5555", "#F1FA8C")]
+    [InlineData("Monokai", "#272822", "#F8F8F2", "#A6E22E", "#F92672", "#E6DB74")]
+    [InlineData("Latte", "#EFF1F5", "#4C4F69", "#2E7D1F", "#D20F39", "#A0620F")]
+    [InlineData("Paper", "#F7F0E1", "#433422", "#3F6B2A", "#A33A2B", "#8A5A12")]
+    public void RestoreBuiltIns_ThemesFolderMissing_CreatesFileInSpecLayout(string name, string background, string text, string success, string error, string notes)
+    {
+        _folder.CreateFolder("configuration");
+
+        ThemeModule.RestoreBuiltIns(_folder.Path);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(Layout(background, text, success, error, notes)), File.ReadAllBytes(ThemePath(name)));
+    }
+
+    [Fact]
+    public void RestoreBuiltIns_ThemesFolderMissing_CreatesOnlyTenBuiltInFiles()
+    {
+        _folder.CreateFolder("configuration");
+
+        ThemeModule.RestoreBuiltIns(_folder.Path);
+
+        Assert.Equal(
+            ["Blue.json", "Dark.json", "Dracula.json", "Gruvbox.json", "Latte.json", "Light.json", "Monokai.json", "Nord.json", "Paper.json", "SolarizedDark.json"],
+            ThemeFileNames());
+    }
+
+    [Fact]
+    public void RestoreBuiltIns_EmptyThemesFolder_CreatesOnlyTenBuiltInFiles()
+    {
+        _folder.CreateFolder(ThemesFolderName);
+
+        ThemeModule.RestoreBuiltIns(_folder.Path);
+
+        Assert.Equal(
+            ["Blue.json", "Dark.json", "Dracula.json", "Gruvbox.json", "Latte.json", "Light.json", "Monokai.json", "Nord.json", "Paper.json", "SolarizedDark.json"],
+            ThemeFileNames());
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidContents))]
+    public void RestoreBuiltIns_BuiltInFileInvalid_RewritesFileInSpecLayout(string content)
+    {
+        WriteTheme("Nord", content);
+
+        ThemeModule.RestoreBuiltIns(_folder.Path);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(NordContent), File.ReadAllBytes(ThemePath("Nord")));
+    }
+
+    [Theory]
+    [MemberData(nameof(InvalidTextContents))]
+    public void RestoreBuiltIns_BuiltInFileWithInvalidTextInColor_RewritesFileInSpecLayout(byte[] content)
+    {
+        WriteThemeBytes("Nord", content);
+
+        ThemeModule.RestoreBuiltIns(_folder.Path);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(NordContent), File.ReadAllBytes(ThemePath("Nord")));
+    }
+
+    [Fact]
+    public void RestoreBuiltIns_BuiltInFileWithChangedColors_LeavesFileUnchanged()
+    {
+        var content = DarkContent.Replace("#1E1E1E", "#000000", StringComparison.Ordinal);
+        WriteTheme("Dark", content);
+
+        ThemeModule.RestoreBuiltIns(_folder.Path);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(content), File.ReadAllBytes(ThemePath("Dark")));
+    }
+
+    [Fact]
+    public void RestoreBuiltIns_BuiltInFileWithoutNotes_LeavesFileUnchanged()
+    {
+        WriteTheme("Dark", DarkWithoutNotesContent);
+
+        ThemeModule.RestoreBuiltIns(_folder.Path);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(DarkWithoutNotesContent), File.ReadAllBytes(ThemePath("Dark")));
+    }
+
+    [Fact]
+    public void RestoreBuiltIns_BuiltInFileWithBom_LeavesFileUnchanged()
+    {
+        WriteThemeWithBom("Nord", NordContent);
+
+        ThemeModule.RestoreBuiltIns(_folder.Path);
+
+        Assert.Equal([0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes(NordContent)], File.ReadAllBytes(ThemePath("Nord")));
+    }
+
+    [Fact]
+    public void RestoreBuiltIns_BuiltInFileMissing_CreatesItBesideOtherFiles()
+    {
+        WriteTheme("Dark", DarkContent);
+
+        ThemeModule.RestoreBuiltIns(_folder.Path);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(NordContent), File.ReadAllBytes(ThemePath("Nord")));
+    }
+
+    [Fact]
+    public void RestoreBuiltIns_CustomFileValid_LeavesFileUnchanged()
+    {
+        WriteTheme("Ocean", OceanContent);
+
+        ThemeModule.RestoreBuiltIns(_folder.Path);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(OceanContent), File.ReadAllBytes(ThemePath("Ocean")));
+    }
+
+    [Fact]
+    public void RestoreBuiltIns_CustomFileInvalid_LeavesFileUnchanged()
+    {
+        WriteTheme("Ocean", "not json");
+
+        ThemeModule.RestoreBuiltIns(_folder.Path);
+
+        Assert.Equal(Encoding.UTF8.GetBytes("not json"), File.ReadAllBytes(ThemePath("Ocean")));
+    }
+
+    [Fact]
+    public void RestoreBuiltIns_BuiltInFileIsFolder_DoesNotThrow()
+    {
+        _folder.CreateFolder(ThemesFolderName + "/Nord.json");
+
+        var exception = Record.Exception(() => ThemeModule.RestoreBuiltIns(_folder.Path));
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    public void RestoreBuiltIns_BuiltInFileIsFolder_WritesOtherBuiltInFiles()
+    {
+        _folder.CreateFolder(ThemesFolderName + "/Nord.json");
+
+        ThemeModule.RestoreBuiltIns(_folder.Path);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(DarkContent), File.ReadAllBytes(ThemePath("Dark")));
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void RestoreBuiltIns_ReadOnlyThemesFolder_DoesNotThrow()
+    {
+        _folder.MakeFolderReadOnly(_folder.CreateFolder(ThemesFolderName));
+
+        var exception = Record.Exception(() => ThemeModule.RestoreBuiltIns(_folder.Path));
+
+        Assert.Null(exception);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void RestoreBuiltIns_ReadOnlyThemesFolder_CreatesNoFile()
+    {
+        var themesFolder = _folder.CreateFolder(ThemesFolderName);
+        _folder.MakeFolderReadOnly(themesFolder);
+
+        ThemeModule.RestoreBuiltIns(_folder.Path);
+
+        Assert.Empty(Directory.EnumerateFileSystemEntries(themesFolder));
     }
 
     [Theory]
@@ -720,6 +896,9 @@ public sealed class ThemeModuleTests : IDisposable
         "}\n";
 
     private string ThemePath(string name) => Path.Combine(_folder.Path, ThemesFolderName, name + ".json");
+
+    private string[] ThemeFileNames() =>
+        [.. Directory.EnumerateFileSystemEntries(Path.Combine(_folder.Path, ThemesFolderName)).Select(path => Path.GetFileName(path)).Order(StringComparer.Ordinal)];
 
     private void WriteTheme(string name, string content)
     {

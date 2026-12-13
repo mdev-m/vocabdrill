@@ -6,6 +6,14 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Two soft light themes: `Latte`, with a cool gray-blue background, and `Paper`, which looks like a book page. Set `"Theme": "Latte"` or `"Theme": "Paper"` in `configuration/config.json`.
+
+### Changed
+
+- At every start vocabdrill writes each missing built-in theme file, so all ten built-in themes are in `configuration/themes/`, not only the selected one.
+
 ## [1.11.0] - 2026-12-12
 
 ### Added

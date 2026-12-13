@@ -217,10 +217,10 @@ When a practice starts, vocabdrill first shows every word of the list with its t
 
 ## Change the theme
 
-1. In `configuration/config.json`, set `Theme` to one of the built-in themes: `Dark`, `Light`, `Blue`, `SolarizedDark`, `Nord`, `Gruvbox`, `Dracula`, or `Monokai`.
+1. In `configuration/config.json`, set `Theme` to one of the built-in themes: `Dark` (the default), `Light`, `Blue`, `SolarizedDark`, `Nord`, `Gruvbox`, `Dracula`, `Monokai`, `Latte`, or `Paper`. `Latte` and `Paper` are soft light themes: `Latte` has a cool gray-blue background, `Paper` looks like a book page.
 2. Restart vocabdrill.
 
-Theme names are case-sensitive.
+Theme names are case-sensitive. Every built-in theme has its file in `configuration/themes/` after the first start.
 
 ## Create your own theme
 

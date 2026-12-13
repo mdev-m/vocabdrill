@@ -28,7 +28,7 @@ configuration/
   statistics.json       progress
 ```
 
-When `content/` is missing, vocabdrill creates it. A missing built-in theme file is recreated.
+When `content/` is missing, vocabdrill creates it. At every start, each missing built-in theme file is recreated, so all ten built-in themes are in `configuration/themes/`.
 
 ## Word list files
 
@@ -232,6 +232,8 @@ vocabdrill reads the file at startup. It changes the file only when you ask it t
 | Gruvbox | #282828 | #EBDBB2 | #B8BB26 | #FB4934 | #FABD2F |
 | Dracula | #282A36 | #F8F8F2 | #50FA7B | #FF5555 | #F1FA8C |
 | Monokai | #272822 | #F8F8F2 | #A6E22E | #F92672 | #E6DB74 |
+| Latte | #EFF1F5 | #4C4F69 | #2E7D1F | #D20F39 | #A0620F |
+| Paper | #F7F0E1 | #433422 | #3F6B2A | #A33A2B | #8A5A12 |
 
 A theme file `configuration/themes/NAME.json` has four required colors and one optional color, each a string `#RRGGBB`:
 
@@ -243,7 +245,7 @@ A theme file `configuration/themes/NAME.json` has four required colors and one o
 | `Error` | `Wrong. The correct answer is: …` |
 | `Notes` | Notes above the first word, see [Notes and tips](#notes-and-tips); optional. Without it, a built-in theme uses its color from the table above and a custom theme uses `Text`. |
 
-Built-in theme files are recreated when they are missing or invalid. A built-in theme file written by an earlier version has no `Notes` and stays as it is.
+Built-in theme files are recreated at every start when they are missing or invalid, whichever theme is selected. A built-in theme file written by an earlier version has no `Notes` and stays as it is.
 
 During a practice, `Enter the translation:` and tips use a muted color that vocabdrill computes from the theme: 55 % of `Text` mixed with 45 % of `Background`. Only `Great!` and `Wrong.` are shown in color; the correct answer after `Wrong.` is regular text.
 

@@ -236,7 +236,7 @@ Theme names are case-sensitive. Every built-in theme has its file in `configurat
    }
    ```
 
-   Each color is `#RRGGBB`. Create a custom theme rather than editing a built-in one: a built-in theme file is recreated when it is missing or invalid. Success is used for correct answers and for lists you have mastered; Error is used for wrong answers; Notes is used for notes and is optional (without it, notes use Text).
+   Each color is `#RRGGBB`. Create a custom theme rather than editing a built-in one: a built-in theme file is recreated at every start when it is missing or invalid, whichever theme is selected. Success is used for correct answers and for lists you have mastered; Error is used for wrong answers; Notes is used for notes and is optional (without it, notes use Text).
 
 2. In `configuration/config.json`, set `"Theme": "Ocean"`.
 3. Restart vocabdrill.

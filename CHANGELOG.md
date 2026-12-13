@@ -12,7 +12,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ### Changed
 
-- At every start vocabdrill writes each missing built-in theme file, so all ten built-in themes are in `configuration/themes/`, not only the selected one.
+- At every start vocabdrill writes each missing or invalid built-in theme file, so all ten built-in themes are in `configuration/themes/`, not only the selected one.
 
 ## [1.11.0] - 2026-12-12
 

@@ -28,7 +28,7 @@ configuration/
   statistics.json       progress
 ```
 
-When `content/` is missing, vocabdrill creates it. At every start, each missing built-in theme file is recreated, so all ten built-in themes are in `configuration/themes/`.
+When `content/` is missing, vocabdrill creates it. At every start, each missing or invalid built-in theme file is recreated, so all ten built-in themes are in `configuration/themes/`.
 
 ## Word list files
 

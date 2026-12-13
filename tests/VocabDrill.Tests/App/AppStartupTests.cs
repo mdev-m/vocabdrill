@@ -34,6 +34,15 @@ public sealed class AppStartupTests : IDisposable
         "  \"AutoTips\": false\n" +
         "}\n";
 
+    private const string NordContent =
+        "{\n" +
+        "  \"Background\": \"#2E3440\",\n" +
+        "  \"Text\": \"#ECEFF4\",\n" +
+        "  \"Success\": \"#A3BE8C\",\n" +
+        "  \"Error\": \"#BF616A\",\n" +
+        "  \"Notes\": \"#EBCB8B\"\n" +
+        "}\n";
+
     private const string Voices =
         "Albert              en_US    # Hello! My name is Albert.\n" +
         "Thomas              fr_FR    # Bonjour, je m’appelle Thomas.\n" +
@@ -107,6 +116,18 @@ public sealed class AppStartupTests : IDisposable
         app.Start();
 
         Assert.True(File.Exists(PathOf("configuration/themes/" + fileName)));
+    }
+
+    [Fact]
+    public void Start_DarkThemeWithInvalidNordFile_RewritesNordFileWithBuiltInColors()
+    {
+        WriteConfig("Dark", "fr_FR", "Thomas");
+        WriteTheme("Nord", "not json");
+        var app = CreateApp(new ScriptedTerminal());
+
+        app.Start();
+
+        Assert.Equal(Encoding.UTF8.GetBytes(NordContent), File.ReadAllBytes(PathOf("configuration/themes/Nord.json")));
     }
 
     [Fact]

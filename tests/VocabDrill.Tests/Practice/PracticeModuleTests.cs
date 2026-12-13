@@ -598,8 +598,10 @@ public sealed class PracticeModuleTests
         Assert.Equal([(9L, true)], _records);
     }
 
-    [Fact]
-    public void Interrupt_AfterFinishStopsTimer_RecordsShownPracticeTime()
+    [Theory]
+    [InlineData(20)]
+    [InlineData(100)]
+    public void Interrupt_AfterFinishStopsTimer_RecordsShownPracticeTime(int secondsBeforeInterrupt)
     {
         PracticeModule? module = null;
         var terminal = new ScriptedTerminal()
@@ -608,7 +610,7 @@ public sealed class PracticeModuleTests
             .Press(Keys.Char('x'))
             .AfterWriting("Practice time: 1 minute, 5 seconds", () =>
             {
-                _clock.Advance(TimeSpan.FromSeconds(100));
+                _clock.Advance(TimeSpan.FromSeconds(secondsBeforeInterrupt));
                 module!.Interrupt();
             });
         module = Create(terminal, [Cat()], 1, new ScriptedRandom(1, 0));

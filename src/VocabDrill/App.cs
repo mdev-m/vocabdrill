@@ -32,6 +32,7 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
         }
 
         Config = config;
+        ThemeModule.RestoreBuiltIns(_appFolder);
         FillScreen();
         RequestMinimumWidth();
         ResolveVoice();
@@ -329,7 +330,6 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
 
     private void FillScreen()
     {
-        ThemeModule.RestoreBuiltIns(_appFolder);
         Theme = ThemeModule.Load(_appFolder, Config.Theme);
         _terminal.Write(
             ThemeModule.Background(Theme.Theme.Background, TrueColor)

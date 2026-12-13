@@ -42,6 +42,8 @@ public sealed class DefaultsTests
     [InlineData("Gruvbox", "#282828", "#EBDBB2", "#B8BB26", "#FB4934", "#FABD2F")]
     [InlineData("Dracula", "#282A36", "#F8F8F2", "#50FA7B", "#FF5555", "#F1FA8C")]
     [InlineData("Monokai", "#272822", "#F8F8F2", "#A6E22E", "#F92672", "#E6DB74")]
+    [InlineData("Latte", "#EFF1F5", "#4C4F69", "#2E7D1F", "#D20F39", "#A0620F")]
+    [InlineData("Paper", "#F7F0E1", "#433422", "#3F6B2A", "#A33A2B", "#8A5A12")]
     public void BuiltInThemes_ThemeName_HasSpecColors(string name, string background, string text, string success, string error, string notes)
     {
         var theme = Assert.Single(Defaults.BuiltInThemes, pair => pair.Key == name).Value;
@@ -54,6 +56,6 @@ public sealed class DefaultsTests
     {
         var names = Defaults.BuiltInThemes.Select(pair => pair.Key);
 
-        Assert.Equal(["Dark", "Light", "Blue", "SolarizedDark", "Nord", "Gruvbox", "Dracula", "Monokai"], names);
+        Assert.Equal(["Dark", "Light", "Blue", "SolarizedDark", "Nord", "Gruvbox", "Dracula", "Monokai", "Latte", "Paper"], names);
     }
 }

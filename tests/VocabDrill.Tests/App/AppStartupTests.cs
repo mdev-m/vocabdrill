@@ -89,6 +89,38 @@ public sealed class AppStartupTests : IDisposable
         Assert.Equal(new ThemeLoad(new Theme("#2E3440", "#ECEFF4", "#A3BE8C", "#BF616A", "#EBCB8B"), false), app.Theme);
     }
 
+    [Theory]
+    [InlineData("Light.json")]
+    [InlineData("Blue.json")]
+    [InlineData("SolarizedDark.json")]
+    [InlineData("Nord.json")]
+    [InlineData("Gruvbox.json")]
+    [InlineData("Dracula.json")]
+    [InlineData("Monokai.json")]
+    [InlineData("Latte.json")]
+    [InlineData("Paper.json")]
+    public void Start_DarkThemeWithThemesFolderMissing_CreatesOtherBuiltInThemeFile(string fileName)
+    {
+        WriteConfig("Dark", "fr_FR", "Thomas");
+        var app = CreateApp(new ScriptedTerminal());
+
+        app.Start();
+
+        Assert.True(File.Exists(PathOf("configuration/themes/" + fileName)));
+    }
+
+    [Fact]
+    public void Start_CustomThemeValid_CreatesMissingBuiltInThemeFile()
+    {
+        WriteConfig("Ocean", "fr_FR", "Thomas");
+        WriteTheme("Ocean", "{\"Background\": \"#0A1B2C\", \"Text\": \"#E0F0FF\", \"Success\": \"#00FF00\", \"Error\": \"#FF0000\"}");
+        var app = CreateApp(new ScriptedTerminal());
+
+        app.Start();
+
+        Assert.True(File.Exists(PathOf("configuration/themes/Paper.json")));
+    }
+
     [Fact]
     public void Start_VoiceListedInDifferentCase_ExposesListedVoiceName()
     {

@@ -52,6 +52,8 @@ internal static partial class ThemeModule
         return new ThemeLoad(builtIn, false);
     }
 
+    internal static void RestoreBuiltIns(string appFolder) => throw new NotImplementedException();
+
     internal static bool IsTrueColor(string? colorTerm, string? wtSession) =>
         colorTerm is "truecolor" or "24bit" || !string.IsNullOrEmpty(wtSession);
 

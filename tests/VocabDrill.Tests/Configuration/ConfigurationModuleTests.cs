@@ -223,6 +223,8 @@ public sealed class ConfigurationModuleTests : IDisposable
     [InlineData("Gruvbox")]
     [InlineData("Dracula")]
     [InlineData("Monokai")]
+    [InlineData("Latte")]
+    [InlineData("Paper")]
     public void Load_BuiltInThemeWithoutThemeFile_ReturnsConfigWithTheme(string theme)
     {
         WriteConfig(ConfigJsonWith("Theme", $"\"{theme}\""));

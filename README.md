@@ -167,7 +167,7 @@ vocabdrill
 | Key | Action |
 |---|---|
 | Enter on empty input | Shows the correct answer |
-| `p` `p` on empty input | Reads the translation aloud, or the original in a list with `# vocabdrill-speak: original`; plays the word's recording when it has one |
+| `p` `p` on empty input | Reads the translation aloud, or the original in a list with `# vocabdrill-speak: original`; plays the word's recording instead when it has one and the file exists |
 | Esc | Asks whether to end the practice; at the menu, asks whether to quit |
 | ← / → | Switches menu pages when there are more than 100 files |
 | F5 or Control-R | At the menu, shows word lists added while vocabdrill is running |

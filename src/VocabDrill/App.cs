@@ -300,9 +300,7 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
         Action<long, bool> record = id is null
             ? (_, _) => { }
             : (seconds, completed) => StatisticsModule.RecordPractice(_appFolder, id, seconds, completed, Today);
-        Func<Exercise, Action?> sound = exercise => speak is null
-            ? null
-            : () => speak(content.SpokenSide == SpokenSide.Original ? exercise.Original : exercise.Translation);
+        Func<Exercise, Action?> sound = new ExerciseSound(File.Exists, _audio, speak, content.SpokenSide).For;
         var practice = new PracticeModule(_terminal, content.Items, content.Notes, repetitions, _random, _timeProvider, colors, sound, new PracticeOptions(Config.AutoPlay, Config.PlayAtStart, Config.DisplayVocabularyOnStart, Config.AutoTips, shuffle), record);
         Volatile.Write(ref _practice, practice);
         practice.Run();

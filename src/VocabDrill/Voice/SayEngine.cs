@@ -1,5 +1,3 @@
-using System.ComponentModel;
-
 namespace VocabDrill;
 
 internal sealed class SayEngine(IProcessRunner runner) : ISpeechEngine
@@ -18,19 +16,7 @@ internal sealed class SayEngine(IProcessRunner runner) : ISpeechEngine
         return output.Split('\n').Select(ParseLine).OfType<SystemVoice>().ToList();
     }
 
-    public void Speak(string voice, string text)
-    {
-        try
-        {
-            _runner.Start(SayPath, ["-v", voice, text]);
-        }
-        catch (Win32Exception)
-        {
-        }
-        catch (InvalidOperationException)
-        {
-        }
-    }
+    public void Speak(string voice, string text) => _runner.StartIgnoringFailure(SayPath, ["-v", voice, text]);
 
     private static SystemVoice? ParseLine(string line)
     {

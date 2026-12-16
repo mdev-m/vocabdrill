@@ -9,7 +9,7 @@ internal sealed class PracticeModule
     private readonly Random _random;
     private readonly PracticeTimer _timer;
     private readonly PracticeColors _colors;
-    private readonly Action<string>? _speak;
+    private readonly Func<Exercise, Action?> _sound;
     private readonly string? _vocabulary;
     private readonly PracticeOptions _options;
     private readonly Action<long, bool> _record;
@@ -27,7 +27,7 @@ internal sealed class PracticeModule
         Random random,
         TimeProvider timeProvider,
         PracticeColors colors,
-        Action<string>? speak,
+        Func<Exercise, Action?> sound,
         PracticeOptions options,
         Action<long, bool> record)
     {
@@ -37,7 +37,7 @@ internal sealed class PracticeModule
         _session = new PracticeSession(exercises, repetitions, options.Shuffle);
         _random = random;
         _colors = colors;
-        _speak = speak;
+        _sound = sound;
         _vocabulary = options.DisplayVocabularyOnStart ? VocabularyTable.Text(exercises) : null;
         _options = options;
         _record = record;
@@ -185,14 +185,7 @@ internal sealed class PracticeModule
     private static IEnumerable<string> WrappedLines(string text, int width) =>
         text.Split('\n').SelectMany(line => TextLayout.Wrap(line, width));
 
-    private Action? Play()
-    {
-        var speak = _speak;
-        return speak is null ? null : () => speak(SpokenSideText(_session.Current));
-    }
-
-    private string SpokenSideText(Exercise exercise) =>
-        _options.SpokenSide == SpokenSide.Original ? exercise.Original : exercise.Translation;
+    private Action? Play() => _sound(_session.Current);
 
     private void ShowResult(AnswerResult result)
     {

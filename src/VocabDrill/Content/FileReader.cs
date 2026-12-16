@@ -31,15 +31,15 @@ internal static class FileReader
 
     private const string NotesDelimiter = "----";
 
+    private const string AudioPrefix = "# vocabdrill-audio:";
+
+    private const string RecordingExtension = ".wav";
+
     private static readonly Dictionary<string, SpokenSide> SpeakLines = new(StringComparer.Ordinal)
     {
         ["# vocabdrill-speak: original"] = SpokenSide.Original,
         ["# vocabdrill-speak: translation"] = SpokenSide.Translation,
     };
-
-    private const string AudioPrefix = "# vocabdrill-audio:";
-
-    private const string RecordingExtension = ".wav";
 
     private enum LineKind
     {
@@ -66,11 +66,17 @@ internal static class FileReader
         {
             switch (line.Kind)
             {
-                case LineKind.Ignored when entries.Count == 0 && SpeakLines.TryGetValue(line.Text.Trim(), out var side):
-                    spokenSide = side;
-                    break;
-                case LineKind.Ignored when TryParseRecordingName(line.Text.Trim(), out var name):
-                    recording = Path.Combine(directory, name);
+                case LineKind.Ignored:
+                    var comment = line.Text.Trim();
+                    if (entries.Count == 0 && SpeakLines.TryGetValue(comment, out var side))
+                    {
+                        spokenSide = side;
+                    }
+                    else if (TryParseRecordingName(comment, out var name))
+                    {
+                        recording = Path.Combine(directory, name);
+                    }
+
                     break;
                 case LineKind.Exercise:
                     if (!TryParseExercise(line.Text, out var exercise))
@@ -164,12 +170,20 @@ internal static class FileReader
 
     private static bool TryParseRecordingName(string comment, [NotNullWhen(true)] out string? name)
     {
-        name = comment.StartsWith(AudioPrefix, StringComparison.Ordinal)
-            ? comment[AudioPrefix.Length..].Trim()
-            : null;
-        return name is not null
-            && name.EndsWith(RecordingExtension, StringComparison.OrdinalIgnoreCase)
-            && name.IndexOfAny(['/', '\\']) < 0;
+        name = null;
+        if (!comment.StartsWith(AudioPrefix, StringComparison.Ordinal))
+        {
+            return false;
+        }
+
+        var candidate = comment[AudioPrefix.Length..].Trim();
+        if (!candidate.EndsWith(RecordingExtension, StringComparison.OrdinalIgnoreCase) || candidate.IndexOfAny(['/', '\\']) >= 0)
+        {
+            return false;
+        }
+
+        name = candidate;
+        return true;
     }
 
     internal static int CountExerciseLines(string text) =>

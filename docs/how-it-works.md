@@ -46,6 +46,10 @@ Progress is saved when a practice ends, by finishing, by Esc, by Control-C, or b
 
 Usually you see a word in your language and type it in the language you learn, so the voice reads the translation. Some lists turn this around: the phrase you study is the original, and you type something about it, such as the link sound in `Vous avez`. A list says this itself with a `# vocabdrill-speak: original` line, because one folder can hold both kinds of list. The line is a comment, so older versions of vocabdrill read the file as before. Hints in parentheses are often in another language, and a French voice would mispronounce them, so they are never read aloud.
 
+## Recordings before the voice
+
+A synthetic voice cannot replace a real speaker when the point is the sound itself, such as the spellings of one sound in French (`gobez`, `boulanger`, `j'aurai`). A word can therefore name a recording, and vocabdrill plays it instead of the voice. The recording is per word, not per list, so one list can mix recorded and spoken words; when a file is missing, the voice takes over, so a list never stops working because a recording was lost. A recording is a file name next to the list rather than a path, so the list and its recordings move together. WAV is played by tools built into both macOS and Windows and keeps the quality of the source; the price is size, about 44 KB per second, which is small for single words.
+
 ## Everything in one folder
 
 vocabdrill has no account, server, or database. Your lists, settings, and progress are plain files in one folder, next to the executable. You can back them up, sync them, or edit them with any tool, and moving the folder moves everything.

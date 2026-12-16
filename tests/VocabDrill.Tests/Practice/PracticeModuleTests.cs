@@ -522,6 +522,37 @@ public sealed class PracticeModuleTests
     }
 
     [Fact]
+    public void Run_RecordingCreatedBeforeEscThenNo_PlaysRecordingOnPlayKeysAfterReprint()
+    {
+        var exists = false;
+        var terminal = new ScriptedTerminal()
+            .Do(() => exists = true)
+            .Press(Keys.Escape, Keys.Char('n'))
+            .Type("pp")
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [RecordedCat()], 2, new ScriptedRandom(1, 0), fileExists: path => exists && path == "cat.wav");
+
+        module.Run();
+
+        Assert.Equal(["cat.wav"], _player.Played);
+    }
+
+    [Fact]
+    public void Run_AutoPlayAfterAnswerWithExistingRecording_PlaysRecordingOnceAfterResultLineAndEmptyLine()
+    {
+        List<string> outputsAtPlay = [];
+        var terminal = new ScriptedTerminal()
+            .Type("chat").Press(Keys.Enter)
+            .Press(Keys.Escape, Keys.Char('y'));
+        _player.OnPlay = () => outputsAtPlay.Add(terminal.Output);
+        var module = Create(terminal, [RecordedCat()], 2, new ScriptedRandom(1, 0, 0), autoPlay: true, playAtStart: false, fileExists: path => path == "cat.wav");
+
+        module.Run();
+
+        Assert.Equal([Clear + "Cat\n<M>Enter the translation:<T> chat\n<S>Great!<T>\n\n"], outputsAtPlay);
+    }
+
+    [Fact]
     public void Run_PlayKeysWithMissingRecordingAndVoiceDisabled_AnswersAsOrdinaryInput()
     {
         var terminal = new ScriptedTerminal().Type("pp").Press(Keys.Enter);

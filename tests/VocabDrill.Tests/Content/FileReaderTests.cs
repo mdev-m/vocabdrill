@@ -6,6 +6,8 @@ namespace VocabDrill.Tests;
 
 public sealed class FileReaderTests : IDisposable
 {
+    private static readonly string CatListPath = Path.Combine("content", "French", "cat", "cat.txt");
+
     private readonly TemporaryFolder _folder = new();
 
     public void Dispose() => _folder.Dispose();
@@ -595,20 +597,30 @@ public sealed class FileReaderTests : IDisposable
     {
         var result = ReadCatList("# vocabdrill-audio: cat.wav\ncat\tchat");
 
-        Assert.Equal(Path.Combine("content", "French", "cat", "cat.wav"), Assert.Single(Recordings(result)));
+        Assert.Equal(CatListRecording("cat.wav"), Assert.Single(Recordings(result)));
     }
 
     [Theory]
     [InlineData("# vocabdrill-audio: a.wav\n\n# x\ncat\tchat", "a.wav")]
     [InlineData("# vocabdrill-audio: a.wav\n# vocabdrill-audio: b.wav\ncat\tchat", "b.wav")]
-    [InlineData("  # vocabdrill-audio:   my cat.WAV  \ncat\tchat", "my cat.WAV")]
-    [InlineData("\t# vocabdrill-audio:\tcat.wav\t\ncat\tchat", "cat.wav")]
     [InlineData("# vocabdrill-audio: cat.Wav\ncat\tchat", "cat.Wav")]
     [InlineData("# vocabdrill-audio: cat.wav\r\ncat\tchat\r\n", "cat.wav")]
     [InlineData("# vocabdrill-audio: cat.wav\n----\nTheory\n----\ncat\tchat", "cat.wav")]
     [InlineData("# vocabdrill-id: 7f3a9c2e\n# vocabdrill-speak: original\n# vocabdrill-audio: cat.wav\ncat\tchat", "cat.wav")]
     [InlineData("# vocabdrill-audio: été.wav\nsummer\tété", "été.wav")]
-    public void Read_AudioLineAboveOnlyExercise_ReturnsRecordingWithTrimmedName(string content, string expectedName)
+    [InlineData("# vocabdrill-audio:cat.wav\ncat\tchat", "cat.wav")]
+    [InlineData("# vocabdrill-audio: .wav\ncat\tchat", ".wav")]
+    public void Read_ValidAudioLineAboveOnlyExercise_ReturnsNamedRecording(string content, string expectedName)
+    {
+        var result = ReadCatList(content);
+
+        Assert.Equal(CatListRecording(expectedName), Assert.Single(Recordings(result)));
+    }
+
+    [Theory]
+    [InlineData("  # vocabdrill-audio:   my cat.WAV  \ncat\tchat", "my cat.WAV")]
+    [InlineData("\t# vocabdrill-audio:\tcat.wav\t\ncat\tchat", "cat.wav")]
+    public void Read_AudioLineWithSurroundingWhitespace_ReturnsRecordingWithTrimmedName(string content, string expectedName)
     {
         var result = ReadCatList(content);
 
@@ -656,6 +668,7 @@ public sealed class FileReaderTests : IDisposable
     [InlineData("# vocabdrill-audio:   \ncat\tchat")]
     [InlineData("# vocabdrill-audio: .wav.mp3\ncat\tchat")]
     [InlineData("# Vocabdrill-Audio: cat.wav\ncat\tchat")]
+    [InlineData("#vocabdrill-audio: cat.wav\ncat\tchat")]
     [InlineData("cat\tchat\n# vocabdrill-audio: cat.wav")]
     [InlineData("----\n# vocabdrill-audio: cat.wav\n----\ncat\tchat")]
     public void Read_NoValidAudioLineAboveExercise_ReturnsEmptyRecording(string content)
@@ -687,16 +700,6 @@ public sealed class FileReaderTests : IDisposable
         Assert.Equal(CatListRecording("a.wav"), Assert.Single(Recordings(result)));
     }
 
-    private static readonly string CatListPath = Path.Combine("content", "French", "cat", "cat.txt");
-
-    private static string CatListRecording(string name) => Path.Combine("content", "French", "cat", name);
-
-    private static ReadResult ReadCatList(string content) =>
-        FileReader.Read(CatListPath, _ => Encoding.UTF8.GetBytes(content));
-
-    private static string[] Recordings(ReadResult result) =>
-        [.. Assert.IsType<ReadResult.Exercises>(result).Items.Select(e => e.Recording)];
-
     private static void AssertExercises(ReadResult result, params (string Original, string Translation)[] expected)
     {
         var exercises = Assert.IsType<ReadResult.Exercises>(result);
@@ -717,6 +720,14 @@ public sealed class FileReaderTests : IDisposable
     private static string FileNotes(ReadResult result) => Assert.IsType<ReadResult.Exercises>(result).Notes;
 
     private static SpokenSide SpokenSideOf(ReadResult result) => Assert.IsType<ReadResult.Exercises>(result).SpokenSide;
+
+    private static string CatListRecording(string name) => Path.Combine("content", "French", "cat", name);
+
+    private static ReadResult ReadCatList(string content) =>
+        FileReader.Read(CatListPath, _ => Encoding.UTF8.GetBytes(content));
+
+    private static string[] Recordings(ReadResult result) =>
+        [.. Assert.IsType<ReadResult.Exercises>(result).Items.Select(e => e.Recording)];
 
     private static int InvalidLine(ReadResult result)
     {

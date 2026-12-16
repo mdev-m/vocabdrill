@@ -100,6 +100,24 @@ Mon avis (my opinion)	n
 - The line must be above the first exercise and outside notes. Spaces around it are allowed; the text itself must match exactly, in lower case.
 - When there are several such lines, the last one counts. Any other value, a line below the first exercise, or a line inside notes is an ordinary comment or notes text.
 
+### Recordings
+
+A word can sound from a recording instead of the voice: a comment line `# vocabdrill-audio: NAME.wav` above it names a WAV file in the same folder as the list.
+
+```
+# vocabdrill-id: 3c9e1a7b
+# vocabdrill-audio: gobez.wav
+Vous gob[é] (you swallow)	vous gobez
+# vocabdrill-audio: boulanger.wav
+Un boulang[é] (a baker)	un boulanger
+```
+
+- The line sets the recording of the next word below it; blank lines, comments, and notes may stand between. When there are several before the same word, the last one counts.
+- `NAME.wav` is a file name, not a path: it must end in `.wav` (any case) and must not contain `/` or `\`. The rest of the line is trimmed, so spaces around the name are ignored; spaces inside it are kept. Any other line, a line below the last word, or a line inside notes is an ordinary comment or notes text.
+- The file is a WAV file with 16-bit PCM samples. Mono at 22,050 Hz is enough for speech; other WAV encodings may not play on Windows.
+- When the word appears, vocabdrill checks that the file exists. If it does, `pp` and `AutoPlay` play it, even when no voice is available. If it does not, the voice reads the word as usual (see [Spoken side](#spoken-side) and [Voices](#voices)), and without a voice there is no sound.
+- Recordings are not listed in the menu. Keep a list with recordings in a folder of its own inside a category, for example `content/Pronunciation/sound-e/sound-e.txt` with its `.wav` files; a folder directly in `content/` would show as a category of its own.
+
 ## Menu
 
 The menu lists:
@@ -262,9 +280,11 @@ Then:
 
 - When `Voice` is set, it must match a listed name, ignoring case. On macOS, names of newer voices include the language, for example `Eddy (French (France))`.
 - When `Voice` is `""`, the first listed voice for `TargetLanguage` is used.
-- When no voice matches, `pp` is typed as ordinary text, `AutoPlay` speaks nothing, and the menu shows `Voice is unavailable: no voice found for NAME.`
+- When no voice matches, `pp` is typed as ordinary text, `AutoPlay` speaks nothing, and the menu shows `Voice is unavailable: no voice found for NAME.` Words with a [recording](#recordings) still play it.
 
 The voice reads the translation, or the original in a file with `# vocabdrill-speak: original` (see [Spoken side](#spoken-side)). Text in parentheses is skipped, from each `(` to the next `)`: `Vous avez (you have)` is read as `Vous avez`. When nothing else remains, as in `(only a hint)`, nothing is spoken. The screen always shows the full text.
+
+A word with a [recording](#recordings) whose file exists plays the recording instead: on macOS with `afplay`, on Windows with the system sound player. On Windows a new recording stops the one playing.
 
 With `"AutoPlay": true` and `"PlayAtStart": true` (the default), the translation is spoken each time a word appears at `Enter the translation:`, including when it is shown again after Esc → `n`. `pp` still works. After a wrong or empty answer, the next word waits until you press Enter or Space, so it is not spoken while you read the correct answer. No hint is shown.
 

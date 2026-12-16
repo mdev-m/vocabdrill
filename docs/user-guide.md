@@ -13,6 +13,8 @@ All paths are relative to the vocabdrill folder: after a [quick install](../READ
 - [Choose a voice](#choose-a-voice)
 - [Hear each word as it appears](#hear-each-word-as-it-appears)
 - [Hear each word after you answer](#hear-each-word-after-you-answer)
+- [Hear the original instead of the translation](#hear-the-original-instead-of-the-translation)
+- [Use recordings of a speaker](#use-recordings-of-a-speaker)
 - [Practice words in file order](#practice-words-in-file-order)
 - [Hide the word list before a practice](#hide-the-word-list-before-a-practice)
 - [Change the theme](#change-the-theme)
@@ -196,6 +198,28 @@ Mon avis (my opinion)	n
 ```
 
 Add the line `# vocabdrill-speak: original` above the first word. `pp` and `AutoPlay` then read `Vous avez` and `Mon avis`: text in parentheses is never read aloud, so keep hints in another language there. Other lists keep reading the translation. If the file has a `# vocabdrill-id` line, keep it as the first line. See [Spoken side](reference.md#spoken-side).
+
+## Use recordings of a speaker
+
+When a word must be heard as a real speaker says it, for example in a list on the spellings of one sound, give it a recording:
+
+1. Create a folder for the list inside a category, for example `content/Pronunciation/sound-e/`, and put the list there: `sound-e.txt`.
+2. Convert each recording to WAV, mono, 16-bit, 22,050 Hz, and put it next to the list. On macOS, `afconvert` does this:
+
+   ```bash
+   afconvert -f WAVE -d LEI16@22050 -c 1 gobez.m4a gobez.wav
+   ```
+
+3. Above each word, add a line with the name of its recording:
+
+   ```
+   # vocabdrill-audio: gobez.wav
+   Vous gob[é] (you swallow)	vous gobez
+   # vocabdrill-audio: boulanger.wav
+   Un boulang[é] (a baker)	un boulanger
+   ```
+
+`pp` and `AutoPlay` now play the recordings, also without a voice. Words without a line, or whose file is missing, are read by the voice as before. Move or archive the folder as a whole, so the recordings stay next to the list. See [Recordings](reference.md#recordings).
 
 ## Practice words in file order
 

@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A word can play a recording of a real speaker instead of the voice: a line `# vocabdrill-audio: NAME.wav` above it names a WAV file (16-bit PCM; mono, 22,050 Hz is enough) in the folder of the list. `pp` and `AutoPlay` play it on macOS with `afplay` and on Windows with the system sound player, also when no voice is available. Words without a recording, or whose file is missing, are read by the voice as before; older versions ignore the line.
+
 ## [1.12.0] - 2026-12-13
 
 ### Added

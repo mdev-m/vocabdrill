@@ -33,6 +33,7 @@ public sealed class PracticeModuleTests
     private readonly List<string> _outputsAtRecord = [];
     private readonly List<string> _spoken = [];
     private readonly List<string> _outputsAtSpeak = [];
+    private readonly FakeAudioPlayer _player = new();
 
     [Fact]
     public void Run_ExampleTranscript_WritesPromptsInputsAndResults()
@@ -479,6 +480,60 @@ public sealed class PracticeModuleTests
         module.Run();
 
         Assert.Equal(["Cat"], _spoken);
+    }
+
+    [Fact]
+    public void Run_PlayKeysWithExistingRecordingAndVoiceDisabled_PlaysRecording()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("pp")
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [RecordedCat()], 2, new ScriptedRandom(1, 0), fileExists: path => path == "cat.wav");
+
+        module.Run();
+
+        Assert.Equal(["cat.wav"], _player.Played);
+    }
+
+    [Fact]
+    public void Run_PlayKeysWithExistingRecordingAndVoiceDisabled_ErasesPlayKeys()
+    {
+        var terminal = new ScriptedTerminal().Type("pp").Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [RecordedCat(), Dog()], 2, new ScriptedRandom(2, 0, 1), fileExists: path => path == "cat.wav");
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + "Cat\n<M>Enter the translation:<T> p\b \b\nThe correct answer is: chat\n\nDog\n<M>Enter the translation:<T> ",
+            screen());
+    }
+
+    [Fact]
+    public void Run_AutoPlayWithExistingRecordingAndVoiceDisabled_PlaysRecordingAtStart()
+    {
+        var terminal = new ScriptedTerminal().Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [RecordedCat()], 2, new ScriptedRandom(1, 0), autoPlay: true, fileExists: path => path == "cat.wav");
+
+        module.Run();
+
+        Assert.Equal(["cat.wav"], _player.Played);
+    }
+
+    [Fact]
+    public void Run_PlayKeysWithMissingRecordingAndVoiceDisabled_AnswersAsOrdinaryInput()
+    {
+        var terminal = new ScriptedTerminal().Type("pp").Press(Keys.Enter);
+        var screen = Capture(terminal);
+        terminal.Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [RecordedCat(), Dog()], 2, new ScriptedRandom(2, 0, 1), fileExists: _ => false);
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + "Cat\n<M>Enter the translation:<T> pp\n<E>Wrong.<T> The correct answer is: chat\n\nDog\n<M>Enter the translation:<T> ",
+            screen());
     }
 
     [Fact]
@@ -1882,6 +1937,8 @@ public sealed class PracticeModuleTests
 
     private static Exercise Cat() => new("Cat", "chat");
 
+    private static Exercise RecordedCat() => new("Cat", "chat", recording: "cat.wav");
+
     private static Func<string> Capture(ScriptedTerminal terminal)
     {
         string? output = null;
@@ -1915,7 +1972,8 @@ public sealed class PracticeModuleTests
         bool autoTips = false,
         string notes = "",
         bool shuffle = true,
-        SpokenSide spokenSide = SpokenSide.Translation)
+        SpokenSide spokenSide = SpokenSide.Translation,
+        Func<string, bool>? fileExists = null)
     {
         return new PracticeModule(
             terminal,
@@ -1925,8 +1983,8 @@ public sealed class PracticeModuleTests
             random,
             _clock,
             Colors,
-            speak,
-            new PracticeOptions(autoPlay, playAtStart, displayVocabularyOnStart, autoTips, shuffle, spokenSide),
+            new ExerciseSound(fileExists ?? (_ => false), _player, speak, spokenSide).For,
+            new PracticeOptions(autoPlay, playAtStart, displayVocabularyOnStart, autoTips, shuffle),
             (seconds, completed) =>
             {
                 _records.Add((seconds, completed));

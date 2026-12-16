@@ -1151,8 +1151,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         var call = Assert.Single(_processes.StartCalls);
-        Assert.Equal("/usr/bin/afplay", call.FileName);
-        Assert.Equal([ContentPath("French/cat/cat.wav")], call.Arguments);
+        AssertPlaysCatRecording(call);
     }
 
     [Fact]
@@ -1172,8 +1171,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         var call = Assert.Single(callsAfterDoubleP);
-        Assert.Equal("/usr/bin/afplay", call.FileName);
-        Assert.Equal([ContentPath("French/cat/cat.wav")], call.Arguments);
+        AssertPlaysCatRecording(call);
     }
 
     [Fact]
@@ -1230,8 +1228,47 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         var call = Assert.Single(callsBeforeAnswer);
-        Assert.Equal("/usr/bin/afplay", call.FileName);
-        Assert.Equal([ContentPath("French/cat/cat.wav")], call.Arguments);
+        AssertPlaysCatRecording(call);
+    }
+
+    [Fact]
+    public void RunMenu_RecordingCreatedBeforeEscapeAndNo_PlaysRecordingWithAfplayOnDoubleP()
+    {
+        WriteConfig(voice: "Thomas");
+        AddCatListWithRecording();
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal
+            .StartPractice("1", "1")
+            .Do(() => AddRecording("French/cat/cat.wav"))
+            .Press(Keys.Escape, Keys.Char('n'))
+            .Type("pp").Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+
+        app.RunMenu();
+
+        var call = Assert.Single(_processes.StartCalls);
+        AssertPlaysCatRecording(call);
+    }
+
+    [Fact]
+    public void RunMenu_AutoPlayTruePlayAtStartFalseAndRecordingExists_PlaysRecordingAfterAnswerOnly()
+    {
+        WriteConfig(voice: "Thomas", autoPlay: "true", playAtStart: "false");
+        AddCatListWithRecording();
+        AddRecording("French/cat/cat.wav");
+        _random.WithPicks(0);
+        var app = StartApp();
+        int? callsBeforeAnswer = null;
+        _terminal
+            .StartPractice("1", "1")
+            .Do(() => callsBeforeAnswer = _processes.StartCalls.Count)
+            .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Equal(0, callsBeforeAnswer);
+        var call = Assert.Single(_processes.StartCalls);
+        AssertPlaysCatRecording(call);
     }
 
     [Fact]
@@ -2474,6 +2511,12 @@ public sealed class AppMenuTests : IDisposable
 
     private void AddCatListWithRecording() =>
         AddFile("French/cat/cat.txt", "7f3a9c2e", "# vocabdrill-audio: cat.wav", "cat\tchat");
+
+    private void AssertPlaysCatRecording(ProcessCall call)
+    {
+        Assert.Equal("/usr/bin/afplay", call.FileName);
+        Assert.Equal([ContentPath("French/cat/cat.wav")], call.Arguments);
+    }
 
     private void AddRecording(string relativePath) => AddRawFile(relativePath, [0x52, 0x49, 0x46, 0x46]);
 

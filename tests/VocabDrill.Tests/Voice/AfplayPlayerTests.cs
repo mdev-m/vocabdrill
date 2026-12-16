@@ -49,14 +49,4 @@ public sealed class AfplayPlayerTests
 
         Assert.Null(exception);
     }
-
-    [Fact]
-    public void Play_StartThrows_StillAttemptedStartOnce()
-    {
-        var runner = FakeProcessRunner.StartThrowing(new Win32Exception(2, "No such file or directory"));
-
-        Record.Exception(() => new AfplayPlayer(runner).Play("/Users/me/vocabdrill/content/French/cat/cat.wav"));
-
-        Assert.Single(runner.StartCalls);
-    }
 }

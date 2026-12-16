@@ -10,10 +10,7 @@ internal static class ProcessLaunch
         {
             runner.Start(fileName, arguments);
         }
-        catch (Win32Exception)
-        {
-        }
-        catch (InvalidOperationException)
+        catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
         {
         }
     }

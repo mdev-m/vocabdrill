@@ -534,7 +534,7 @@ Press Esc or Enter to return to the menu.
 
 At `Enter the translation:`, when the input is empty, typing lower-case `p` and then `p` as two consecutive key presses (any other key in between breaks the pair) erases both characters and plays the sound of the current exercise.
 
-The sound of an exercise is its recording (§5.9) when it has one and the file exists when the sound is played; otherwise its spoken text, spoken with the voice; otherwise, while voice is disabled, there is no sound. A recording plays whether voice is available or not.
+The sound of an exercise is its recording (§5.9) when it has one and the file exists when the exercise is printed (§10.2 step 2, and again after Esc → `n`); otherwise its spoken text, spoken with the voice; otherwise, while voice is disabled, there is no sound. A recording plays whether voice is available or not.
 
 - macOS: a recording plays with `/usr/bin/afplay` and the argument `{path}`; the spoken text with `/usr/bin/say` and the arguments `-v`, `{voice}`, `{text}`. Both run directly, without a shell.
 - Windows: a recording plays with the system function `PlaySound` (winmm) asynchronously, from the file, without the default sound when it cannot be played; a new recording stops the one playing. A new System.Speech synthesizer speaks `{text}` with `{voice}` on the default audio device.

@@ -664,6 +664,8 @@ public sealed class FileReaderTests : IDisposable
     [InlineData("# vocabdrill-audio: cat.mp3\ncat\tchat")]
     [InlineData("# vocabdrill-audio: sounds/cat.wav\ncat\tchat")]
     [InlineData("# vocabdrill-audio: ..\\cat.wav\ncat\tchat")]
+    [InlineData("# vocabdrill-audio: /cat.wav\ncat\tchat")]
+    [InlineData("# vocabdrill-audio: \\cat.wav\ncat\tchat")]
     [InlineData("# vocabdrill-audio:\ncat\tchat")]
     [InlineData("# vocabdrill-audio:   \ncat\tchat")]
     [InlineData("# vocabdrill-audio: .wav.mp3\ncat\tchat")]

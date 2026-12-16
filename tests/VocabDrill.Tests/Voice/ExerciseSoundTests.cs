@@ -34,6 +34,26 @@ public sealed class ExerciseSoundTests
     }
 
     [Fact]
+    public void For_NoRecordingAndAnyFileExistsAndVoiceAvailable_SpeaksTranslation()
+    {
+        var sound = Sound(_ => true);
+
+        sound.For(new Exercise("cat", "chat"))!.Invoke();
+
+        Assert.Equal(["voice chat"], Heard());
+    }
+
+    [Fact]
+    public void For_NoRecordingAndAnyFileExistsAndVoiceDisabled_ReturnsNoSound()
+    {
+        var sound = Sound(_ => true, voiceAvailable: false);
+
+        var action = sound.For(new Exercise("cat", "chat"));
+
+        Assert.Null(action);
+    }
+
+    [Fact]
     public void For_SpokenSideOriginal_SpeaksOriginal()
     {
         var sound = Sound(_ => false, spokenSide: SpokenSide.Original);

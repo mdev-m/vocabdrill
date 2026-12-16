@@ -19,7 +19,7 @@ internal static class FileReader
             return new ReadResult.InvalidEncoding();
         }
 
-        return Parse(text);
+        return Parse(text, Path.GetDirectoryName(path) ?? "");
     }
 
     private static ReadResult ToReadResult(Exception failure) => failure switch
@@ -37,6 +37,10 @@ internal static class FileReader
         ["# vocabdrill-speak: translation"] = SpokenSide.Translation,
     };
 
+    private const string AudioPrefix = "# vocabdrill-audio:";
+
+    private const string RecordingExtension = ".wav";
+
     private enum LineKind
     {
         Ignored,
@@ -48,15 +52,16 @@ internal static class FileReader
 
     private sealed record ClassifiedLine(string Text, int Number, LineKind Kind);
 
-    private sealed record Entry(string Original, string Translation, List<string> Blocks);
+    private sealed record Entry(string Original, string Translation, string Recording, List<string> Blocks);
 
-    private static ReadResult Parse(string text)
+    private static ReadResult Parse(string text, string directory)
     {
         var fileNotes = new List<string>();
         var entries = new List<Entry>();
         var block = new List<string>();
         int? openingLine = null;
         var spokenSide = SpokenSide.Translation;
+        var recording = "";
         foreach (var line in Classify(text.Split('\n')))
         {
             switch (line.Kind)
@@ -64,13 +69,17 @@ internal static class FileReader
                 case LineKind.Ignored when entries.Count == 0 && SpeakLines.TryGetValue(line.Text.Trim(), out var side):
                     spokenSide = side;
                     break;
+                case LineKind.Ignored when TryParseRecordingName(line.Text.Trim(), out var name):
+                    recording = Path.Combine(directory, name);
+                    break;
                 case LineKind.Exercise:
                     if (!TryParseExercise(line.Text, out var exercise))
                     {
                         return new ReadResult.InvalidStructure(line.Number);
                     }
 
-                    entries.Add(new Entry(exercise.Value.Original, exercise.Value.Translation, []));
+                    entries.Add(new Entry(exercise.Value.Original, exercise.Value.Translation, recording, []));
+                    recording = "";
                     break;
                 case LineKind.NotesOpening:
                     openingLine = line.Number;
@@ -97,7 +106,7 @@ internal static class FileReader
         }
 
         var items = entries
-            .Select(entry => new Exercise(entry.Original, entry.Translation, JoinBlocks(entry.Blocks)))
+            .Select(entry => new Exercise(entry.Original, entry.Translation, JoinBlocks(entry.Blocks), entry.Recording))
             .ToList();
         return new ReadResult.Exercises(items, JoinBlocks(fileNotes), spokenSide);
     }
@@ -151,6 +160,16 @@ internal static class FileReader
 
         exercise = (Whitespace.Collapse(parts[0]), Whitespace.Collapse(parts[1]));
         return true;
+    }
+
+    private static bool TryParseRecordingName(string comment, [NotNullWhen(true)] out string? name)
+    {
+        name = comment.StartsWith(AudioPrefix, StringComparison.Ordinal)
+            ? comment[AudioPrefix.Length..].Trim()
+            : null;
+        return name is not null
+            && name.EndsWith(RecordingExtension, StringComparison.OrdinalIgnoreCase)
+            && name.IndexOfAny(['/', '\\']) < 0;
     }
 
     internal static int CountExerciseLines(string text) =>

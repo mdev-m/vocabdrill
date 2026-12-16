@@ -7,5 +7,19 @@ internal sealed class ExerciseSound(Func<string, bool> fileExists, IAudioPlayer 
     private readonly Action<string>? _speak = speak;
     private readonly SpokenSide _spokenSide = spokenSide;
 
-    public Action? For(Exercise exercise) => throw new NotImplementedException();
+    public Action? For(Exercise exercise)
+    {
+        if (exercise.Recording.Length > 0 && _fileExists(exercise.Recording))
+        {
+            return () => _player.Play(exercise.Recording);
+        }
+
+        if (_speak is null)
+        {
+            return null;
+        }
+
+        var text = _spokenSide == SpokenSide.Original ? exercise.Original : exercise.Translation;
+        return () => _speak(text);
+    }
 }

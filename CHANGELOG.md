@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.13.0] - 2026-12-16
+
 ### Added
 
 - A word can play a recording of a real speaker instead of the voice: a line `# vocabdrill-audio: NAME.wav` above it names a WAV file (16-bit PCM; mono, 22,050 Hz is enough) in the folder of the list. `pp` and `AutoPlay` play it on macOS with `afplay` and on Windows with the system sound player, also when no voice is available. Words without a recording, or whose file is missing, are read by the voice as before; older versions ignore the line.
@@ -150,7 +152,8 @@ First release.
 - Confirmation questions before ending a practice (`End this session? (y/n)`) and before quitting from the menu (`Quit vocabdrill? (y/n)`).
 - Install script for macOS on Apple silicon, with 15 English–French demo word lists.
 
-[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.12.0...HEAD
+[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.13.0...HEAD
+[1.13.0]: https://github.com/mdev-m/vocabdrill/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/mdev-m/vocabdrill/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/mdev-m/vocabdrill/compare/v1.10.2...v1.11.0
 [1.10.2]: https://github.com/mdev-m/vocabdrill/compare/v1.10.1...v1.10.2

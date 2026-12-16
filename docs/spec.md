@@ -12,6 +12,7 @@ vocabdrill is a single-user console application for macOS and Windows for memori
 | Notes | Text of a content file between two `----` lines (§5.7), shown during a practice but not drilled. |
 | Tip | The notes of one exercise (§5.7), shown on request or automatically (§10.6). |
 | Spoken side | The side of the exercises of a content file that voice speaks: `translation` or `original` (§5.8). |
+| Recording | A `.wav` file in the folder of a content file that holds the sound of one exercise (§5.9). |
 | Category | A first-level subfolder of `content/`. |
 | File ID | A unique identifier stored inside a content file. |
 | Practice | One session of drilling the exercises of one content file. |
@@ -63,7 +64,7 @@ The executable resolves every path from its own location. The executable require
 - Encoding: UTF-8. A UTF-8 BOM is accepted. Line endings: LF or CRLF.
 - Each line is one of:
   - **Blank line** — empty or whitespace only. Ignored.
-  - **Comment** — first non-whitespace character is `#`. Ignored, except the File ID (§5.5) and the spoken side (§5.8). A `#` in the middle of an exercise line is part of the text.
+  - **Comment** — first non-whitespace character is `#`. Ignored, except the File ID (§5.5), the spoken side (§5.8), and recordings (§5.9). A `#` in the middle of an exercise line is part of the text.
   - **Exercise** — `original<TAB>translation`.
   - **Notes delimiter** — `----` after trimming. Lines between an opening and a closing delimiter are notes (§5.7), not blank lines, comments, or exercises.
 - There is no header line.
@@ -102,6 +103,7 @@ Exercise
   string Translation
   int    SuccessAmount   // 0 on load
   string Tip             // notes that follow the exercise (§5.7); empty when none
+  string Recording       // path of the recording (§5.9); empty when none
 ```
 
 ### 5.5 File ID
@@ -135,6 +137,15 @@ Accents and diacritics are significant: `e`, `é`, `è`, `ê` are different lett
 - A comment line that, after trimming, is exactly `# vocabdrill-speak: original` or `# vocabdrill-speak: translation`, above the first exercise and outside notes blocks, sets the spoken side of the file. Voice (§12.2) speaks the original or the translation of each exercise accordingly.
 - Without such a line the spoken side is `translation`. When there are several, the last one counts.
 - The same text below the first exercise, with any other value, or inside a notes block is an ordinary comment or notes text.
+
+### 5.9 Recordings
+
+- A comment line that, after trimming, starts with `# vocabdrill-audio:`, outside notes blocks, sets the recording of the next exercise line below it; blank lines, comments, and notes blocks may stand between. The rest of the line, trimmed, is the file name of the recording, in the folder of the content file. The recording of the exercise is the path of that file.
+- When several such lines come before the same exercise, the last one counts. An exercise without such a line has no recording.
+- The name must end in `.wav` (case-insensitive) and contain neither `/` nor `\`. With another name, with an empty name, below the last exercise, or inside a notes block, the line is an ordinary comment or notes text.
+- The reader does not check that the file exists; playback does (§12.2). Recordings are not content files and are not listed in the menu (§9.1).
+- A recording is a WAV file with 16-bit PCM samples; mono at 22,050 Hz is enough for speech. Other WAV encodings may not play on Windows.
+- Recordings are placed, by convention, in a folder of their own inside a category, together with their content file: `content/<Category>/<list>/<list>.txt` and its `.wav` files. A first-level folder would show as a category of its own.
 
 ## 6. Configuration
 
@@ -521,11 +532,18 @@ Press Esc or Enter to return to the menu.
 
 ### 12.2 Playback
 
-At `Enter the translation:`, when the input is empty, typing lower-case `p` and then `p` as two consecutive key presses (any other key in between breaks the pair) erases both characters and speaks the current exercise's spoken text. On macOS, `/usr/bin/say` runs directly, without a shell, with the arguments `-v`, `{voice}`, `{text}`. On Windows, a new System.Speech synthesizer speaks `{text}` with `{voice}` on the default audio device. Speech runs in the background; input stays available. Each `pp` starts a new speech (a new `say` on macOS, a new synthesizer on Windows), so speeches may overlap; a failure to start it is ignored. While voice is disabled, `pp` is ordinary input.
+At `Enter the translation:`, when the input is empty, typing lower-case `p` and then `p` as two consecutive key presses (any other key in between breaks the pair) erases both characters and plays the sound of the current exercise.
 
-The spoken text is the exercise's translation, or its original when the spoken side of the file is `original` (§5.8), with every part in parentheses removed: from each `(` to the next `)`, both included. Whitespace is then trimmed and collapsed as in §5.2. When nothing remains, nothing is spoken. The screen is unchanged: parentheses are removed only from what is spoken.
+The sound of an exercise is its recording (§5.9) when it has one and the file exists when the sound is played; otherwise its spoken text, spoken with the voice; otherwise, while voice is disabled, there is no sound. A recording plays whether voice is available or not.
 
-When AutoPlay is `true` and PlayAtStart is `true`, the spoken text is also spoken the same way each time an exercise is printed (§10.2 step 3, and again after Esc → `n`), right after `Enter the translation:` appears. When AutoPlay is `true` and PlayAtStart is `false`, the spoken text is spoken instead once after each answer, whatever the result, right after the result line and its empty line (§10.2 step 4); nothing is spoken when the exercise is printed. While voice is disabled, nothing is spoken. `pp` works as above. After a wrong or empty answer the next exercise waits for Enter or Space (§10.2 step 5), so its speech does not start while the correct answer is being read.
+- macOS: a recording plays with `/usr/bin/afplay` and the argument `{path}`; the spoken text with `/usr/bin/say` and the arguments `-v`, `{voice}`, `{text}`. Both run directly, without a shell.
+- Windows: a recording plays with the system function `PlaySound` (winmm) asynchronously, from the file, without the default sound when it cannot be played; a new recording stops the one playing. A new System.Speech synthesizer speaks `{text}` with `{voice}` on the default audio device.
+
+Sound runs in the background; input stays available. Each `pp` starts a new sound (a new `afplay` or `say` on macOS, a new synthesizer on Windows), so sounds may overlap; a failure to start it is ignored. When the exercise has no sound, `pp` is ordinary input.
+
+The spoken text is the exercise's translation, or its original when the spoken side of the file is `original` (§5.8), with every part in parentheses removed: from each `(` to the next `)`, both included. Whitespace is then trimmed and collapsed as in §5.2. When nothing remains, nothing is spoken. The screen is unchanged: parentheses are removed only from what is spoken. A recording plays as it is.
+
+When AutoPlay is `true` and PlayAtStart is `true`, the sound is also played the same way each time an exercise is printed (§10.2 step 3, and again after Esc → `n`), right after `Enter the translation:` appears. When AutoPlay is `true` and PlayAtStart is `false`, the sound is played instead once after each answer, whatever the result, right after the result line and its empty line (§10.2 step 4); nothing is played when the exercise is printed. When the exercise has no sound, nothing is played. `pp` works as above. After a wrong or empty answer the next exercise waits for Enter or Space (§10.2 step 5), so its sound does not start while the correct answer is being read.
 
 ## 13. Signals and hard exit
 
@@ -540,16 +558,16 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 
 | Module | Responsibility |
 |---|---|
-| Program | Entry point and orchestration. Holds no logic of its own. The entry point (`Program.cs`) creates the real console, the speech engine of the platform (§12), clock, and random and handles signals; the orchestration of §4, §9, and §10 lives in an `App` class that receives them injected, so it can be tested. |
+| Program | Entry point and orchestration. Holds no logic of its own. The entry point (`Program.cs`) creates the real console, the speech engine and the audio player of the platform (§12), clock, and random and handles signals; the orchestration of §4, §9, and §10 lives in an `App` class that receives them injected, so it can be tested. |
 | ConfigurationModule | Reads, validates, and restores `config.json`. |
 | ThemeModule | Reads, validates, and restores themes; renders colors. |
 | Defaults | Hard-coded default config and built-in themes. |
 | InputReader | Key-by-key line input: text, Backspace, Enter, Esc, arrows, F5 / Ctrl+R, `pp`, `tt`. |
 | MenuBuilder | Scans `content/`, builds categories, pages and rows, resolves file selection. |
 | FileIdentity | Reads, assigns, and deduplicates File IDs. |
-| FileReader | Reads and parses a content file into exercises, notes, and the spoken side, or an error. |
+| FileReader | Reads and parses a content file into exercises, notes, recordings, and the spoken side, or an error. |
 | PracticeModule | Practice loop, selection algorithm, timer with idle handling, notes and tips output. |
-| VoiceModule | Voice resolution and playback through the speech engine of the platform: `say` on macOS, System.Speech on Windows. |
+| VoiceModule | Voice resolution and the sound of an exercise: a recording through the audio player of the platform (`afplay` on macOS, `PlaySound` on Windows), or speech through its speech engine (`say` on macOS, System.Speech on Windows). |
 | StatisticsModule | Reads and writes `statistics.json`, recovers from corruption, sums practice time per day. |
 | StatisticsScreen | Builds the lines and pages of the statistics screen. |
 | Models | `Exercise`, `StatisticsRecord`, `Config`, `Theme`. |
@@ -638,6 +656,20 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | `# vocabdrill-speak: both`, `cat⇥chat` | spoken side `translation` |
 | `cat⇥chat`, `# vocabdrill-speak: original` | spoken side `translation` |
 | `----`, `# vocabdrill-speak: original`, `----`, `cat⇥chat` | spoken side `translation`; file notes `# vocabdrill-speak: original` |
+| `# vocabdrill-audio: cat.wav`, `cat⇥chat` (file `content/French/cat/cat.txt`) | 1 exercise; recording `content/French/cat/cat.wav` |
+| `# vocabdrill-audio: a.wav`, (blank), `# x`, `cat⇥chat`, `dog⇥chien` | `cat` has the recording `a.wav`; `dog` has none |
+| `# vocabdrill-audio: a.wav`, `# vocabdrill-audio: b.wav`, `cat⇥chat` | recording `b.wav` |
+| `  # vocabdrill-audio:   my cat.WAV  `, `cat⇥chat` | recording `my cat.WAV` |
+| `cat⇥chat`, `----`, `Note`, `----`, `# vocabdrill-audio: dog.wav`, `----`, `Note`, `----`, `dog⇥chien` | `cat` has no recording; `dog` has the recording `dog.wav` |
+| `# vocabdrill-audio: cat.wav`, `----`, `Theory`, `----`, `cat⇥chat` | recording `cat.wav`; file notes `Theory` |
+| `# vocabdrill-audio: cat.mp3`, `cat⇥chat` | no recording |
+| `# vocabdrill-audio: sounds/cat.wav`, `cat⇥chat` | no recording |
+| `# vocabdrill-audio: ..\cat.wav`, `cat⇥chat` | no recording |
+| `# vocabdrill-audio:`, `cat⇥chat` | no recording |
+| `# Vocabdrill-Audio: cat.wav`, `cat⇥chat` | no recording |
+| `cat⇥chat`, `# vocabdrill-audio: cat.wav` | `cat` has no recording |
+| `----`, `# vocabdrill-audio: cat.wav`, `----`, `cat⇥chat` | no recording; file notes `# vocabdrill-audio: cat.wav` |
+| `# vocabdrill-audio: cat.wav`, `cat⇥chat` (in the menu) | Words: 1 |
 
 ### 17.2 Answer comparison
 
@@ -847,3 +879,14 @@ Press Esc or Enter to return to the menu.
 ```
 
 `2026-11-29` has 0 seconds and is not shown. `Earlier` holds 8100 − 1830 = 6270 seconds. With TotalPracticeSeconds equal to the sum of the dates, there is no `Earlier` row. 35 dates with practice and no `Earlier` row → the first page shows the 30 newest and `1–30 of 35. Press → for the next page.`; → shows the 5 oldest and `31–35 of 35. Press ← for the previous page.` 30 dates and an `Earlier` row → 31 rows: the second page shows only `Earlier`. Only an `Earlier` row (no `Days` in any record, TotalPracticeSeconds above 0) → the list shows `Earlier` alone, not `No practice yet.`
+
+### 17.15 Sound of an exercise
+
+| Recording | Recording file exists | Voice | Sound on `pp` and AutoPlay |
+|---|---|---|---|
+| `cat.wav` | yes | available | the recording |
+| `cat.wav` | yes | disabled | the recording |
+| `cat.wav` | no | available | the spoken text |
+| `cat.wav` | no | disabled | none; `pp` is ordinary input |
+| none | — | available | the spoken text |
+| none | — | disabled | none; `pp` is ordinary input |

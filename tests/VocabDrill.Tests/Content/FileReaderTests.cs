@@ -1,4 +1,5 @@
 using System.Runtime.Versioning;
+using System.Text;
 using VocabDrill.Tests.Support;
 
 namespace VocabDrill.Tests;
@@ -382,6 +383,8 @@ public sealed class FileReaderTests : IDisposable
     [InlineData("----\nA\n----\n----\n----\na cat\tun chat", "A")]
     [InlineData("  ----\r\nSome theory\r\n  ----  \r\na cat\tun chat\r\n", "Some theory")]
     [InlineData("----\n# vocabdrill-speak: original\n----\ncat\tchat", "# vocabdrill-speak: original")]
+    [InlineData("# vocabdrill-audio: cat.wav\n----\nTheory\n----\ncat\tchat", "Theory")]
+    [InlineData("----\n# vocabdrill-audio: cat.wav\n----\ncat\tchat", "# vocabdrill-audio: cat.wav")]
     public void Read_FileWithNotesBlocks_ReturnsFileNotesFromBlocksAboveFirstExercise(string content, string expectedNotes)
     {
         var path = _folder.CreateFile(content);
@@ -586,6 +589,113 @@ public sealed class FileReaderTests : IDisposable
 
         Assert.Equal(SpokenSide.Translation, SpokenSideOf(result));
     }
+
+    [Fact]
+    public void Read_AudioLineAboveExercise_ReturnsRecordingInFolderOfContentFile()
+    {
+        var result = ReadCatList("# vocabdrill-audio: cat.wav\ncat\tchat");
+
+        Assert.Equal(Path.Combine("content", "French", "cat", "cat.wav"), Assert.Single(Recordings(result)));
+    }
+
+    [Theory]
+    [InlineData("# vocabdrill-audio: a.wav\n\n# x\ncat\tchat", "a.wav")]
+    [InlineData("# vocabdrill-audio: a.wav\n# vocabdrill-audio: b.wav\ncat\tchat", "b.wav")]
+    [InlineData("  # vocabdrill-audio:   my cat.WAV  \ncat\tchat", "my cat.WAV")]
+    [InlineData("\t# vocabdrill-audio:\tcat.wav\t\ncat\tchat", "cat.wav")]
+    [InlineData("# vocabdrill-audio: cat.Wav\ncat\tchat", "cat.Wav")]
+    [InlineData("# vocabdrill-audio: cat.wav\r\ncat\tchat\r\n", "cat.wav")]
+    [InlineData("# vocabdrill-audio: cat.wav\n----\nTheory\n----\ncat\tchat", "cat.wav")]
+    [InlineData("# vocabdrill-id: 7f3a9c2e\n# vocabdrill-speak: original\n# vocabdrill-audio: cat.wav\ncat\tchat", "cat.wav")]
+    [InlineData("# vocabdrill-audio: été.wav\nsummer\tété", "été.wav")]
+    public void Read_AudioLineAboveOnlyExercise_ReturnsRecordingWithTrimmedName(string content, string expectedName)
+    {
+        var result = ReadCatList(content);
+
+        Assert.Equal(CatListRecording(expectedName), Assert.Single(Recordings(result)));
+    }
+
+    [Fact]
+    public void Read_FileWithBomFollowedByAudioLine_ReturnsRecording()
+    {
+        var result = FileReader.Read(CatListPath, _ => [0xEF, 0xBB, 0xBF, .. Encoding.UTF8.GetBytes("# vocabdrill-audio: cat.wav\ncat\tchat")]);
+
+        Assert.Equal(CatListRecording("cat.wav"), Assert.Single(Recordings(result)));
+    }
+
+    [Fact]
+    public void Read_AudioLineAboveFirstOfTwoExercises_SetsRecordingOfFirstOnly()
+    {
+        var result = ReadCatList("# vocabdrill-audio: a.wav\n\n# x\ncat\tchat\ndog\tchien");
+
+        Assert.Equal([CatListRecording("a.wav"), ""], Recordings(result), StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public void Read_AudioLineBetweenNotesBlocksBelowExercise_SetsRecordingOfNextExercise()
+    {
+        var result = ReadCatList("cat\tchat\n----\nNote\n----\n# vocabdrill-audio: dog.wav\n----\nNote\n----\ndog\tchien");
+
+        Assert.Equal(["", CatListRecording("dog.wav")], Recordings(result), StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public void Read_AudioLinesAboveEachExercise_SetsEachRecording()
+    {
+        var result = ReadCatList("# vocabdrill-audio: cat.wav\ncat\tchat\n# vocabdrill-audio: dog.wav\ndog\tchien");
+
+        Assert.Equal([CatListRecording("cat.wav"), CatListRecording("dog.wav")], Recordings(result), StringComparer.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("cat\tchat")]
+    [InlineData("# vocabdrill-audio: cat.mp3\ncat\tchat")]
+    [InlineData("# vocabdrill-audio: sounds/cat.wav\ncat\tchat")]
+    [InlineData("# vocabdrill-audio: ..\\cat.wav\ncat\tchat")]
+    [InlineData("# vocabdrill-audio:\ncat\tchat")]
+    [InlineData("# vocabdrill-audio:   \ncat\tchat")]
+    [InlineData("# vocabdrill-audio: .wav.mp3\ncat\tchat")]
+    [InlineData("# Vocabdrill-Audio: cat.wav\ncat\tchat")]
+    [InlineData("cat\tchat\n# vocabdrill-audio: cat.wav")]
+    [InlineData("----\n# vocabdrill-audio: cat.wav\n----\ncat\tchat")]
+    public void Read_NoValidAudioLineAboveExercise_ReturnsEmptyRecording(string content)
+    {
+        var result = ReadCatList(content);
+
+        Assert.Equal("", Assert.Single(Recordings(result)));
+    }
+
+    [Theory]
+    [InlineData("# vocabdrill-audio: a.wav\n# vocabdrill-audio: cat.mp3\ncat\tchat")]
+    [InlineData("# vocabdrill-audio: a.wav\n# vocabdrill-audio: sounds/cat.wav\ncat\tchat")]
+    [InlineData("# vocabdrill-audio: a.wav\n# vocabdrill-audio: ..\\cat.wav\ncat\tchat")]
+    [InlineData("# vocabdrill-audio: a.wav\n# vocabdrill-audio:\ncat\tchat")]
+    [InlineData("# vocabdrill-audio: a.wav\n# Vocabdrill-Audio: cat.wav\ncat\tchat")]
+    [InlineData("# vocabdrill-audio: a.wav\n----\n# vocabdrill-audio: cat.wav\n----\ncat\tchat")]
+    public void Read_IgnoredAudioLineAfterValidAudioLine_KeepsValidRecording(string content)
+    {
+        var result = ReadCatList(content);
+
+        Assert.Equal(CatListRecording("a.wav"), Assert.Single(Recordings(result)));
+    }
+
+    [Fact]
+    public void Read_AudioLineBelowLastExercise_LeavesRecordingOfExerciseAbove()
+    {
+        var result = ReadCatList("# vocabdrill-audio: a.wav\ncat\tchat\n# vocabdrill-audio: b.wav");
+
+        Assert.Equal(CatListRecording("a.wav"), Assert.Single(Recordings(result)));
+    }
+
+    private static readonly string CatListPath = Path.Combine("content", "French", "cat", "cat.txt");
+
+    private static string CatListRecording(string name) => Path.Combine("content", "French", "cat", name);
+
+    private static ReadResult ReadCatList(string content) =>
+        FileReader.Read(CatListPath, _ => Encoding.UTF8.GetBytes(content));
+
+    private static string[] Recordings(ReadResult result) =>
+        [.. Assert.IsType<ReadResult.Exercises>(result).Items.Select(e => e.Recording)];
 
     private static void AssertExercises(ReadResult result, params (string Original, string Translation)[] expected)
     {

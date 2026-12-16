@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 set -u
+shopt -s nocaseglob nullglob
 
 if [ "$#" -eq 0 ]; then
   echo "usage: check-list.sh <file.txt>..." >&2
@@ -105,9 +106,9 @@ for file in "$@"; do
   done <"$refs"
 
   if [ "$recordings" -gt 0 ]; then
-    for wav in "$dir"/*.wav "$dir"/*.WAV; do
+    for wav in "$dir"/*.wav; do
       [ -f "$wav" ] || continue
-      if ! cut -f 2 "$refs" | grep -qxF "$(basename "$wav")"; then
+      if ! cut -f 2 "$refs" | grep -qixF "$(basename "$wav")"; then
         echo "$file: warning: recording not used by any pair: $wav"
         warnings=$((warnings + 1))
       fi

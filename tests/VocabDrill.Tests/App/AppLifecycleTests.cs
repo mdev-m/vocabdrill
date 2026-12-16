@@ -281,7 +281,7 @@ public sealed class AppLifecycleTests : IDisposable
     }
 
     private App CreateApp() =>
-        new(_folder.Path, _terminal, new SayEngine(FakeProcessRunner.Succeeding(Voices)), _clock, _random, true);
+        new(_folder.Path, _terminal, new SayEngine(FakeProcessRunner.Succeeding(Voices)), new FakeAudioPlayer(), _clock, _random, true);
 
     private App StartApp()
     {

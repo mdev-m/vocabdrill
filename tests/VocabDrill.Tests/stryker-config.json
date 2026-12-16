@@ -4,6 +4,7 @@
     "mutate": [
       "!**/Program.cs",
       "!**/Voice/WindowsSpeechEngine.cs",
+      "!**/Voice/WindowsAudioPlayer.cs",
       "!**/Input/WindowsConsoleTerminal.cs"
     ],
     "reporters": [

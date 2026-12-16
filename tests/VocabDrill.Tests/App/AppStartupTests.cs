@@ -577,6 +577,7 @@ public sealed class AppStartupTests : IDisposable
             _folder.Path,
             terminal,
             new SayEngine(processes ?? FakeProcessRunner.Succeeding(Voices)),
+            new FakeAudioPlayer(),
             new FixedTimeProvider(new DateTimeOffset(2026, 11, 28, 9, 0, 0, TimeSpan.Zero), TimeZoneInfo.Utc),
             new ScriptedRandom(1),
             trueColor);

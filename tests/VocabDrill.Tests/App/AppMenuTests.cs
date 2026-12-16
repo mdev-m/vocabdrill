@@ -1137,6 +1137,104 @@ public sealed class AppMenuTests : IDisposable
     }
 
     [Fact]
+    public void RunMenu_RecordingExistsAndDoublePDuringPractice_PlaysRecordingWithAfplay()
+    {
+        WriteConfig(voice: "Thomas");
+        AddCatListWithRecording();
+        AddRecording("French/cat/cat.wav");
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal
+            .StartPractice("1", "1")
+            .Type("pp").Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+
+        app.RunMenu();
+
+        var call = Assert.Single(_processes.StartCalls);
+        Assert.Equal("/usr/bin/afplay", call.FileName);
+        Assert.Equal([ContentPath("French/cat/cat.wav")], call.Arguments);
+    }
+
+    [Fact]
+    public void RunMenu_RecordingExistsAndVoiceUnavailableAndDoubleP_PlaysRecordingWithAfplay()
+    {
+        WriteConfig(voice: "Amélie");
+        AddCatListWithRecording();
+        AddRecording("French/cat/cat.wav");
+        _random.WithPicks(0);
+        var app = StartApp();
+        List<ProcessCall> callsAfterDoubleP = [];
+        _terminal
+            .StartPractice("1", "1")
+            .Type("pp").Do(() => callsAfterDoubleP = [.. _processes.StartCalls])
+            .Press(Keys.Escape, Keys.Char('y')).QuitMenu();
+
+        app.RunMenu();
+
+        var call = Assert.Single(callsAfterDoubleP);
+        Assert.Equal("/usr/bin/afplay", call.FileName);
+        Assert.Equal([ContentPath("French/cat/cat.wav")], call.Arguments);
+    }
+
+    [Fact]
+    public void RunMenu_RecordingMissingAndVoiceAvailableAndDoubleP_SpeaksTranslationWithVoice()
+    {
+        WriteConfig(voice: "Thomas");
+        AddCatListWithRecording();
+        _random.WithPicks(0);
+        var app = StartApp();
+        _terminal
+            .StartPractice("1", "1")
+            .Type("pp").Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+
+        app.RunMenu();
+
+        var call = Assert.Single(_processes.StartCalls);
+        Assert.Equal("/usr/bin/say", call.FileName);
+        Assert.Equal(["-v", "Thomas", "chat"], call.Arguments);
+    }
+
+    [Fact]
+    public void RunMenu_RecordingMissingAndVoiceUnavailableAndDoubleP_AnswersPpAsWrong()
+    {
+        WriteConfig(voice: "Amélie");
+        AddCatListWithRecording();
+        _random.WithPicks(0, 0);
+        var app = StartApp();
+        _terminal
+            .StartPractice("1", "1")
+            .Type("pp").Press(Keys.Enter).Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Contains(
+            TranslationPrompt + "pp\n" + ErrorColor + "Wrong." + TextColor + " The correct answer is: chat\n\n",
+            MenuOutput,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_AutoPlayTrueAndRecordingExists_PlaysRecordingWhenExercisePrinted()
+    {
+        WriteConfig(voice: "Thomas", autoPlay: "true");
+        AddCatListWithRecording();
+        AddRecording("French/cat/cat.wav");
+        _random.WithPicks(0);
+        var app = StartApp();
+        List<ProcessCall> callsBeforeAnswer = [];
+        _terminal
+            .StartPractice("1", "1")
+            .Do(() => callsBeforeAnswer = [.. _processes.StartCalls])
+            .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+
+        app.RunMenu();
+
+        var call = Assert.Single(callsBeforeAnswer);
+        Assert.Equal("/usr/bin/afplay", call.FileName);
+        Assert.Equal([ContentPath("French/cat/cat.wav")], call.Arguments);
+    }
+
+    [Fact]
     public void RunMenu_DisplayVocabularyOnStartMissing_PrintsVocabularyBeforeFirstExercise()
     {
         WriteConfig(displayVocabularyOnStart: null);
@@ -2284,6 +2382,7 @@ public sealed class AppMenuTests : IDisposable
             _folder.Path,
             _terminal,
             new SayEngine(_processes),
+            new AfplayPlayer(_processes),
             _clock,
             _random,
             true);
@@ -2372,6 +2471,11 @@ public sealed class AppMenuTests : IDisposable
         AddFile("French/irregular.txt", "10000003", "to be\têtre");
         AddFile("Spanish/irregular.txt", "10000004", "to have\tavoir");
     }
+
+    private void AddCatListWithRecording() =>
+        AddFile("French/cat/cat.txt", "7f3a9c2e", "# vocabdrill-audio: cat.wav", "cat\tchat");
+
+    private void AddRecording(string relativePath) => AddRawFile(relativePath, [0x52, 0x49, 0x46, 0x46]);
 
     private void AddFile(string relativePath, string id, params string[] exercises) =>
         AddRawFile(relativePath, $"# vocabdrill-id: {id}\n" + string.Concat(exercises.Select(line => line + "\n")));

@@ -397,6 +397,7 @@ public sealed class MenuBuilderTests : IDisposable
     [InlineData("cat\tchat\ndog chien\n", 2)]
     [InlineData("cat\tchat\nsummer\tété", 2)]
     [InlineData("# vocabdrill-id: 7f3a9c2e\ncat\tchat\nsummer\tété\n", 2)]
+    [InlineData("# vocabdrill-audio: cat.wav\ncat\tchat\n", 1)]
     [InlineData("# animals\n\n", 0)]
     [InlineData("", 0)]
     public void BuildRows_FileContent_ReturnsNumberOfExerciseLinesAsWords(string content, int words)

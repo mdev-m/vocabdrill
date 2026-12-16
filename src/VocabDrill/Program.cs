@@ -12,21 +12,25 @@ internal static class Program
 
         ITerminal terminal;
         ISpeechEngine speech;
+        IAudioPlayer audio;
         if (OperatingSystem.IsWindows())
         {
             terminal = new WindowsConsoleTerminal(new ConsoleTerminal());
             speech = new WindowsSpeechEngine();
+            audio = new WindowsAudioPlayer();
         }
         else
         {
             terminal = new ConsoleTerminal();
             speech = new SayEngine(new ProcessRunner());
+            audio = new AfplayPlayer(new ProcessRunner());
         }
 
         var app = new App(
             AppContext.BaseDirectory,
             terminal,
             speech,
+            audio,
             TimeProvider.System,
             Random.Shared,
             ThemeModule.IsTrueColor(Environment.GetEnvironmentVariable("COLORTERM"), Environment.GetEnvironmentVariable("WT_SESSION")));

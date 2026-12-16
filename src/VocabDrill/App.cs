@@ -2,13 +2,14 @@ using System.Globalization;
 
 namespace VocabDrill;
 
-internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine speech, TimeProvider timeProvider, Random random, bool trueColor)
+internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine speech, IAudioPlayer audio, TimeProvider timeProvider, Random random, bool trueColor)
 {
     private const int MinimumWidth = 80;
 
     private readonly string _appFolder = appFolder;
     private readonly ITerminal _terminal = terminal;
     private readonly ISpeechEngine _speech = speech;
+    private readonly IAudioPlayer _audio = audio;
     private readonly TimeProvider _timeProvider = timeProvider;
     private readonly Random _random = random;
     private IReadOnlyList<MenuRow> _rows = [];

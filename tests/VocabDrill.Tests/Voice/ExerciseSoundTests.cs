@@ -7,92 +7,28 @@ public sealed class ExerciseSoundTests
     private readonly FakeAudioPlayer _player = new();
     private readonly List<string> _spoken = [];
 
-    [Fact]
-    public void For_RecordingExistsAndVoiceAvailable_PlaysRecording()
+    [Theory]
+    [InlineData("cat.wav", true, true, "recording cat.wav")]
+    [InlineData("cat.wav", true, false, "recording cat.wav")]
+    [InlineData("cat.wav", false, true, "voice chat")]
+    [InlineData("", true, true, "voice chat")]
+    public void For_RecordingAndVoice_PlaysExpectedSound(string recording, bool recordingExists, bool voiceAvailable, string expected)
     {
-        var sound = new ExerciseSound(path => path == "cat.wav", _player, _spoken.Add, SpokenSide.Translation);
+        var sound = Sound(path => recordingExists && path == "cat.wav", voiceAvailable);
 
-        sound.For(RecordedCat())!.Invoke();
+        sound.For(new Exercise("cat", "chat", recording: recording))!.Invoke();
 
-        Assert.Equal(["cat.wav"], _player.Played);
+        Assert.Equal([expected], Heard());
     }
 
-    [Fact]
-    public void For_RecordingExistsAndVoiceAvailable_SpeaksNothing()
+    [Theory]
+    [InlineData("cat.wav", false)]
+    [InlineData("", true)]
+    public void For_NoPlayableRecordingAndVoiceDisabled_ReturnsNoSound(string recording, bool recordingExists)
     {
-        var sound = new ExerciseSound(path => path == "cat.wav", _player, _spoken.Add, SpokenSide.Translation);
+        var sound = Sound(path => recordingExists && path == "cat.wav", voiceAvailable: false);
 
-        sound.For(RecordedCat())!.Invoke();
-
-        Assert.Empty(_spoken);
-    }
-
-    [Fact]
-    public void For_RecordingExistsAndVoiceDisabled_PlaysRecording()
-    {
-        var sound = new ExerciseSound(path => path == "cat.wav", _player, null, SpokenSide.Translation);
-
-        sound.For(RecordedCat())!.Invoke();
-
-        Assert.Equal(["cat.wav"], _player.Played);
-    }
-
-    [Fact]
-    public void For_RecordingMissingAndVoiceAvailable_SpeaksTranslation()
-    {
-        var sound = new ExerciseSound(_ => false, _player, _spoken.Add, SpokenSide.Translation);
-
-        sound.For(RecordedCat())!.Invoke();
-
-        Assert.Equal(["chat"], _spoken);
-    }
-
-    [Fact]
-    public void For_RecordingMissingAndVoiceAvailable_PlaysNoRecording()
-    {
-        var sound = new ExerciseSound(_ => false, _player, _spoken.Add, SpokenSide.Translation);
-
-        sound.For(RecordedCat())!.Invoke();
-
-        Assert.Empty(_player.Played);
-    }
-
-    [Fact]
-    public void For_RecordingMissingAndVoiceDisabled_ReturnsNoSound()
-    {
-        var sound = new ExerciseSound(_ => false, _player, null, SpokenSide.Translation);
-
-        var action = sound.For(RecordedCat());
-
-        Assert.Null(action);
-    }
-
-    [Fact]
-    public void For_NoRecordingAndVoiceAvailable_SpeaksTranslation()
-    {
-        var sound = new ExerciseSound(_ => true, _player, _spoken.Add, SpokenSide.Translation);
-
-        sound.For(new Exercise("cat", "chat"))!.Invoke();
-
-        Assert.Equal(["chat"], _spoken);
-    }
-
-    [Fact]
-    public void For_NoRecordingAndVoiceAvailable_PlaysNoRecording()
-    {
-        var sound = new ExerciseSound(_ => true, _player, _spoken.Add, SpokenSide.Translation);
-
-        sound.For(new Exercise("cat", "chat"))!.Invoke();
-
-        Assert.Empty(_player.Played);
-    }
-
-    [Fact]
-    public void For_NoRecordingAndVoiceDisabled_ReturnsNoSound()
-    {
-        var sound = new ExerciseSound(_ => true, _player, null, SpokenSide.Translation);
-
-        var action = sound.For(new Exercise("cat", "chat"));
+        var action = sound.For(new Exercise("cat", "chat", recording: recording));
 
         Assert.Null(action);
     }
@@ -100,37 +36,47 @@ public sealed class ExerciseSoundTests
     [Fact]
     public void For_SpokenSideOriginal_SpeaksOriginal()
     {
-        var sound = new ExerciseSound(_ => false, _player, _spoken.Add, SpokenSide.Original);
+        var sound = Sound(_ => false, spokenSide: SpokenSide.Original);
 
         sound.For(new Exercise("cat", "chat"))!.Invoke();
 
-        Assert.Equal(["cat"], _spoken);
+        Assert.Equal(["voice cat"], Heard());
+    }
+
+    [Fact]
+    public void For_SpokenSideOriginalAndRecordingMissing_SpeaksOriginal()
+    {
+        var sound = Sound(_ => false, spokenSide: SpokenSide.Original);
+
+        sound.For(RecordedCat())!.Invoke();
+
+        Assert.Equal(["voice cat"], Heard());
     }
 
     [Fact]
     public void For_SpokenSideOriginalAndRecordingExists_PlaysRecording()
     {
-        var sound = new ExerciseSound(path => path == "cat.wav", _player, _spoken.Add, SpokenSide.Original);
+        var sound = Sound(path => path == "cat.wav", spokenSide: SpokenSide.Original);
 
         sound.For(RecordedCat())!.Invoke();
 
-        Assert.Equal(["cat.wav"], _player.Played);
+        Assert.Equal(["recording cat.wav"], Heard());
     }
 
     [Fact]
     public void For_TranslationWithParentheses_SpeaksRawTranslation()
     {
-        var sound = new ExerciseSound(_ => false, _player, _spoken.Add, SpokenSide.Translation);
+        var sound = Sound(_ => false);
 
         sound.For(new Exercise("the lead (metal)", "le plomb (Pb)"))!.Invoke();
 
-        Assert.Equal(["le plomb (Pb)"], _spoken);
+        Assert.Equal(["voice le plomb (Pb)"], Heard());
     }
 
     [Fact]
     public void For_RecordingExists_PlaysNothingUntilActionRuns()
     {
-        var sound = new ExerciseSound(path => path == "cat.wav", _player, _spoken.Add, SpokenSide.Translation);
+        var sound = Sound(path => path == "cat.wav");
 
         sound.For(RecordedCat());
 
@@ -140,7 +86,7 @@ public sealed class ExerciseSoundTests
     [Fact]
     public void For_NoRecordingAndVoiceAvailable_SpeaksNothingUntilActionRuns()
     {
-        var sound = new ExerciseSound(_ => false, _player, _spoken.Add, SpokenSide.Translation);
+        var sound = Sound(_ => false);
 
         sound.For(new Exercise("cat", "chat"));
 
@@ -151,27 +97,36 @@ public sealed class ExerciseSoundTests
     public void For_RecordingDeletedAfterFor_StillPlaysRecording()
     {
         var exists = true;
-        var sound = new ExerciseSound(_ => exists, _player, _spoken.Add, SpokenSide.Translation);
+        var sound = Sound(_ => exists);
         var action = sound.For(RecordedCat());
         exists = false;
 
         action!.Invoke();
 
-        Assert.Equal(["cat.wav"], _player.Played);
+        Assert.Equal(["recording cat.wav"], Heard());
     }
 
     [Fact]
     public void For_RecordingCreatedAfterFor_StillSpeaksText()
     {
         var exists = false;
-        var sound = new ExerciseSound(_ => exists, _player, _spoken.Add, SpokenSide.Translation);
+        var sound = Sound(_ => exists);
         var action = sound.For(RecordedCat());
         exists = true;
 
         action!.Invoke();
 
-        Assert.Equal(["chat"], _spoken);
+        Assert.Equal(["voice chat"], Heard());
     }
 
     private static Exercise RecordedCat() => new("cat", "chat", recording: "cat.wav");
+
+    private ExerciseSound Sound(
+        Func<string, bool> fileExists,
+        bool voiceAvailable = true,
+        SpokenSide spokenSide = SpokenSide.Translation) =>
+        new(fileExists, _player, voiceAvailable ? _spoken.Add : null, spokenSide);
+
+    private string[] Heard() =>
+        [.. _player.Played.Select(path => $"recording {path}"), .. _spoken.Select(text => $"voice {text}")];
 }

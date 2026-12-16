@@ -6,6 +6,10 @@ if [ "$#" -eq 0 ]; then
   exit 2
 fi
 
+refs=$(mktemp)
+counts=$(mktemp)
+trap 'rm -f "$refs" "$counts"' EXIT
+
 status=0
 for file in "$@"; do
   if [ ! -f "$file" ]; then
@@ -18,7 +22,8 @@ for file in "$@"; do
     status=1
     continue
   fi
-  awk -F '\t' -v file="$file" '
+  : >"$refs"
+  awk -F '\t' -v file="$file" -v refs="$refs" -v counts="$counts" '
     function trim(s) { gsub(/^[ \t\r]+|[ \t\r]+$/, "", s); return s }
     {
       line = $0
@@ -28,7 +33,23 @@ for file in "$@"; do
         next
       }
       if (open) next
-      if (trim(line) == "" || trim(line) ~ /^#/) next
+      t = trim(line)
+      if (index(t, "# vocabdrill-audio:") == 1) {
+        name = trim(substr(t, 20))
+        if (name == "" || tolower(name) !~ /\.wav$/ || index(name, "/") > 0 || index(name, "\\") > 0) {
+          printf "%s:%d: warning: audio line ignored, the name must end in .wav and have no / or \\: %s\n", file, NR, t
+          warnings++
+        } else {
+          if (audio != "") {
+            printf "%s:%d: warning: audio line replaces line %d above the same pair\n", file, NR, audioLine
+            warnings++
+          }
+          audio = name
+          audioLine = NR
+        }
+        next
+      }
+      if (t == "" || t ~ /^#/) next
       n = split(line, raw, "\t")
       parts = 0
       for (i = 1; i <= n; i++) {
@@ -41,6 +62,7 @@ for file in "$@"; do
         next
       }
       pairs++
+      if (audio != "") { print audioLine "\t" audio > refs; audio = "" }
       key = tolower(part[1])
       if (key in seen) {
         printf "%s:%d: warning: original repeats line %d: %s\n", file, NR, seen[key], part[1]
@@ -54,12 +76,53 @@ for file in "$@"; do
       }
     }
     END {
+      if (audio != "") { printf "%s:%d: warning: audio line has no pair below it\n", file, audioLine; warnings++ }
       if (open) { printf "%s:%d: error: notes are not closed: \"----\" has no closing \"----\"\n", file, open; errors++ }
-      if (errors == 0 && pairs == 0) { printf "%s: error: no pairs\n", file; exit 1 }
-      if (errors > 0) exit 1
-      if (warnings > 0) { printf "%s: %d pairs, %d warnings\n", file, pairs, warnings; exit 1 }
-      printf "%s: OK, %d pairs\n", file, pairs
+      if (errors == 0 && pairs == 0) { printf "%s: error: no pairs\n", file; errors++ }
+      printf "%d %d %d\n", pairs, errors, warnings > counts
     }
-  ' "$file" || status=1
+  ' "$file"
+  read -r pairs errors warnings <"$counts"
+
+  dir=$(dirname "$file")
+  recordings=0
+  while IFS=$'\t' read -r line name; do
+    recordings=$((recordings + 1))
+    wav="$dir/$name"
+    if [ ! -f "$wav" ]; then
+      echo "$file:$line: error: recording not found: $wav"
+      errors=$((errors + 1))
+    elif command -v afinfo >/dev/null 2>&1; then
+      format=$(afinfo "$wav" 2>/dev/null | grep 'Data format')
+      case "$format" in
+        *", Int16"*) ;;
+        *)
+          echo "$file:$line: warning: $name is not 16-bit PCM WAV: ${format:-unreadable}"
+          warnings=$((warnings + 1))
+          ;;
+      esac
+    fi
+  done <"$refs"
+
+  if [ "$recordings" -gt 0 ]; then
+    for wav in "$dir"/*.wav "$dir"/*.WAV; do
+      [ -f "$wav" ] || continue
+      if ! cut -f 2 "$refs" | grep -qxF "$(basename "$wav")"; then
+        echo "$file: warning: recording not used by any pair: $wav"
+        warnings=$((warnings + 1))
+      fi
+    done
+  fi
+
+  if [ "$errors" -gt 0 ]; then
+    status=1
+  elif [ "$warnings" -gt 0 ]; then
+    echo "$file: $pairs pairs, $recordings recordings, $warnings warnings"
+    status=1
+  elif [ "$recordings" -gt 0 ]; then
+    echo "$file: OK, $pairs pairs, $recordings recordings"
+  else
+    echo "$file: OK, $pairs pairs"
+  fi
 done
 exit "$status"

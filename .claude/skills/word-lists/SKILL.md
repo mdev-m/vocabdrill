@@ -1,6 +1,6 @@
 ---
 name: word-lists
-description: Create vocabdrill word lists (content .txt files with original<Tab>translation lines) and write them into the app's content folder. Use when the user wants a new word list from (a) a plain list of words to translate, (b) an existing dictionary or vocabulary export from another source to convert, or (c) pages of a PDF (text or scanned) to extract words from.
+description: Create vocabdrill word lists (content .txt files with original<Tab>translation lines) and write them into the app's content folder. Use when the user wants a new word list from (a) a plain list of words to translate, (b) an existing dictionary or vocabulary export from another source to convert, (c) pages of a PDF (text or scanned) to extract words from, or (d) exercises with recorded audio to cut and link to each word.
 ---
 
 <!-- Layout follows anthropics/skills skills/skill-creator/SKILL.md, "Anatomy of a Skill" and
@@ -9,7 +9,7 @@ description: Create vocabdrill word lists (content .txt files with original<Tab>
 
 # Word lists for vocabdrill
 
-A word list is a `.txt` file in the app's `content/` folder. vocabdrill shows the **original** and the user types the **translation**, which must match exactly (accents count, case does not). The translation is in the configured `TargetLanguage` and is also what the macOS voice reads aloud, unless the file has the line `# vocabdrill-speak: original` above the first pair; then the original is read. Text in parentheses is never read aloud. Every rule below exists so that the typed answer is unambiguous and the file opens without errors.
+A word list is a `.txt` file in the app's `content/` folder. vocabdrill shows the **original** and the user types the **translation**, which must match exactly (accents count, case does not). The translation is in the configured `TargetLanguage` and is also what the macOS voice reads aloud, unless the file has the line `# vocabdrill-speak: original` above the first pair; then the original is read. Text in parentheses is never read aloud. A pair with a line `# vocabdrill-audio: <name>.wav` above it plays that recording instead of the voice. Every rule below exists so that the typed answer is unambiguous and the file opens without errors.
 
 ## Workflow
 
@@ -23,6 +23,7 @@ A word list is a `.txt` file in the app's `content/` folder. vocabdrill shows th
    | Words or phrases without translations | a | [references/from-words.md](references/from-words.md) |
    | Pairs with translations from another app, book, or file (CSV, Anki, Quizlet, a table, a pasted glossary) | b | [references/convert.md](references/convert.md) |
    | Pages of a PDF, text or scanned | c | [references/from-pdf.md](references/from-pdf.md) |
+   | Exercises with recorded audio (one recording per word or one long recording to cut) | d | [references/recordings.md](references/recordings.md) |
 
 3. **Detect the original language** (see below) and build the raw pairs as the mode file describes.
 4. **Normalize** every pair with the rules in [Pair rules](#pair-rules).
@@ -73,6 +74,7 @@ State the detected direction in one line before writing, for example `English â†
 
 - UTF-8 without BOM, LF line endings, one `original<Tab>translation` per line, no header.
 - Do not write a `# vocabdrill-id:` line; vocabdrill adds it.
+- Recordings: only in mode d, as `# vocabdrill-audio: <name>.wav` right above the pair, with the file in the same folder.
 - Notes (theory, hints) go between two `----` lines: above the first pair for the whole file, or right below the pair they explain. Add them only when the user asks or the source has them; inside a block, lines are free text.
 - Keep the source order. 10â€“25 pairs per file practice well; for a longer list propose splitting it into several files in one category (`food 1`, `food 2` or by topic).
 

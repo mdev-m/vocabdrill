@@ -42,7 +42,7 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
 
     internal void RunMenu()
     {
-        ShowMenu(0);
+        RedrawMenu(0);
         var prompt = true;
         while (true)
         {
@@ -155,7 +155,7 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
 
     private void RedrawMenu(int page)
     {
-        _terminal.Write(ThemeModule.ClearScreen);
+        _terminal.Write(ThemeModule.ClearScreenAndScrollback);
         ShowMenu(page);
     }
 

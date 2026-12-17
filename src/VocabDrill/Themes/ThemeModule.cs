@@ -9,6 +9,7 @@ internal static partial class ThemeModule
 {
     internal const string Reset = "\u001b[0m";
     internal const string ClearScreen = "\u001b[2J\u001b[H";
+    internal const string ClearScreenAndScrollback = "\u001b[2J\u001b[3J\u001b[H";
     internal const string Italic = "\u001b[3m";
     internal const string ItalicOff = "\u001b[23m";
     internal const string ClearToEnd = "\u001b[J";

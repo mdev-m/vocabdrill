@@ -17,6 +17,8 @@ public sealed class AppStartupTests : IDisposable
 
     private const string Clear = "\u001b[2J\u001b[H";
 
+    private const string MenuClear = "\u001b[2J\u001b[3J\u001b[H";
+
     private const string DarkTrueColor = "\u001b[48;2;30;30;30m\u001b[38;2;255;255;255m";
 
     private const string NordTrueColor = "\u001b[48;2;46;52;64m\u001b[38;2;236;239;244m";
@@ -427,7 +429,7 @@ public sealed class AppStartupTests : IDisposable
 
         var output = MenuOutputAfterStart(app, terminal);
 
-        Assert.StartsWith("Theme file Ocean.json is invalid. Using Dark.\n" + Welcome, output, StringComparison.Ordinal);
+        Assert.StartsWith(MenuClear + "Theme file Ocean.json is invalid. Using Dark.\n" + Welcome, output, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -478,7 +480,7 @@ public sealed class AppStartupTests : IDisposable
 
         var output = MenuOutputAfterStart(app, terminal);
 
-        Assert.StartsWith("Voice is unavailable: no voice found for Thomas.\n" + Welcome, output, StringComparison.Ordinal);
+        Assert.StartsWith(MenuClear + "Voice is unavailable: no voice found for Thomas.\n" + Welcome, output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -490,7 +492,7 @@ public sealed class AppStartupTests : IDisposable
 
         var output = MenuOutputAfterStart(app, terminal);
 
-        Assert.StartsWith("Voice is unavailable: no voice found for fr_FR.\n" + Welcome, output, StringComparison.Ordinal);
+        Assert.StartsWith(MenuClear + "Voice is unavailable: no voice found for fr_FR.\n" + Welcome, output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -502,7 +504,7 @@ public sealed class AppStartupTests : IDisposable
 
         var output = MenuOutputAfterStart(app, terminal);
 
-        Assert.StartsWith("Voice is unavailable: no voice found for Thomas.\n" + Welcome, output, StringComparison.Ordinal);
+        Assert.StartsWith(MenuClear + "Voice is unavailable: no voice found for Thomas.\n" + Welcome, output, StringComparison.Ordinal);
     }
 
     [Fact]

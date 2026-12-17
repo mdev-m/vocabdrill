@@ -138,7 +138,7 @@ A row is shown in the Success color when its completions reach `FileCompletionsF
 
 A page holds up to 100 files. With more files, a line under the list shows the page and which arrow keys switch pages.
 
-The menu reads `content/` and progress again every time it is shown. Press F5 or Control-R at `Enter a file name or number:` to show it again from its first page, for example after adding a word list while vocabdrill is running.
+The menu reads `content/` and progress again every time it is shown. Before it appears, the window and its scrollback are cleared, so earlier menus and practices do not pile up above it. Press F5 or Control-R at `Enter a file name or number:` to show it again from its first page, for example after adding a word list while vocabdrill is running.
 
 ### Selecting a file
 

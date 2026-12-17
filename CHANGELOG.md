@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [1.14.0] - 2026-12-17
+
+### Changed
+
+- Each time the menu appears, the terminal's scrollback is cleared together with the window, so earlier menus and practices no longer pile up above it. This includes the menu at startup, so the terminal's earlier output is cleared when vocabdrill starts.
+
 ## [1.13.0] - 2026-12-16
 
 ### Added

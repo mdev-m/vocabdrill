@@ -29,6 +29,8 @@ public sealed class AppMenuTests : IDisposable
 
     private const string ClearScreen = "\u001b[2J\u001b[H";
 
+    private const string MenuClear = "\u001b[2J\u001b[3J\u001b[H";
+
     private const string ReturnToMenu = "Press any key to return to the menu.\n";
 
     private const string QuitQuestion = "\nQuit vocabdrill? (y/n) ";
@@ -167,7 +169,7 @@ public sealed class AppMenuTests : IDisposable
 
         Assert.EndsWith(
             Prompt + QuitQuestion + answer + "\n"
-            + ClearScreen
+            + MenuClear
             + Welcome + "\n"
             + "\n"
             + "No.    File name" + Spaces(46) + "Words  Completions\n"
@@ -190,7 +192,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        var lastScreen = LastScreen();
+        var lastScreen = LastMenuScreen();
         Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
         Assert.Contains("\n1      file001" + Spaces(48) + "1      0\n", lastScreen, StringComparison.Ordinal);
         Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + Prompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
@@ -211,7 +213,7 @@ public sealed class AppMenuTests : IDisposable
             "Theme file Ocean.json is invalid. Using Dark.\n"
             + "Voice is unavailable: no voice found for Amélie.\n"
             + Welcome + "\n",
-            LastScreen(),
+            LastMenuScreen(),
             StringComparison.Ordinal);
     }
 
@@ -225,7 +227,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Contains(Prompt + "foo" + QuitQuestion + "n\n" + ClearScreen, MenuOutput, StringComparison.Ordinal);
+        Assert.Contains(Prompt + "foo" + QuitQuestion + "n\n" + MenuClear, MenuOutput, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -240,7 +242,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Contains(Prompt + "1\nEnter repetitions per word (5): ", LastScreen(), StringComparison.Ordinal);
+        Assert.Contains(Prompt + "1\nEnter repetitions per word (5): ", LastMenuScreen(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -258,7 +260,8 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.Equal(
-            Welcome + "\n"
+            MenuClear
+            + Welcome + "\n"
             + "\n"
             + "No.    File name" + Spaces(46) + "Words  Completions\n"
             + new string('_', 80) + "\n"
@@ -381,7 +384,7 @@ public sealed class AppMenuTests : IDisposable
             + "Week practice time: " + week + "\n"
             + "Total practice time: 2 minutes\n"
             + Prompt + QuitAnswered,
-            LastScreen(),
+            LastMenuScreen(),
             StringComparison.Ordinal);
     }
 
@@ -473,7 +476,68 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.StartsWith("Please widen the window to at least 80 columns.\n" + Welcome + "\n", MenuOutput, StringComparison.Ordinal);
+        Assert.StartsWith(MenuClear + "Please widen the window to at least 80 columns.\n" + Welcome + "\n", MenuOutput, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_Startup_ClearsScreenAndScrollbackOnceBeforeMenu()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        _terminal.QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Equal(1, Occurrences(MenuOutput, MenuClear));
+        Assert.StartsWith(MenuClear + Welcome + "\n", MenuOutput, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void RunMenu_PageSwitchesThenRefresh_ClearsScreenAndScrollbackBeforeEachMenu()
+    {
+        WriteConfig();
+        AddPagedFiles();
+        var app = StartApp();
+        _terminal.Press(Keys.RightArrow, Keys.LeftArrow, Keys.F5).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Equal(4, Occurrences(MenuOutput, MenuClear + Welcome + "\n"));
+        Assert.Equal(0, Occurrences(MenuOutput, ClearScreen));
+    }
+
+    [Fact]
+    public void RunMenu_PracticeScreen_ClearsScreenWithoutScrollback()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _random.WithPicks(0);
+        var app = StartApp();
+        var outputInPractice = string.Empty;
+        _terminal.StartPractice("1", "1").Do(() => outputInPractice = MenuOutput)
+            .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+
+        app.RunMenu();
+
+        var practiceStart = outputInPractice.LastIndexOf(ShuffleKept, StringComparison.Ordinal) + ShuffleKept.Length;
+        Assert.StartsWith(ClearScreen + "cat\n", outputInPractice[practiceStart..], StringComparison.Ordinal);
+        Assert.Equal(1, Occurrences(outputInPractice, MenuClear));
+    }
+
+    [Fact]
+    public void RunMenu_StatisticsScreen_ClearsScreenWithoutScrollback()
+    {
+        WriteConfig();
+        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        var app = StartApp();
+        var outputOnScreen = string.Empty;
+        _terminal.Type("-s").Press(Keys.Enter).Do(() => outputOnScreen = MenuOutput).Press(Keys.Escape).QuitMenu();
+
+        app.RunMenu();
+
+        Assert.Contains(Prompt + "-s\n" + ClearScreen + StatisticsSeparator + "\n", outputOnScreen, StringComparison.Ordinal);
+        Assert.Equal(1, Occurrences(outputOnScreen, MenuClear));
     }
 
     [Fact]
@@ -487,7 +551,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.StartsWith(Welcome + "\n", MenuOutput, StringComparison.Ordinal);
+        Assert.StartsWith(MenuClear + Welcome + "\n", MenuOutput, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -503,7 +567,8 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.StartsWith(
-            "Theme file Ocean.json is invalid. Using Dark.\n"
+            MenuClear
+            + "Theme file Ocean.json is invalid. Using Dark.\n"
             + "Please widen the window to at least 80 columns.\n"
             + "Voice is unavailable: no voice found for Amélie.\n"
             + Welcome + "\n",
@@ -886,7 +951,7 @@ public sealed class AppMenuTests : IDisposable
 
         Assert.EndsWith(
             ReturnToMenu
-            + ClearScreen
+            + MenuClear
             + Welcome + "\n"
             + "\n"
             + "No.    File name" + Spaces(46) + "Words  Completions\n"
@@ -914,7 +979,7 @@ public sealed class AppMenuTests : IDisposable
 
         Assert.EndsWith(
             "End this session? (y/n) y\n"
-            + ClearScreen
+            + MenuClear
             + Welcome + "\n"
             + "\n"
             + "No.    File name" + Spaces(46) + "Words  Completions\n"
@@ -1439,7 +1504,7 @@ public sealed class AppMenuTests : IDisposable
 
         Assert.EndsWith(
             Prompt
-            + ClearScreen
+            + MenuClear
             + Welcome + "\n"
             + "\n"
             + "No.    File name" + Spaces(46) + "Words  Completions\n"
@@ -1463,7 +1528,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        var lastScreen = LastScreen();
+        var lastScreen = LastMenuScreen();
         Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
         Assert.Contains("\n1      file001" + Spaces(48) + "1      0\n", lastScreen, StringComparison.Ordinal);
         Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + Prompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
@@ -1516,7 +1581,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        var lastScreen = LastScreen();
+        var lastScreen = LastMenuScreen();
         Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
         Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + Prompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
     }
@@ -1532,8 +1597,8 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.StartsWith("Please widen the window to at least 80 columns.\n" + Welcome + "\n", MenuOutput, StringComparison.Ordinal);
-        Assert.StartsWith(Welcome + "\n", LastScreen(), StringComparison.Ordinal);
+        Assert.StartsWith(MenuClear + "Please widen the window to at least 80 columns.\n" + Welcome + "\n", MenuOutput, StringComparison.Ordinal);
+        Assert.StartsWith(Welcome + "\n", LastMenuScreen(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1547,8 +1612,8 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.StartsWith(Welcome + "\n", MenuOutput, StringComparison.Ordinal);
-        Assert.StartsWith("Please widen the window to at least 80 columns.\n" + Welcome + "\n", LastScreen(), StringComparison.Ordinal);
+        Assert.StartsWith(MenuClear + Welcome + "\n", MenuOutput, StringComparison.Ordinal);
+        Assert.StartsWith("Please widen the window to at least 80 columns.\n" + Welcome + "\n", LastMenuScreen(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1566,7 +1631,7 @@ public sealed class AppMenuTests : IDisposable
             "Theme file Ocean.json is invalid. Using Dark.\n"
             + "Voice is unavailable: no voice found for Amélie.\n"
             + Welcome + "\n",
-            LastScreen(),
+            LastMenuScreen(),
             StringComparison.Ordinal);
     }
 
@@ -1586,7 +1651,7 @@ public sealed class AppMenuTests : IDisposable
             "Theme file Ocean.json is invalid. Using Dark.\n"
             + "Voice is unavailable: no voice found for Amélie.\n"
             + Welcome + "\n",
-            LastScreen(),
+            LastMenuScreen(),
             StringComparison.Ordinal);
     }
 
@@ -1621,7 +1686,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Contains("\n2      birds" + Spaces(50) + "1      0\n", LastScreen(), StringComparison.Ordinal);
+        Assert.Contains("\n2      birds" + Spaces(50) + "1      0\n", LastMenuScreen(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1760,7 +1825,7 @@ public sealed class AppMenuTests : IDisposable
 
         Assert.EndsWith(
             Prompt
-            + ClearScreen
+            + MenuClear
             + Welcome + "\n"
             + "\n"
             + "No.    File name" + Spaces(46) + "Words  Completions\n"
@@ -1788,7 +1853,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Contains(Prompt + "2\nEnter repetitions per word (5): ", LastScreen(), StringComparison.Ordinal);
+        Assert.Contains(Prompt + "2\nEnter repetitions per word (5): ", LastMenuScreen(), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -1805,7 +1870,7 @@ public sealed class AppMenuTests : IDisposable
         Assert.EndsWith(
             Prompt + "drinks\nFile not found.\n"
             + Prompt
-            + ClearScreen
+            + MenuClear
             + Welcome + "\n"
             + "\n"
             + "No.    File name" + Spaces(46) + "Words  Completions\n"
@@ -1841,7 +1906,7 @@ public sealed class AppMenuTests : IDisposable
             + "Week practice time: 0 minutes\n"
             + "Total practice time: 5 minutes\n"
             + Prompt + QuitAnswered,
-            LastScreen());
+            LastMenuScreen());
     }
 
     [Fact]
@@ -1854,7 +1919,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Contains(Prompt + "foo" + ClearScreen + Welcome + "\n", MenuOutput, StringComparison.Ordinal);
+        Assert.Contains(Prompt + "foo" + MenuClear + Welcome + "\n", MenuOutput, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1869,7 +1934,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Contains(Prompt + "1\nEnter repetitions per word (5): ", LastScreen(), StringComparison.Ordinal);
+        Assert.Contains(Prompt + "1\nEnter repetitions per word (5): ", LastMenuScreen(), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -1883,7 +1948,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        var lastScreen = LastScreen();
+        var lastScreen = LastMenuScreen();
         Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
         Assert.Contains("\n1      file001" + Spaces(48) + "1      0\n", lastScreen, StringComparison.Ordinal);
         Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + Prompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
@@ -2292,7 +2357,7 @@ public sealed class AppMenuTests : IDisposable
 
         Assert.EndsWith(
             StatisticsReturn
-            + ClearScreen
+            + MenuClear
             + Welcome + "\n"
             + "\n"
             + "No.    File name" + Spaces(46) + "Words  Completions\n"
@@ -2315,7 +2380,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        var lastScreen = LastScreen();
+        var lastScreen = LastMenuScreen();
         Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
         Assert.Contains("\n1      file001" + Spaces(48) + "1      0\n", lastScreen, StringComparison.Ordinal);
         Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + Prompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
@@ -2334,7 +2399,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Contains("\n2      colors" + Spaces(49) + "2      0\n", LastScreen(), StringComparison.Ordinal);
+        Assert.Contains("\n2      colors" + Spaces(49) + "2      0\n", LastMenuScreen(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -2350,7 +2415,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        var lastScreen = LastScreen();
+        var lastScreen = LastMenuScreen();
         Assert.Contains("\n1      animals" + Spaces(48) + "1      1\n", lastScreen, StringComparison.Ordinal);
         Assert.Contains("\nTotal practice time: 2 hours, 15 minutes\n" + Prompt, lastScreen, StringComparison.Ordinal);
     }
@@ -2367,7 +2432,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Contains(Prompt + "1\nEnter repetitions per word (5): ", LastScreen(), StringComparison.Ordinal);
+        Assert.Contains(Prompt + "1\nEnter repetitions per word (5): ", LastMenuScreen(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -2474,12 +2539,12 @@ public sealed class AppMenuTests : IDisposable
         _clock.SetWallClock(utcNow);
     }
 
-    private string LastScreen()
+    private string LastMenuScreen()
     {
         var output = MenuOutput;
-        var start = output.LastIndexOf(ClearScreen, StringComparison.Ordinal);
-        Assert.True(start >= 0, "The screen was never cleared after startup.");
-        return output[(start + ClearScreen.Length)..];
+        var start = output.LastIndexOf(MenuClear, StringComparison.Ordinal);
+        Assert.True(start >= 0, "The screen was never cleared before the menu.");
+        return output[(start + MenuClear.Length)..];
     }
 
     private static string ThirtyFiveDaysStatistics() => ConsecutiveDaysStatistics(35, 2100);

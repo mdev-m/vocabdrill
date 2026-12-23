@@ -34,16 +34,90 @@ public sealed class SmartMenuBuilderTests : IDisposable
     }
 
     [Fact]
-    public void Build_FilesWithoutCategory_ComeFirstOrderedByNameAndNumbersContinueAcrossCategories()
+    public void Build_FilesWithoutCategory_AreOrderedByName()
     {
-        var french = Category("French");
-        Synced("French/food.txt", french);
         Synced("numbers.txt", null);
         Synced("greetings.txt", null);
 
         var entries = Describe(SmartMenuBuilder.Build(_database));
 
-        Assert.Equal(["1 greetings", "2 numbers", "== 1. French ==", "3 food"], entries);
+        Assert.Equal(["1 greetings", "2 numbers"], entries);
+    }
+
+    [Fact]
+    public void Build_FilesWithoutCategory_ComeBeforeCategories()
+    {
+        var french = Category("French");
+        Synced("French/food.txt", french);
+        Synced("numbers.txt", null);
+
+        var entries = Describe(SmartMenuBuilder.Build(_database));
+
+        Assert.Equal(["1 numbers", "== 1. French ==", "2 food"], entries);
+    }
+
+    [Fact]
+    public void Build_VocabularyNumbers_ContinueAcrossCategories()
+    {
+        var french = Category("French");
+        var travel = Category("Travel");
+        Synced("Travel/hotel.txt", travel);
+        Synced("French/food.txt", french);
+        Synced("greetings.txt", null);
+
+        var numbers = SmartMenuBuilder.Build(_database).Entries.OfType<SmartMenuEntry.Vocabulary>().Select(row => row.Number);
+
+        Assert.Equal([1, 2, 3], numbers);
+    }
+
+    [Fact]
+    public void Build_FileNames_AreComparedWithTheirExtension()
+    {
+        Synced("food.txt", null);
+        Synced("food and drink.txt", null);
+
+        var entries = Describe(SmartMenuBuilder.Build(_database));
+
+        Assert.Equal(["1 food and drink", "2 food"], entries);
+    }
+
+    [Fact]
+    public void Build_FileAndSubfolderAtSecondLevel_ListsFileFirst()
+    {
+        var french = Category("French");
+        Synced("French/grammar/adverbs/often.txt", french);
+        Synced("French/grammar/zoo.txt", french);
+
+        var entries = Describe(SmartMenuBuilder.Build(_database));
+
+        Assert.Equal(["== 1. French ==", "1 zoo", "2 often"], entries);
+    }
+
+    [Fact]
+    public void Build_FoldersDifferingInCaseWithOneCategory_ShowCategoryOnceWithFolderContentsInOrdinalOrder()
+    {
+        var french = Category("French");
+        Synced("french/food.txt", french);
+        Synced("French/grammar/irregular verbs.txt", french);
+        Synced("French/verbs.txt", french);
+
+        var entries = Describe(SmartMenuBuilder.Build(_database));
+
+        Assert.Equal(["== 1. French ==", "1 verbs", "2 irregular verbs", "3 food"], entries);
+    }
+
+    [Fact]
+    public void Build_CategorySplitByAnotherFolderInPathOrder_ShowsItOnceAtItsFirstVocabulary()
+    {
+        var frenchVerbs = Category("French verbs");
+        var frenchZ = Category("French  z");
+        Synced("French verbs/irregular.txt", frenchVerbs);
+        Synced("French  z/zoo.txt", frenchZ);
+        Synced("French  verbs/regular.txt", frenchVerbs);
+
+        var entries = Describe(SmartMenuBuilder.Build(_database));
+
+        Assert.Equal(["== 1. French verbs ==", "1 regular", "2 irregular", "== 2. French  z ==", "3 zoo"], entries);
     }
 
     [Fact]

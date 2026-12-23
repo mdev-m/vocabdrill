@@ -29,6 +29,15 @@ write_simple_config() {
   printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "en_US",\n  "Voice": "",\n  "Mode": "Simple"\n}\n' > "$1/configuration/config.json"
 }
 
+write_smart_config() {
+  mkdir -p "$1/configuration"
+  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "en_US",\n  "Voice": "",\n  "Mode": "%s"\n}\n' "$2" > "$1/configuration/config.json"
+}
+
+database_query() {
+  sqlite3 "$1/.vocabdrill/vocabdrill.db" "$2"
+}
+
 wait_for_text() {
   local file="$1" text="$2" tries=200
   until [[ -f "$file" ]] && grep -q "$text" "$file"; do
@@ -419,6 +428,115 @@ json.dump([{"FileId": "7f3a9c2e", "FileCompletions": 2, "TotalPracticeSeconds": 
   echo "PASS: statistics screen with pages and Enter back to the menu"
 }
 
+smart_practice_input() {
+  local folder="$1"
+  wait_for_text "$folder/output.raw" "Enter a vocabulary name or number:" || true; printf '1\r'
+  wait_for_text "$folder/output.raw" "Enter repetitions per word" || true; printf '1\r'
+  wait_for_text "$folder/output.raw" "Shuffle the words?" || true; printf 'n'
+  wait_for_count "$folder/output.raw" "Enter the translation:" 1 || true; printf 'été\r'
+  wait_for_count "$folder/output.raw" "Enter the translation:" 2 || true; printf 'hiver\r'
+  wait_for_text "$folder/output.raw" "Press any key to return to the menu." || true; printf 'x'
+  wait_for_count "$folder/output.raw" "Enter a vocabulary name or number:" 2 || true; printf '\033'
+  wait_for_text "$folder/output.raw" "Quit vocabdrill?" || true; printf 'y'
+  sleep 1
+}
+
+scenario_smart_practice() {
+  local folder
+  folder="$(new_app_folder smart-practice)"
+  printf 'summer\tété\nwinter\thiver\n' > "$folder/content/seasons.txt"
+  write_smart_config "$folder" Smart
+  run_in_pty "$folder" smart_practice_input
+
+  expect_lines_in_order "$folder/output.txt" \
+    'WELCOME TO VOCABDRILL!' \
+    'No\.    Vocabulary {33}Words  Success  Last practiced' \
+    "$(printf '%-7s%-43s%-7s' 1 seasons 2)0%" \
+    'Enter a vocabulary name or number: 1' \
+    'Enter repetitions per word \(5\): 1' \
+    'Shuffle the words\? \(Y/n\) n' \
+    'summer' \
+    'Enter the translation: été' \
+    'Great!' \
+    'winter' \
+    'Enter the translation: hiver' \
+    'Great!' \
+    'CONGRATULATIONS!!!' \
+    'Practice time: 0 minutes, [0-9]+ seconds?' \
+    'Press any key to return to the menu\.' \
+    'WELCOME TO VOCABDRILL!' \
+    "$(printf '%-7s%-43s%-7s%-9s' 1 seasons 2 100%)$(date +%Y-%m-%d)" \
+    'Enter a vocabulary name or number:' \
+    'Quit vocabdrill\? \(y/n\) y'
+  grep -q 'Wrong\.' "$folder/output.txt" && fail "Position order not followed"
+
+  [[ "$(database_query "$folder" 'SELECT COUNT(*) FROM Session')" == 1 ]] || fail "one Session row"
+  [[ "$(database_query "$folder" 'SELECT ExerciseType FROM Session')" == Translation ]] || fail "Session ExerciseType"
+  [[ "$(database_query "$folder" 'SELECT SUM(Correct), SUM(Wrong) FROM ExerciseDay')" == '2|0' ]] || fail "ExerciseDay attempts"
+  [[ ! -e "$folder/.vocabdrill/statistics.json" ]] || fail "Smart mode wrote statistics.json"
+  echo "PASS: smart practice of a vocabulary"
+}
+
+smart_sigterm_input() {
+  local folder="$1"
+  wait_for_text "$folder/output.raw" "Enter a vocabulary name or number:" || true; printf '1\r'
+  wait_for_text "$folder/output.raw" "Enter repetitions per word" || true; printf '3\r'
+  wait_for_text "$folder/output.raw" "Shuffle the words?" || true; printf '\r'
+  wait_for_text "$folder/output.raw" "Enter the translation:" || true; printf 'ét'
+  sleep 1; pkill -TERM -f "^$folder/vocabdrill"
+  sleep 2
+}
+
+scenario_smart_sigterm() {
+  local folder
+  folder="$(new_app_folder smart-sigterm)"
+  write_smart_config "$folder" Smart
+  run_in_pty "$folder" smart_sigterm_input
+
+  pgrep -f "^$folder/vocabdrill" > /dev/null && fail "process still running after SIGTERM"
+  perl -0777 -ne 'exit(/Enter the translation:\e\[[0-9;]*m ét\e\[0m\e\[2J\e\[H/ ? 0 : 1)' "$folder/output.raw" \
+    || fail "exit sequence right after the typed text"
+  grep -q 'End this session?' "$folder/output.txt" && fail "SIGTERM asked to end the session"
+
+  [[ "$(database_query "$folder" 'SELECT COUNT(*) FROM Session')" == 1 ]] || fail "one Session row after SIGTERM"
+  [[ ! -e "$folder/.vocabdrill/statistics.json" ]] || fail "Smart mode wrote statistics.json"
+  echo "PASS: SIGTERM during a smart practice"
+}
+
+both_mode_input() {
+  local folder="$1"
+  wait_for_text "$folder/output.raw" "Enter a mode number:" || true; printf '2\r'
+  wait_for_text "$folder/output.raw" "Enter a vocabulary name or number:" || true; printf '\033'
+  wait_for_count "$folder/output.raw" "Enter a mode number:" 2 || true; printf '\033'
+  wait_for_text "$folder/output.raw" "Quit vocabdrill?" || true; printf 'y'
+  sleep 1
+}
+
+scenario_both_mode() {
+  local folder
+  folder="$(new_app_folder both-mode)"
+  write_smart_config "$folder" Both
+  run_in_pty "$folder" both_mode_input
+
+  expect_lines_in_order "$folder/output.txt" \
+    'WELCOME TO VOCABDRILL!' \
+    '1\. Simple' \
+    '2\. Smart' \
+    'Enter a mode number: 2' \
+    'WELCOME TO VOCABDRILL!' \
+    "$(printf '%-7s%-43s%-7s' 1 seasons 1)0%" \
+    'Total practice time: 0 minutes' \
+    '1\. Simple' \
+    '2\. Smart' \
+    'Enter a mode number:' \
+    'Quit vocabdrill\? \(y/n\) y'
+  perl -0777 -ne 'exit(/Enter a vocabulary name or number: \e\[2J\e\[3J\e\[H/ ? 0 : 1)' "$folder/output.raw" \
+    || fail "mode screen cleared right after Esc at the smart menu"
+  [[ "$(grep -c 'Quit vocabdrill?' "$folder/output.txt")" == 1 ]] || fail "Esc at the smart menu asked to quit"
+  [[ -f "$folder/.vocabdrill/vocabdrill.db" ]] || fail "Smart from the mode screen opened the database"
+  echo "PASS: Esc at the smart menu returns to the mode screen in Both"
+}
+
 scenario_success
 scenario_restore_default
 scenario_statistics
@@ -427,3 +545,6 @@ scenario_autoplay_pause
 scenario_file_order
 scenario_config_upgrade
 scenario_refresh
+scenario_smart_practice
+scenario_smart_sigterm
+scenario_both_mode

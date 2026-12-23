@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.Data.Sqlite;
 
 namespace VocabDrill;
@@ -18,9 +17,7 @@ internal sealed class VocabularyRows(SqliteConnection connection, SqliteTransact
     private const string MarkPathFound = "UPDATE Vocabulary SET IsMissing = 0 WHERE IsCombined = 0 AND Path = $path RETURNING FileId";
 
     internal long? FindByFileId(string fileId) =>
-        SqliteCommands.Scalar(connection, SelectByFileId, transaction, new SqliteParameter("$fileId", fileId)) is { } id
-            ? Convert.ToInt64(id, CultureInfo.InvariantCulture)
-            : null;
+        SqliteCommands.ScalarInt64OrNull(connection, SelectByFileId, transaction, new SqliteParameter("$fileId", fileId));
 
     internal void Add(string fileId, SyncedFile file, long? categoryId) =>
         SqliteCommands.Execute(
@@ -29,7 +26,7 @@ internal sealed class VocabularyRows(SqliteConnection connection, SqliteTransact
             transaction,
             new SqliteParameter("$fileId", fileId),
             new SqliteParameter("$name", file.Name),
-            new SqliteParameter("$categoryId", (object?)categoryId ?? DBNull.Value),
+            SqliteCommands.NullableParameter("$categoryId", categoryId),
             new SqliteParameter("$isArchived", file.IsArchived),
             new SqliteParameter("$path", file.Path));
 
@@ -48,7 +45,7 @@ internal sealed class VocabularyRows(SqliteConnection connection, SqliteTransact
             connection,
             UpdateCategory,
             transaction,
-            new SqliteParameter("$categoryId", (object?)categoryId ?? DBNull.Value),
+            SqliteCommands.NullableParameter("$categoryId", categoryId),
             new SqliteParameter("$id", id));
 
     internal void MarkAllSyncedMissing() => SqliteCommands.Execute(connection, MarkSyncedMissing, transaction);

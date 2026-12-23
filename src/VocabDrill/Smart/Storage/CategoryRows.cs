@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.Data.Sqlite;
 
 namespace VocabDrill;
@@ -9,23 +8,27 @@ internal sealed class CategoryRows(SqliteConnection connection, SqliteTransactio
     private const string Rename = "UPDATE Category SET Name = $name WHERE Id = $id";
     private const string Insert = "INSERT INTO Category (Name, IsCombined, IsCollapsed) VALUES ($name, 0, 0) RETURNING Id";
 
+    private List<CategoryRow>? rows;
+
+    private List<CategoryRow> Rows => rows ??= SqliteCommands.Query(
+        connection,
+        SelectOrdinary,
+        transaction,
+        reader => new CategoryRow(reader.GetInt64(0), reader.GetString(1)));
+
     internal long? Resolve(string? name) => name is null ? null : FindOrCreate(name);
 
     private long FindOrCreate(string name)
     {
-        var existing = SqliteCommands.Query(
-                connection,
-                SelectOrdinary,
-                transaction,
-                reader => (Id: reader.GetInt64(0), Name: reader.GetString(1)))
-            .FirstOrDefault(category => TextComparison.Matches(category.Name, name));
-        if (existing.Name is null)
+        var index = Rows.FindIndex(category => TextComparison.Matches(category.Name, name));
+        if (index < 0)
         {
-            return Convert.ToInt64(
-                SqliteCommands.Scalar(connection, Insert, transaction, new SqliteParameter("$name", name)),
-                CultureInfo.InvariantCulture);
+            var id = SqliteCommands.ScalarInt64(connection, Insert, transaction, new SqliteParameter("$name", name));
+            Rows.Add(new CategoryRow(id, name));
+            return id;
         }
 
+        var existing = Rows[index];
         if (!existing.Name.Equals(name, StringComparison.Ordinal))
         {
             SqliteCommands.Execute(
@@ -34,8 +37,11 @@ internal sealed class CategoryRows(SqliteConnection connection, SqliteTransactio
                 transaction,
                 new SqliteParameter("$name", name),
                 new SqliteParameter("$id", existing.Id));
+            Rows[index] = existing with { Name = name };
         }
 
         return existing.Id;
     }
+
+    private sealed record CategoryRow(long Id, string Name);
 }

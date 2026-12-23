@@ -1,4 +1,3 @@
-using Microsoft.Data.Sqlite;
 using VocabDrill.Tests.Support;
 using static VocabDrill.Tests.Support.AppScreens;
 
@@ -6,22 +5,6 @@ namespace VocabDrill.Tests;
 
 public sealed class AppSmartPracticeTests : IDisposable
 {
-    private const string SuccessColor = "\u001b[38;2;78;201;78m";
-
-    private const string TextColor = "\u001b[38;2;255;255;255m";
-
-    private const string NotesColor = "\u001b[38;2;255;215;0m";
-
-    private const string MutedColor = "\u001b[38;2;154;154;154m";
-
-    private const string TranslationPrompt = MutedColor + "Enter the translation:" + TextColor + " ";
-
-    private const string RepetitionsPrompt = "Enter repetitions per word (5): ";
-
-    private const string ShufflePrompt = "Shuffle the words? (Y/n) ";
-
-    private const string ReturnToMenu = "Press any key to return to the menu.\n";
-
     private const string Today = "2026-07-14";
 
     private readonly TemporaryFolder _folder = new();
@@ -84,7 +67,7 @@ public sealed class AppSmartPracticeTests : IDisposable
     {
         WriteSmartConfig();
         AddAnimals();
-        AddCombined(("dog", 1), ("cat", 2));
+        _folder.AddCombined(_clock, ("dog", 1), ("cat", 2));
         StartPractice("2").Answer("chien", "chat").Press(Keys.Char('x')).QuitMenu();
 
         CreateApp().Run();
@@ -122,8 +105,8 @@ public sealed class AppSmartPracticeTests : IDisposable
         CreateApp().Run();
 
         Assert.Equal(
-            [new ExerciseDayRow(ExerciseId("cat"), Today, 1, 0), new ExerciseDayRow(ExerciseId("dog"), Today, 1, 1)],
-            StoredExerciseDays());
+            [new ExerciseDayRow(_folder.StoredExerciseId("cat"), Today, 1, 0), new ExerciseDayRow(_folder.StoredExerciseId("dog"), Today, 1, 1)],
+            _folder.StoredExerciseDays());
     }
 
     [Fact]
@@ -137,7 +120,7 @@ public sealed class AppSmartPracticeTests : IDisposable
 
         CreateApp().Run();
 
-        Assert.Equal([new SessionRow("2026-07-14T11:01:05", 65, "Translation", VocabularyId("animals"))], StoredSessions());
+        Assert.Equal([new SessionRow("2026-07-14T11:01:05", 65, "Translation", _folder.StoredVocabularyId("animals"))], _folder.StoredSessions());
     }
 
     [Fact]
@@ -153,7 +136,7 @@ public sealed class AppSmartPracticeTests : IDisposable
 
         CreateApp().Run();
 
-        Assert.Equal([new SessionRow("2026-07-14T09:00:04", 4, "Translation", VocabularyId("animals"))], StoredSessions());
+        Assert.Equal([new SessionRow("2026-07-14T09:00:04", 4, "Translation", _folder.StoredVocabularyId("animals"))], _folder.StoredSessions());
     }
 
     [Fact]
@@ -214,7 +197,7 @@ public sealed class AppSmartPracticeTests : IDisposable
 
         CreateApp().Run();
 
-        Assert.Empty(StoredSessions());
+        Assert.Empty(_folder.StoredSessions());
     }
 
     [Fact]
@@ -238,7 +221,7 @@ public sealed class AppSmartPracticeTests : IDisposable
         WriteSmartConfig();
         _folder.AddContentFile("animals.txt", "7f3a9c2e", "# vocabdrill-speak: original", "cat\tchat");
         _folder.AddContentFile("pets.txt", "c1d2e3f4", "dog\tchien");
-        AddCombined(("cat", 1), ("dog", 2));
+        _folder.AddCombined(_clock, ("cat", 1), ("dog", 2));
         _terminal
             .Type("3").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Char('n'))
             .Type("pp").Type("chat").Press(Keys.Enter)
@@ -269,7 +252,7 @@ public sealed class AppSmartPracticeTests : IDisposable
 
         app.Run();
 
-        Assert.Equal([new SessionRow("2026-07-14T09:00:10", 10, "Translation", VocabularyId("animals"))], StoredSessions());
+        Assert.Equal([new SessionRow("2026-07-14T09:00:10", 10, "Translation", _folder.StoredVocabularyId("animals"))], _folder.StoredSessions());
     }
 
     [Fact]
@@ -284,7 +267,7 @@ public sealed class AppSmartPracticeTests : IDisposable
             .Press(Keys.Char('c'))
             .Do(() =>
             {
-                _terminal.AfterWriting("\u001b[0m", () => sessionsAtReset = StoredSessions());
+                _terminal.AfterWriting("\u001b[0m", () => sessionsAtReset = _folder.StoredSessions());
                 app.HandleSignal();
             })
             .Press(Keys.Escape, Keys.Char('y'))
@@ -292,7 +275,7 @@ public sealed class AppSmartPracticeTests : IDisposable
 
         app.Run();
 
-        Assert.Equal([new SessionRow("2026-07-14T09:00:06", 6, "Translation", VocabularyId("animals"))], sessionsAtReset);
+        Assert.Equal([new SessionRow("2026-07-14T09:00:06", 6, "Translation", _folder.StoredVocabularyId("animals"))], sessionsAtReset);
     }
 
     [Fact]
@@ -309,7 +292,7 @@ public sealed class AppSmartPracticeTests : IDisposable
 
         app.Run();
 
-        Assert.Equal([new ExerciseDayRow(ExerciseId("cat"), Today, 1, 0)], StoredExerciseDays());
+        Assert.Equal([new ExerciseDayRow(_folder.StoredExerciseId("cat"), Today, 1, 0)], _folder.StoredExerciseDays());
     }
 
     [Theory]
@@ -340,7 +323,7 @@ public sealed class AppSmartPracticeTests : IDisposable
 
         CreateApp().Run();
 
-        Assert.Empty(StoredSessions());
+        Assert.Empty(_folder.StoredSessions());
     }
 
     [Fact]
@@ -353,7 +336,7 @@ public sealed class AppSmartPracticeTests : IDisposable
 
         CreateApp().Run();
 
-        Assert.Equal([new ExerciseDayRow(ExerciseId("cat"), Today, 2, 0)], StoredExerciseDays());
+        Assert.Equal([new ExerciseDayRow(_folder.StoredExerciseId("cat"), Today, 2, 0)], _folder.StoredExerciseDays());
     }
 
     [Fact]
@@ -372,7 +355,7 @@ public sealed class AppSmartPracticeTests : IDisposable
 
         app.Run();
 
-        Assert.Equal([new SessionRow("2026-07-14T09:00:07", 7, "Translation", VocabularyId("animals"))], StoredSessions());
+        Assert.Equal([new SessionRow("2026-07-14T09:00:07", 7, "Translation", _folder.StoredVocabularyId("animals"))], _folder.StoredSessions());
     }
 
     [Fact]
@@ -385,7 +368,7 @@ public sealed class AppSmartPracticeTests : IDisposable
 
         app.Run();
 
-        Assert.Empty(StoredSessions());
+        Assert.Empty(_folder.StoredSessions());
     }
 
     [Fact]
@@ -416,7 +399,7 @@ public sealed class AppSmartPracticeTests : IDisposable
 
         app.Run();
 
-        Assert.Empty(StoredSessions());
+        Assert.Empty(_folder.StoredSessions());
     }
 
     [Fact]
@@ -458,44 +441,4 @@ public sealed class AppSmartPracticeTests : IDisposable
             .Type("x").Press(Keys.Enter)
             .Do(() => _clock.Advance(TimeSpan.FromSeconds(5)))
             .Type("chien").Press(Keys.Enter);
-
-    private void AddCombined(params (string Original, long Position)[] members)
-    {
-        using var database = Assert.IsType<DatabaseOpen.Opened>(SmartDatabase.Open(_folder.Path, _clock)).Database;
-        ContentSync.Run(database, _folder.Path, new ScriptedIds().Next);
-        var exercises = SmartRows.Exercises(database.Connection);
-        var category = SmartRows.InsertCombinedCategory(database.Connection, isCollapsed: false);
-        var combined = SmartRows.InsertCombinedVocabulary(database.Connection, "animals Combined 1", category);
-        foreach (var (original, position) in members)
-        {
-            SmartRows.InsertCombinedExercise(database.Connection, combined, exercises.Single(exercise => exercise.Original == original).Id, position);
-        }
-    }
-
-    private SqliteConnection OpenStoredDatabase() =>
-        SqliteFile.Open(Path.Combine(_folder.Path, AppPaths.DataFolder, DatabaseFileNames.Database));
-
-    private IReadOnlyList<SessionRow> StoredSessions()
-    {
-        using var connection = OpenStoredDatabase();
-        return SmartRows.Sessions(connection);
-    }
-
-    private IReadOnlyList<ExerciseDayRow> StoredExerciseDays()
-    {
-        using var connection = OpenStoredDatabase();
-        return SmartRows.ExerciseDays(connection);
-    }
-
-    private long ExerciseId(string original)
-    {
-        using var connection = OpenStoredDatabase();
-        return SmartRows.Exercises(connection).Single(exercise => exercise.Original == original).Id;
-    }
-
-    private long VocabularyId(string name)
-    {
-        using var connection = OpenStoredDatabase();
-        return SmartRows.Vocabularies(connection).Single(vocabulary => vocabulary.Name == name).Id;
-    }
 }

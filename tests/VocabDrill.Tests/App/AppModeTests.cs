@@ -31,8 +31,6 @@ public sealed class AppModeTests : IDisposable
 
     private string BackupsPath => Path.Combine(_folder.Path, ".vocabdrill", "backups");
 
-    private string DatabasePath => Path.Combine(_folder.Path, ".vocabdrill", "vocabdrill.db");
-
     [Fact]
     public void Run_ModeSimple_ShowsFileMenu()
     {
@@ -54,7 +52,7 @@ public sealed class AppModeTests : IDisposable
 
         CreateApp().Run();
 
-        Assert.False(File.Exists(DatabasePath));
+        Assert.False(File.Exists(_folder.DatabasePath()));
     }
 
     [Fact]
@@ -173,7 +171,7 @@ public sealed class AppModeTests : IDisposable
 
         CreateApp().Run();
 
-        Assert.False(File.Exists(DatabasePath));
+        Assert.False(File.Exists(_folder.DatabasePath()));
     }
 
     [Fact]
@@ -229,7 +227,7 @@ public sealed class AppModeTests : IDisposable
 
         CreateApp().Run();
 
-        Assert.True(File.Exists(DatabasePath));
+        Assert.True(File.Exists(_folder.DatabasePath()));
     }
 
     [Fact]
@@ -302,7 +300,7 @@ public sealed class AppModeTests : IDisposable
     {
         _folder.WriteAppConfig("Smart");
         AddAnimals();
-        AddSession("2026-07-14T08:00:00", 720);
+        _folder.AddSession(_clock, "2026-07-14T08:00:00", 720);
         WriteStatistics("[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 0, \"TotalPracticeSeconds\": 300, \"Days\": {\"2026-07-14\": 300}}]");
         _terminal.QuitMenu();
 
@@ -350,12 +348,12 @@ public sealed class AppModeTests : IDisposable
         _folder.WriteAppConfig("Smart");
         AddAnimals();
         CreateDatabaseOfNewerSchema();
-        var before = File.ReadAllBytes(DatabasePath);
+        var before = File.ReadAllBytes(_folder.DatabasePath());
         _terminal.Press(Keys.Enter).QuitMenu();
 
         CreateApp().Run();
 
-        Assert.Equal(before, File.ReadAllBytes(DatabasePath));
+        Assert.Equal(before, File.ReadAllBytes(_folder.DatabasePath()));
     }
 
     [Fact]
@@ -558,19 +556,12 @@ public sealed class AppModeTests : IDisposable
         _folder.CreateFile(json, ".vocabdrill/statistics.json");
     }
 
-    private void AddSession(string savedAt, long practiceSeconds)
-    {
-        using var database = Assert.IsType<DatabaseOpen.Opened>(SmartDatabase.Open(_folder.Path, _clock)).Database;
-        SmartRows.InsertSession(database.Connection, savedAt, practiceSeconds);
-    }
-
-    private void CreateDatabase() =>
-        Assert.IsType<DatabaseOpen.Opened>(SmartDatabase.Open(_folder.Path, _clock)).Database.Dispose();
+    private void CreateDatabase() => _folder.OpenSmartDatabase(_clock).Dispose();
 
     private void CreateDatabaseOfNewerSchema()
     {
         _folder.CreateFolder(".vocabdrill");
-        WordTable.CreateFile(DatabasePath, "summer", "été", DatabaseSchema.Migrations.Count + 1);
+        WordTable.CreateFile(_folder.DatabasePath(), "summer", "été", DatabaseSchema.Migrations.Count + 1);
     }
 
     private void AddAnimals() => _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");

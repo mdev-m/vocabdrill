@@ -6,30 +6,6 @@ namespace VocabDrill.Tests;
 
 public sealed class AppMenuTests : IDisposable
 {
-    private const string SuccessColor = "\u001b[38;2;78;201;78m";
-
-    private const string TextColor = "\u001b[38;2;255;255;255m";
-
-    private const string ErrorColor = "\u001b[38;2;241;76;76m";
-
-    private const string NotesColor = "\u001b[38;2;255;215;0m";
-
-    private const string MutedColor = "\u001b[38;2;154;154;154m";
-
-    private const string TranslationPrompt = MutedColor + "Enter the translation:" + TextColor + " ";
-
-    private const string LightTextColor = "\u001b[38;2;30;30;30m";
-
-    private const string LightSuccessColor = "\u001b[38;2;16;124;16m";
-
-    private const string LightMutedColor = "\u001b[38;2;131;131;131m";
-
-    private const string ReturnToMenu = "Press any key to return to the menu.\n";
-
-    private const string ShufflePrompt = "Shuffle the words? (Y/n) ";
-
-    private const string ShuffleKept = ShufflePrompt + "\n";
-
     private const string ExampleStatistics =
         "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 1, \"TotalPracticeSeconds\": 900," +
         " \"Days\": {\"2026-12-02\": 30, \"2026-12-04\": 600}}," +
@@ -212,7 +188,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Contains(FilePrompt + "1\nEnter repetitions per word (5): ", LastMenuScreen(), StringComparison.Ordinal);
+        Assert.Contains(FilePrompt + "1\n" + RepetitionsPrompt, LastMenuScreen(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -675,9 +651,9 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.Contains(
-            "Enter repetitions per word (5): " + repetitions + "\n"
+            RepetitionsPrompt + repetitions + "\n"
             + "Invalid input. Enter a number from 1 to 99.\n"
-            + "Enter repetitions per word (5): \n",
+            + RepetitionsPrompt + "\n",
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -692,7 +668,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.EndsWith(FilePrompt + "1\nEnter repetitions per word (5): \n" + FilePrompt + QuitAnswered, MenuOutput, StringComparison.Ordinal);
+        Assert.EndsWith(FilePrompt + "1\n" + RepetitionsPrompt + "\n" + FilePrompt + QuitAnswered, MenuOutput, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -718,7 +694,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Contains("Enter repetitions per word (5): 2\n" + ShufflePrompt, MenuOutput, StringComparison.Ordinal);
+        Assert.Contains(RepetitionsPrompt + "2\n" + ShufflePrompt, MenuOutput, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -732,7 +708,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.EndsWith(
-            FilePrompt + "1\nEnter repetitions per word (5): 1\n" + ShufflePrompt + "\n" + FilePrompt + QuitAnswered,
+            FilePrompt + "1\n" + RepetitionsPrompt + "1\n" + ShufflePrompt + "\n" + FilePrompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -762,7 +738,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.Contains(
-            "Enter repetitions per word (5): 1\n" + ShufflePrompt + "\n" + ClearScreen + "sun\n" + TranslationPrompt,
+            RepetitionsPrompt + "1\n" + ShufflePrompt + "\n" + ClearScreen + "sun\n" + TranslationPrompt,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -843,7 +819,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.Contains(
-            "Enter repetitions per word (5): 1\n" + ShufflePrompt + "\n" + ClearScreen + "dog\n" + TranslationPrompt,
+            RepetitionsPrompt + "1\n" + ShufflePrompt + "\n" + ClearScreen + "dog\n" + TranslationPrompt,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -1318,7 +1294,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.Contains(
-            "Enter repetitions per word (5): 1\n" + ShuffleKept + ClearScreen
+            RepetitionsPrompt + "1\n" + ShuffleKept + ClearScreen
             + "================================== VOCABULARY ==================================\n"
             + "a sofa   un canapé\n"
             + "a chair  une chaise\n"
@@ -1343,7 +1319,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.Contains(
-            "Enter repetitions per word (5): 1\n" + ShuffleKept + ClearScreen
+            RepetitionsPrompt + "1\n" + ShuffleKept + ClearScreen
             + NotesColor + "Some theory about the practice" + TextColor + "\n"
             + "\n"
             + "================================== VOCABULARY ==================================\n"
@@ -1372,7 +1348,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.Contains(
-            "Enter repetitions per word (5): 1\n" + ShuffleKept + ClearScreen + "a window\n" + TranslationPrompt + "\nEnd this session? (y/n) y\n",
+            RepetitionsPrompt + "1\n" + ShuffleKept + ClearScreen + "a window\n" + TranslationPrompt + "\nEnd this session? (y/n) y\n",
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -1438,7 +1414,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.Contains(
-            "Enter repetitions per word (5): 1\n" + ShuffleKept + ClearScreen + "a sofa\n" + TranslationPrompt,
+            RepetitionsPrompt + "1\n" + ShuffleKept + ClearScreen + "a sofa\n" + TranslationPrompt,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -1670,9 +1646,9 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.EndsWith(
-            "Enter repetitions per word (5): abc\n"
+            RepetitionsPrompt + "abc\n"
             + "Invalid input. Enter a number from 1 to 99.\n"
-            + "Enter repetitions per word (5): \n"
+            + RepetitionsPrompt + "\n"
             + FilePrompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
@@ -1758,7 +1734,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.Contains(
-            "Enter repetitions per word (5): 1\n" + ShuffleKept + ClearScreen + "cat\n" + TranslationPrompt + "chat\n",
+            RepetitionsPrompt + "1\n" + ShuffleKept + ClearScreen + "cat\n" + TranslationPrompt + "chat\n",
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -1823,7 +1799,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Contains(FilePrompt + "2\nEnter repetitions per word (5): ", LastMenuScreen(), StringComparison.Ordinal);
+        Assert.Contains(FilePrompt + "2\n" + RepetitionsPrompt, LastMenuScreen(), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -1904,7 +1880,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Contains(FilePrompt + "1\nEnter repetitions per word (5): ", LastMenuScreen(), StringComparison.Ordinal);
+        Assert.Contains(FilePrompt + "1\n" + RepetitionsPrompt, LastMenuScreen(), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -1941,7 +1917,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.Contains(
-            "Enter repetitions per word (5): 1\n" + ShuffleKept + ClearScreen + "cat\n" + TranslationPrompt + "chat\n",
+            RepetitionsPrompt + "1\n" + ShuffleKept + ClearScreen + "cat\n" + TranslationPrompt + "chat\n",
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -2402,7 +2378,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Contains(FilePrompt + "1\nEnter repetitions per word (5): ", LastMenuScreen(), StringComparison.Ordinal);
+        Assert.Contains(FilePrompt + "1\n" + RepetitionsPrompt, LastMenuScreen(), StringComparison.Ordinal);
     }
 
     [Fact]
@@ -2430,7 +2406,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.EndsWith(FilePrompt + "1\nEnter repetitions per word (5): \n" + FilePrompt + QuitAnswered, MenuOutput, StringComparison.Ordinal);
+        Assert.EndsWith(FilePrompt + "1\n" + RepetitionsPrompt + "\n" + FilePrompt + QuitAnswered, MenuOutput, StringComparison.Ordinal);
     }
 
     public static TheoryData<byte[], string> UnusableFiles() =>

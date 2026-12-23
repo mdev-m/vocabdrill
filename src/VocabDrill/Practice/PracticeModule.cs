@@ -29,7 +29,8 @@ internal sealed class PracticeModule
         PracticeColors colors,
         Func<Exercise, Action?> sound,
         PracticeOptions options,
-        Action<long, bool> record)
+        Action<long, bool> record,
+        Action<Exercise, bool>? answered = null)
     {
         _notes = notes;
         _timer = new PracticeTimer(timeProvider);

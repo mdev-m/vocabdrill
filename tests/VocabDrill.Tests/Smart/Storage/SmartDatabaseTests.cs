@@ -1,4 +1,6 @@
 using System.Runtime.Versioning;
+using System.Text;
+using Microsoft.Data.Sqlite;
 using VocabDrill.Tests.Support;
 
 namespace VocabDrill.Tests;
@@ -11,9 +13,15 @@ public sealed class SmartDatabaseTests : IDisposable
 
     private const string TodaysBackup = "vocabdrill-2026-12-23.db";
 
+    private const string TodaysTemporaryBackup = "vocabdrill-2026-12-23.db.tmp";
+
     private const string CorruptedName = "vocabdrill.corrupted-2026-12-23-143005.db";
 
     private static readonly byte[] TextBytes = "summer\tété\n"u8.ToArray();
+
+    private static readonly string[] SmartTables = ["Category", "CombinedExercise", "Exercise", "ExerciseDay", "Session", "Vocabulary"];
+
+    private const string InsertCategory = "INSERT INTO Category (Name, IsCombined, IsCollapsed) VALUES ('Français', 0, 0)";
 
     private static readonly FixedTimeProvider Clock = new(
         new DateTimeOffset(2026, 12, 23, 14, 30, 5, TimeSpan.Zero),
@@ -240,14 +248,14 @@ public sealed class SmartDatabaseTests : IDisposable
     }
 
     [Fact]
-    public void Open_DatabaseFailingQuickCheckWithoutBackups_StartsDatabaseWithoutItsTables()
+    public void Open_DatabaseFailingQuickCheckWithoutBackups_StartsEmptyDatabaseWithSmartTables()
     {
         _folder.CreateFolder(".vocabdrill");
         SqliteFile.CreateFailingQuickCheck(DatabasePath);
 
         using var database = OpenDatabase();
 
-        Assert.DoesNotContain("Word", SqliteFile.Tables(database.Connection));
+        Assert.Equal(SmartTables, SqliteFile.Tables(database.Connection));
     }
 
     [Fact]
@@ -549,6 +557,212 @@ public sealed class SmartDatabaseTests : IDisposable
         Assert.Empty(Directory.GetFileSystemEntries(DataFolder));
     }
 
+    [Fact]
+    public void Open_DatabaseLockedByAnotherConnection_LeavesFileUntouched()
+    {
+        CreateWordDatabase();
+        var before = File.ReadAllBytes(DatabasePath);
+
+        using (LockDatabase())
+        {
+            OpenDatabase().Dispose();
+        }
+
+        Assert.Empty(CorruptedFiles());
+        Assert.Equal(before, File.ReadAllBytes(DatabasePath));
+    }
+
+    [Fact]
+    public void Open_DatabaseLockedByAnotherConnection_KeepsRowsOnlyInMemory()
+    {
+        CreateWordDatabase();
+        var before = File.ReadAllBytes(DatabasePath);
+
+        using (LockDatabase())
+        {
+            using var database = OpenDatabase();
+            Assert.Equal(SmartTables, SqliteFile.Tables(database.Connection));
+            SqliteFile.Execute(database.Connection, InsertCategory);
+        }
+
+        Assert.Equal(before, File.ReadAllBytes(DatabasePath));
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Open_UnreadableDatabase_DoesNotRenameIt()
+    {
+        CreateWordDatabase();
+        File.SetUnixFileMode(DatabasePath, UnixFileMode.None);
+
+        using var database = OpenDatabase();
+
+        Assert.Empty(CorruptedFiles());
+        Assert.True(File.Exists(DatabasePath));
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Open_UnreadableDatabase_LeavesBytesUnchanged()
+    {
+        CreateWordDatabase();
+        var before = File.ReadAllBytes(DatabasePath);
+        File.SetUnixFileMode(DatabasePath, UnixFileMode.None);
+
+        OpenDatabase().Dispose();
+
+        File.SetUnixFileMode(DatabasePath, UnixFileMode.UserRead | UnixFileMode.UserWrite);
+        Assert.Equal(before, File.ReadAllBytes(DatabasePath));
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Open_UnreadableDatabase_OpensDatabaseWithSmartTables()
+    {
+        CreateWordDatabase();
+        File.SetUnixFileMode(DatabasePath, UnixFileMode.None);
+
+        using var database = OpenDatabase();
+
+        Assert.Equal(SmartTables, SqliteFile.Tables(database.Connection));
+    }
+
+    [Fact]
+    public void Open_BackupsIsFile_KeepsRowsInDatabaseFile()
+    {
+        CreateWordDatabase();
+        File.WriteAllBytes(BackupsFolder, TextBytes);
+
+        using (var database = OpenDatabase())
+        {
+            SqliteFile.Execute(database.Connection, InsertCategory);
+        }
+
+        using var connection = SqliteFile.Open(DatabasePath);
+        Assert.Equal(["Français"], SqliteFile.Strings(connection, "SELECT Name FROM Category"));
+    }
+
+    [Fact]
+    public void Open_BackupsIsFile_LeavesBackupsFileUnchanged()
+    {
+        CreateWordDatabase();
+        File.WriteAllBytes(BackupsFolder, TextBytes);
+
+        OpenDatabase().Dispose();
+
+        Assert.Equal(TextBytes, File.ReadAllBytes(BackupsFolder));
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Open_ReadOnlyBackupsFolder_KeepsRowsInDatabaseFile()
+    {
+        CreateWordDatabase();
+        _folder.MakeFolderReadOnly(Directory.CreateDirectory(BackupsFolder).FullName);
+
+        using (var database = OpenDatabase())
+        {
+            SqliteFile.Execute(database.Connection, InsertCategory);
+        }
+
+        using var connection = SqliteFile.Open(DatabasePath);
+        Assert.Equal(["Français"], SqliteFile.Strings(connection, "SELECT Name FROM Category"));
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Open_ReadOnlyBackupsFolder_LeavesBackupsFolderEmpty()
+    {
+        CreateWordDatabase();
+        _folder.MakeFolderReadOnly(Directory.CreateDirectory(BackupsFolder).FullName);
+
+        OpenDatabase().Dispose();
+
+        Assert.Empty(Directory.GetFileSystemEntries(BackupsFolder));
+    }
+
+    [Fact]
+    public void Open_TemporaryBackupNameTakenByFolder_WritesNoTodaysBackup()
+    {
+        CreateWordDatabase();
+        Directory.CreateDirectory(Path.Combine(BackupsFolder, TodaysTemporaryBackup));
+
+        OpenDatabase().Dispose();
+
+        Assert.False(File.Exists(Path.Combine(BackupsFolder, TodaysBackup)));
+    }
+
+    [Fact]
+    public void Open_TemporaryBackupNameTakenByFolder_KeepsRowsInDatabaseFile()
+    {
+        CreateWordDatabase();
+        Directory.CreateDirectory(Path.Combine(BackupsFolder, TodaysTemporaryBackup));
+
+        using (var database = OpenDatabase())
+        {
+            SqliteFile.Execute(database.Connection, InsertCategory);
+        }
+
+        using var connection = SqliteFile.Open(DatabasePath);
+        Assert.Equal(["Français"], SqliteFile.Strings(connection, "SELECT Name FROM Category"));
+    }
+
+    [Fact]
+    public void Open_TextDatabaseWithOnlyLeftoverTemporaryBackup_StartsEmptyDatabaseWithSmartTables()
+    {
+        CreateTextDatabase();
+        CreateWordBackup("vocabdrill-2026-12-22.db.tmp", "summer", "été");
+
+        using var database = OpenDatabase();
+
+        Assert.Equal(SmartTables, SqliteFile.Tables(database.Connection));
+    }
+
+    [Fact]
+    public void Open_ValidDatabaseWithFiveOlderBackupsAndLeftoverTemporaryBackup_KeepsFourNewestBackups()
+    {
+        CreateWordDatabase();
+        CreateWordBackup("vocabdrill-2026-12-19.db", "cat", "chat");
+        CreateWordBackup("vocabdrill-2026-12-18.db", "cat", "chat");
+        CreateWordBackup("vocabdrill-2026-12-17.db", "cat", "chat");
+        CreateWordBackup("vocabdrill-2026-12-16.db", "cat", "chat");
+        CreateWordBackup("vocabdrill-2026-12-15.db", "cat", "chat");
+        CreateWordBackup("vocabdrill-2026-12-22.db.tmp", "summer", "été");
+
+        OpenDatabase().Dispose();
+
+        Assert.Equal(
+            ["vocabdrill-2026-12-16.db", "vocabdrill-2026-12-17.db", "vocabdrill-2026-12-18.db", "vocabdrill-2026-12-19.db", TodaysBackup],
+            BackupFiles().Select(Path.GetFileName));
+    }
+
+    [Fact]
+    public void Open_ValidDatabaseNearMidnight_NamesBackupWithLocalDate()
+    {
+        CreateWordDatabase();
+        var clock = new FixedTimeProvider(
+            new DateTimeOffset(2026, 3, 4, 22, 5, 7, TimeSpan.Zero),
+            TimeZoneInfo.CreateCustomTimeZone("vocabdrill-test", TimeSpan.FromHours(11), "vocabdrill-test", "vocabdrill-test"));
+
+        Assert.IsType<DatabaseOpen.Opened>(SmartDatabase.Open(_folder.Path, clock)).Database.Dispose();
+
+        Assert.Equal(["vocabdrill-2026-03-05.db"], BackupFiles().Select(Path.GetFileName));
+    }
+
+    [Fact]
+    public void Open_TextDatabaseWithJournalFilesAndValidBackup_LeavesNoJournalFileBesideRestoredDatabase()
+    {
+        CreateTextDatabase();
+        CreateJournalFiles();
+        CreateWordBackup("vocabdrill-2026-12-20.db", "summer", "été");
+
+        OpenDatabase().Dispose();
+
+        Assert.Equal(
+            ["vocabdrill.db"],
+            Directory.GetFiles(DataFolder, "vocabdrill.db*").Select(Path.GetFileName));
+    }
+
     private SmartDatabase OpenDatabase() =>
         Assert.IsType<DatabaseOpen.Opened>(SmartDatabase.Open(_folder.Path, Clock)).Database;
 
@@ -598,6 +812,26 @@ public sealed class SmartDatabaseTests : IDisposable
         Directory.CreateDirectory(BackupsFolder);
         File.WriteAllBytes(Path.Combine(BackupsFolder, name), TextBytes);
     }
+
+    private SqliteConnection LockDatabase()
+    {
+        var connection = SqliteFile.Open(DatabasePath);
+        SqliteFile.Execute(connection, "BEGIN EXCLUSIVE");
+        SqliteFile.Execute(connection, "INSERT INTO Word VALUES ('cat', 'chat')");
+        return connection;
+    }
+
+    private void CreateJournalFiles()
+    {
+        foreach (var suffix in new[] { "-journal", "-wal", "-shm" })
+        {
+            File.WriteAllBytes(DatabasePath + suffix, JournalBytes(suffix));
+        }
+    }
+
+    private static byte[] JournalBytes(string suffix) => Encoding.UTF8.GetBytes($"summer{suffix}\tété\n");
+
+    private string[] CorruptedFiles() => Directory.GetFiles(DataFolder, "vocabdrill.corrupted-*");
 
     private IEnumerable<string> BackupFiles() =>
         Directory.Exists(BackupsFolder)

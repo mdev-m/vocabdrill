@@ -69,6 +69,17 @@ internal abstract class PagedMenuScreen(MenuServices services, MenuChrome chrome
 
     protected abstract IEnumerable<MenuLine> Draw(int page);
 
+    protected PracticeSetup? AskPracticeSetup(int defaultRepetitions)
+    {
+        if (AskRepetitions(defaultRepetitions) is { } repetitions && AskShuffle() is { } shuffle)
+        {
+            return new PracticeSetup(repetitions, shuffle);
+        }
+
+        Terminal.Write("\n");
+        return null;
+    }
+
     protected void Redraw(int page)
     {
         Terminal.Write(ThemeModule.ClearScreenAndScrollback);
@@ -77,6 +88,32 @@ internal abstract class PagedMenuScreen(MenuServices services, MenuChrome chrome
         {
             Chrome.WriteMenuLine(line);
         }
+    }
+
+    private int? AskRepetitions(int defaultRepetitions)
+    {
+        while (true)
+        {
+            Terminal.Write(Messages.RepetitionsPrompt(defaultRepetitions) + " ");
+            if (InputReader.ReadLine(Terminal, menuPrompt: false, play: null) is not InputLine.Entered entered)
+            {
+                return null;
+            }
+
+            var repetitions = MenuBuilder.ParseRepetitions(entered.Text, defaultRepetitions);
+            if (repetitions is not null)
+            {
+                return repetitions;
+            }
+
+            Terminal.WriteLine(Messages.InvalidRepetitions);
+        }
+    }
+
+    private bool? AskShuffle()
+    {
+        Terminal.Write(Messages.ShufflePrompt + " ");
+        return InputReader.ReadYesNoDefaultYes(Terminal);
     }
 
     private bool SwitchPage(int page)

@@ -1,3 +1,4 @@
+using System.Globalization;
 using Microsoft.Data.Sqlite;
 
 namespace VocabDrill.Tests.Support;
@@ -155,6 +156,12 @@ internal static class SmartRows
             ("$isArchived", isArchived),
             ("$isMissing", isMissing));
 
+    public static long InsertFood(SqliteConnection connection, bool isArchived = false, bool isMissing = false) =>
+        InsertSyncedVocabulary(connection, "7f3a9c2e", "food", isArchived, isMissing);
+
+    public static long InsertSeasons(SqliteConnection connection, bool isArchived = false, bool isMissing = false) =>
+        InsertSyncedVocabulary(connection, "0b1c2d3e", "seasons", isArchived, isMissing);
+
     public static long InsertExercise(
         SqliteConnection connection,
         long vocabularyId,
@@ -205,6 +212,12 @@ internal static class SmartRows
             ("$date", day.Date),
             ("$correct", day.Correct),
             ("$wrong", day.Wrong));
+
+    public static void InsertDay(SqliteConnection connection, long exerciseId, string date, long correct, long wrong) =>
+        InsertExerciseDay(connection, new ExerciseDayRow(exerciseId, date, correct, wrong));
+
+    public static void InsertDay(SqliteConnection connection, long exerciseId, DateOnly date, long correct, long wrong) =>
+        InsertDay(connection, exerciseId, date.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), correct, wrong);
 
     public static IReadOnlyList<SessionRow> Sessions(SqliteConnection connection) =>
         SqliteFile.Rows(

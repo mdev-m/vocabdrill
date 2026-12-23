@@ -16,16 +16,14 @@ internal static class SmartMenuBuilder
                 .OrderBy(vocabulary => vocabulary.Name, NameOrder.Instance));
 
         var entries = new List<SmartMenuEntry>();
-        long? currentCategory = null;
-        var collapsed = false;
         var categoryNumber = 0;
         var vocabularyNumber = 0;
-        foreach (var vocabulary in shown)
+        foreach (var group in shown.GroupBy(vocabulary => vocabulary.CategoryId))
         {
-            if (vocabulary.CategoryId is { } categoryId && categoryId != currentCategory)
+            var collapsed = false;
+            if (group.Key is { } categoryId)
             {
                 var category = categories[categoryId];
-                currentCategory = categoryId;
                 collapsed = category.IsCollapsed;
                 entries.Add(new SmartMenuEntry.Category(
                     ++categoryNumber,
@@ -35,7 +33,12 @@ internal static class SmartMenuBuilder
                     category.IsCollapsed));
             }
 
-            if (!collapsed)
+            if (collapsed)
+            {
+                continue;
+            }
+
+            foreach (var vocabulary in group)
             {
                 entries.Add(new SmartMenuEntry.Vocabulary(
                     ++vocabularyNumber,

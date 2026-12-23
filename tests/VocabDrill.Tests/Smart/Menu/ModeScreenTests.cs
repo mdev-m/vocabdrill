@@ -30,16 +30,24 @@ public sealed class ModeScreenTests
     }
 
     [Theory]
-    [InlineData("1", "Simple")]
-    [InlineData(" 1", "Simple")]
-    [InlineData("1  ", "Simple")]
-    [InlineData("2", "Smart")]
-    [InlineData(" 2 ", "Smart")]
-    public void Parse_TrimmedModeNumber_ReturnsMode(string input, string expected)
+    [InlineData("1")]
+    [InlineData(" 1")]
+    [InlineData("1  ")]
+    public void Parse_TrimmedOne_ReturnsSimple(string input)
     {
         var mode = ModeScreen.Parse(input);
 
-        Assert.Equal(Enum.Parse<AppMode>(expected), mode);
+        Assert.Equal(AppMode.Simple, mode);
+    }
+
+    [Theory]
+    [InlineData("2")]
+    [InlineData(" 2 ")]
+    public void Parse_TrimmedTwo_ReturnsSmart(string input)
+    {
+        var mode = ModeScreen.Parse(input);
+
+        Assert.Equal(AppMode.Smart, mode);
     }
 
     [Theory]

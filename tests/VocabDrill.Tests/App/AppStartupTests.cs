@@ -1,6 +1,7 @@
 using System.Runtime.Versioning;
 using System.Text;
 using VocabDrill.Tests.Support;
+using static VocabDrill.Tests.Support.AppScreens;
 
 namespace VocabDrill.Tests;
 
@@ -13,11 +14,7 @@ public sealed class AppStartupTests : IDisposable
     private const string ConfigExit =
         "Fix configuration/config.json or restore the default to start vocabdrill. Press Enter to exit.";
 
-    private const string Welcome = "WELCOME TO VOCABDRILL!\n";
-
     private const string Clear = "\u001b[2J\u001b[H";
-
-    private const string MenuClear = "\u001b[2J\u001b[3J\u001b[H";
 
     private const string DarkTrueColor = "\u001b[48;2;30;30;30m\u001b[38;2;255;255;255m";
 
@@ -432,7 +429,7 @@ public sealed class AppStartupTests : IDisposable
 
         var output = MenuOutputAfterStart(app, terminal);
 
-        Assert.StartsWith(MenuClear + "Theme file Ocean.json is invalid. Using Dark.\n" + Welcome, output, StringComparison.Ordinal);
+        Assert.StartsWith(MenuClear + "Theme file Ocean.json is invalid. Using Dark.\n" + Welcome + "\n", output, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -483,7 +480,7 @@ public sealed class AppStartupTests : IDisposable
 
         var output = MenuOutputAfterStart(app, terminal);
 
-        Assert.StartsWith(MenuClear + "Voice is unavailable: no voice found for Thomas.\n" + Welcome, output, StringComparison.Ordinal);
+        Assert.StartsWith(MenuClear + "Voice is unavailable: no voice found for Thomas.\n" + Welcome + "\n", output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -495,7 +492,7 @@ public sealed class AppStartupTests : IDisposable
 
         var output = MenuOutputAfterStart(app, terminal);
 
-        Assert.StartsWith(MenuClear + "Voice is unavailable: no voice found for fr_FR.\n" + Welcome, output, StringComparison.Ordinal);
+        Assert.StartsWith(MenuClear + "Voice is unavailable: no voice found for fr_FR.\n" + Welcome + "\n", output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -507,7 +504,7 @@ public sealed class AppStartupTests : IDisposable
 
         var output = MenuOutputAfterStart(app, terminal);
 
-        Assert.StartsWith(MenuClear + "Voice is unavailable: no voice found for Thomas.\n" + Welcome, output, StringComparison.Ordinal);
+        Assert.StartsWith(MenuClear + "Voice is unavailable: no voice found for Thomas.\n" + Welcome + "\n", output, StringComparison.Ordinal);
     }
 
     [Fact]

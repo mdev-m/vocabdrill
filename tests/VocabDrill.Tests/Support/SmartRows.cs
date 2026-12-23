@@ -10,16 +10,32 @@ internal sealed record VocabularyRow(
     bool IsCombined,
     bool IsArchived,
     bool IsMissing,
-    string Path);
+    string Path,
+    string Notes);
 
 internal sealed record CategoryRow(long Id, string Name, bool IsCombined, bool IsCollapsed);
+
+internal sealed record ExerciseRow(
+    long Id,
+    long VocabularyId,
+    long Position,
+    string Original,
+    string Translation,
+    string Tip,
+    string Recording,
+    string SpokenSide,
+    string ExerciseType,
+    string Metadata,
+    bool IsRemoved);
+
+internal sealed record ExerciseDayRow(long ExerciseId, string Date, long Correct, long Wrong);
 
 internal static class SmartRows
 {
     public static IReadOnlyList<VocabularyRow> Vocabularies(SqliteConnection connection) =>
         SqliteFile.Rows(
             connection,
-            "SELECT Id, FileId, Name, CategoryId, IsCombined, IsArchived, IsMissing, Path FROM Vocabulary ORDER BY Id",
+            "SELECT Id, FileId, Name, CategoryId, IsCombined, IsArchived, IsMissing, Path, Notes FROM Vocabulary ORDER BY Id",
             reader => new VocabularyRow(
                 reader.GetInt64(0),
                 reader.GetString(1),
@@ -28,13 +44,40 @@ internal static class SmartRows
                 reader.GetInt64(4) != 0,
                 reader.GetInt64(5) != 0,
                 reader.GetInt64(6) != 0,
-                reader.GetString(7)));
+                reader.GetString(7),
+                reader.GetString(8)));
 
     public static IReadOnlyList<CategoryRow> Categories(SqliteConnection connection) =>
         SqliteFile.Rows(
             connection,
             "SELECT Id, Name, IsCombined, IsCollapsed FROM Category ORDER BY Id",
             reader => new CategoryRow(reader.GetInt64(0), reader.GetString(1), reader.GetInt64(2) != 0, reader.GetInt64(3) != 0));
+
+    public static IReadOnlyList<ExerciseRow> Exercises(SqliteConnection connection) =>
+        SqliteFile.Rows(
+            connection,
+            """
+            SELECT Id, VocabularyId, Position, Original, Translation, Tip, Recording, SpokenSide, ExerciseType, Metadata, IsRemoved
+            FROM Exercise ORDER BY Id
+            """,
+            reader => new ExerciseRow(
+                reader.GetInt64(0),
+                reader.GetInt64(1),
+                reader.GetInt64(2),
+                reader.GetString(3),
+                reader.GetString(4),
+                reader.GetString(5),
+                reader.GetString(6),
+                reader.GetString(7),
+                reader.GetString(8),
+                reader.GetString(9),
+                reader.GetInt64(10) != 0));
+
+    public static IReadOnlyList<ExerciseDayRow> ExerciseDays(SqliteConnection connection) =>
+        SqliteFile.Rows(
+            connection,
+            "SELECT ExerciseId, Date, Correct, Wrong FROM ExerciseDay ORDER BY ExerciseId, Date",
+            reader => new ExerciseDayRow(reader.GetInt64(0), reader.GetString(1), reader.GetInt64(2), reader.GetInt64(3)));
 
     public static IReadOnlyList<string> CategoryNames(SqliteConnection connection) =>
         SqliteFile.Strings(connection, "SELECT Name FROM Category ORDER BY Id");
@@ -57,14 +100,12 @@ internal static class SmartRows
             """,
             ("$name", name));
 
-    public static void InsertExercise(SqliteConnection connection, long vocabularyId, string original, string translation) =>
+    public static void InsertExerciseDay(SqliteConnection connection, ExerciseDayRow day) =>
         SqliteFile.Execute(
             connection,
-            """
-            INSERT INTO Exercise (VocabularyId, Position, Original, Translation, Tip, Recording, SpokenSide, ExerciseType, Metadata, IsRemoved)
-            VALUES ($vocabulary, 1, $original, $translation, '', '', 'translation', 'Translation', '', 0)
-            """,
-            ("$vocabulary", vocabularyId),
-            ("$original", original),
-            ("$translation", translation));
+            "INSERT INTO ExerciseDay (ExerciseId, Date, Correct, Wrong) VALUES ($exercise, $date, $correct, $wrong)",
+            ("$exercise", day.ExerciseId),
+            ("$date", day.Date),
+            ("$correct", day.Correct),
+            ("$wrong", day.Wrong));
 }

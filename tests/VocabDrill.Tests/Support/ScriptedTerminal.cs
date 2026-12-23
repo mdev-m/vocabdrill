@@ -42,6 +42,16 @@ internal sealed class ScriptedTerminal : ITerminal
 
     public ScriptedTerminal KeepShuffle() => Press(Keys.Enter);
 
+    public ScriptedTerminal Answer(params string[] answers)
+    {
+        foreach (var answer in answers)
+        {
+            Type(answer).Press(Keys.Enter);
+        }
+
+        return this;
+    }
+
     public ScriptedTerminal Do(Action action)
     {
         _steps.Enqueue(new Step(default, action));

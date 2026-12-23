@@ -220,7 +220,7 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
             ? text => VoiceModule.Speak(_speech, available.Voice, text)
             : null;
         Func<Exercise, Action?> sound = new ExerciseSound(File.Exists, _audio, speak, content.SpokenSide).For;
-        var practice = new PracticeModule(_terminal, content.Items, content.Notes, request.Repetitions, _random, _timeProvider, colors, sound, new PracticeOptions(Config.AutoPlay, Config.PlayAtStart, Config.DisplayVocabularyOnStart, Config.AutoTips, request.Shuffle), PracticeRecorder(id));
+        var practice = new PracticeModule(_terminal, content.Items, content.Notes, request.Repetitions, _random, _timeProvider, colors, sound, new PracticeOptions(Config.AutoPlay, Config.PlayAtStart, Config.DisplayVocabularyOnStart, Config.AutoTips, request.Shuffle), new PracticeCallbacks(PracticeRecorder(id)));
         Volatile.Write(ref _practice, practice);
         practice.Run();
         Volatile.Write(ref _practice, null);

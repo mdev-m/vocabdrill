@@ -21,6 +21,8 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
                 _rows.Archive(archive.VocabularyId);
                 Redraw(0);
                 break;
+            case SmartMenuSelection.Vocabulary:
+                throw new NotImplementedException();
             case SmartMenuSelection.Statistics:
                 ShowStatistics();
                 break;

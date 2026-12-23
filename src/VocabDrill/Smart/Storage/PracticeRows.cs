@@ -5,8 +5,8 @@ namespace VocabDrill;
 internal sealed class PracticeRows(SqliteConnection connection)
 {
     private const string SelectNotes = "SELECT Notes FROM Vocabulary WHERE Id = $vocabularyId";
-    private const string SelectLiveMembers = """
-        SELECT Exercise.Id, Exercise.Original, Exercise.Translation, Exercise.Tip, Exercise.Recording, Exercise.SpokenSide
+    private const string SelectLiveMembers = $"""
+        SELECT {StoredPracticeItem.Columns}
         FROM (
             SELECT Id AS ExerciseId, Position FROM Exercise WHERE VocabularyId = $vocabularyId
             UNION ALL
@@ -21,18 +21,12 @@ internal sealed class PracticeRows(SqliteConnection connection)
     internal PracticeContent Load(long vocabularyId) =>
         new(
             Notes(vocabularyId),
-            SqliteCommands.Query(connection, SelectLiveMembers, null, Item, VocabularyParameter(vocabularyId)));
+            SqliteCommands.Query(connection, SelectLiveMembers, null, StoredPracticeItem.Read, VocabularyParameter(vocabularyId)));
 
     private string Notes(long vocabularyId) =>
         SqliteCommands.Scalar(connection, SelectNotes, null, VocabularyParameter(vocabularyId)) as string ?? string.Empty;
 
     private static SqliteParameter VocabularyParameter(long vocabularyId) => new("$vocabularyId", vocabularyId);
-
-    private static PracticeItem Item(SqliteDataReader reader) =>
-        new(
-            reader.GetInt64(0),
-            new Exercise(reader.GetString(1), reader.GetString(2), reader.GetString(3), reader.GetString(4)),
-            StoredSpokenSide.Parse(reader.GetString(5)));
 }
 
 internal sealed record PracticeContent(string Notes, IReadOnlyList<PracticeItem> Items);

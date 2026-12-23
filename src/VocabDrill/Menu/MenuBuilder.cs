@@ -1,5 +1,3 @@
-using System.Globalization;
-
 namespace VocabDrill;
 
 internal static class MenuBuilder
@@ -7,7 +5,6 @@ internal static class MenuBuilder
     private const string ArchiveFolder = "Archive";
     private const string TextExtension = ".txt";
     private const int MaxRepetitions = 99;
-    private static readonly string[] StatisticsCommands = ["-s", "-statistics"];
 
     internal static IReadOnlyList<MenuFile> Scan(string appFolder)
     {
@@ -68,18 +65,18 @@ internal static class MenuBuilder
     internal static MenuSelection Resolve(IReadOnlyList<MenuRow> rows, string input)
     {
         var trimmed = input.Trim();
-        var number = ParseNumber(trimmed, rows.Count);
+        var number = MenuInput.ParseNumber(trimmed, rows.Count);
         if (number is not null)
         {
             return new MenuSelection.Selected(rows.First(row => row.Number == number));
         }
 
-        if (StatisticsCommands.Any(command => TextComparison.Matches(command, trimmed)))
+        if (MenuInput.IsStatisticsCommand(trimmed))
         {
             return new MenuSelection.Statistics();
         }
 
-        var matches = rows.Where(row => TextComparison.Matches(row.File.Name, trimmed)).ToList();
+        var matches = MenuInput.Named(rows, row => row.File.Name, trimmed);
         return matches.Count switch
         {
             0 => new MenuSelection.NotFound(),
@@ -91,16 +88,8 @@ internal static class MenuBuilder
     internal static int? ParseRepetitions(string input, int defaultRepetitions)
     {
         var trimmed = input.Trim();
-        return trimmed.Length == 0 ? defaultRepetitions : ParseNumber(trimmed, MaxRepetitions);
+        return trimmed.Length == 0 ? defaultRepetitions : MenuInput.ParseNumber(trimmed, MaxRepetitions);
     }
-
-    private static int? ParseNumber(string text, int max) =>
-        text.Length > 0
-        && text[0] != '0'
-        && int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out var value)
-        && value <= max
-            ? value
-            : null;
 
     private static int CountWords(string path)
     {

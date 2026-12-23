@@ -33,7 +33,10 @@ public sealed class AppStartupTests : IDisposable
         "  \"AutoPlay\": false,\n" +
         "  \"PlayAtStart\": true,\n" +
         "  \"DisplayVocabularyOnStart\": true,\n" +
-        "  \"AutoTips\": false\n" +
+        "  \"AutoTips\": false,\n" +
+        "  \"Mode\": \"Smart\",\n" +
+        "  \"SessionWordsAmount\": 20,\n" +
+        "  \"SuccessRateForSuccess\": 80\n" +
         "}\n";
 
     private const string NordContent =
@@ -526,7 +529,10 @@ public sealed class AppStartupTests : IDisposable
                 "  \"AutoPlay\": false,\n" +
                 "  \"PlayAtStart\": true,\n" +
                 "  \"DisplayVocabularyOnStart\": true,\n" +
-                "  \"AutoTips\": false\n" +
+                "  \"AutoTips\": false,\n" +
+                "  \"Mode\": \"Smart\",\n" +
+                "  \"SessionWordsAmount\": 20,\n" +
+                "  \"SuccessRateForSuccess\": 80\n" +
                 "}\n"),
             File.ReadAllBytes(PathOf(ConfigPath)));
     }
@@ -536,7 +542,7 @@ public sealed class AppStartupTests : IDisposable
     {
         const string content =
             "{\"Voice\":\"Thomas\",\"WordRepetitionsAmount\":7,\"FileCompletionsForSuccess\":2,\r\n" +
-            "\"Theme\":\"Nord\",\"TargetLanguage\":\"fr_FR\",\"Note\":\"chat 😺 été\",\"AutoPlay\":true,\"PlayAtStart\":false,\"DisplayVocabularyOnStart\":false,\"AutoTips\":true}";
+            "\"Theme\":\"Nord\",\"TargetLanguage\":\"fr_FR\",\"Note\":\"chat 😺 été\",\"AutoPlay\":true,\"PlayAtStart\":false,\"DisplayVocabularyOnStart\":false,\"AutoTips\":true,\"Mode\":\"Both\",\"SessionWordsAmount\":35,\"SuccessRateForSuccess\":65}";
         WriteRawConfig(content);
         var app = CreateApp(new ScriptedTerminal());
 

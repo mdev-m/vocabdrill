@@ -5,8 +5,11 @@ namespace VocabDrill;
 internal static class TextComparison
 {
     internal static bool Matches(string expected, string actual) =>
-        string.Equals(Normalize(expected), Normalize(actual), StringComparison.OrdinalIgnoreCase);
+        KeysMatch(ComparisonKey(expected), ComparisonKey(actual));
 
-    private static string Normalize(string text) =>
+    internal static string ComparisonKey(string text) =>
         Whitespace.Collapse(text).Normalize(NormalizationForm.FormC);
+
+    internal static bool KeysMatch(string expectedKey, string actualKey) =>
+        string.Equals(expectedKey, actualKey, StringComparison.OrdinalIgnoreCase);
 }

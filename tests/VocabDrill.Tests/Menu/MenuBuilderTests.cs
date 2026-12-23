@@ -156,6 +156,73 @@ public sealed class MenuBuilderTests : IDisposable
         AssertEntries([(null, "zoo")], files);
     }
 
+    [Theory]
+    [InlineData("Archive")]
+    [InlineData("archive")]
+    public void ScanArchive_FilesInArchiveAndItsSubfolders_ReturnsTheirPaths(string archive)
+    {
+        var old = CreateContentFile(archive + "/old.txt");
+        var older = CreateContentFile(archive + "/2024/older.txt");
+
+        var files = MenuBuilder.ScanArchive(_folder.Path);
+
+        Assert.Equal([older, old], files.Select(file => file.Path).Order(StringComparer.Ordinal));
+    }
+
+    [Fact]
+    public void ScanArchive_FilesOutsideArchive_SkipsThem()
+    {
+        CreateContentFile("zoo.txt");
+        CreateContentFile("French/verbs.txt");
+        CreateContentFile("French/Archive/old.txt");
+        var archived = CreateContentFile("Archive/food.txt");
+
+        var files = MenuBuilder.ScanArchive(_folder.Path);
+
+        Assert.Equal(archived, Assert.Single(files).Path);
+    }
+
+    [Fact]
+    public void ScanArchive_FileInArchive_ReturnsNameWithoutExtension()
+    {
+        CreateContentFile("Archive/food.txt");
+
+        var files = MenuBuilder.ScanArchive(_folder.Path);
+
+        Assert.Equal("food", Assert.Single(files).Name);
+    }
+
+    [Fact]
+    public void ScanArchive_HiddenFileAndNonTextFile_SkipsThem()
+    {
+        CreateContentFile("Archive/.food.txt");
+        CreateContentFile("Archive/food.md");
+        CreateContentFile("Archive/.old/food.txt");
+        var visible = CreateContentFile("Archive/verbs.TXT");
+
+        var files = MenuBuilder.ScanArchive(_folder.Path);
+
+        Assert.Equal(visible, Assert.Single(files).Path);
+    }
+
+    [Fact]
+    public void ScanArchive_NoArchiveFolder_ReturnsNoFiles()
+    {
+        CreateContentFile("zoo.txt");
+
+        var files = MenuBuilder.ScanArchive(_folder.Path);
+
+        Assert.Empty(files);
+    }
+
+    [Fact]
+    public void ScanArchive_MissingContentFolder_ReturnsNoFiles()
+    {
+        var files = MenuBuilder.ScanArchive(_folder.Path);
+
+        Assert.Empty(files);
+    }
+
     [Fact]
     public void Scan_ArchiveFolderInsideCategory_ReturnsItsFiles()
     {

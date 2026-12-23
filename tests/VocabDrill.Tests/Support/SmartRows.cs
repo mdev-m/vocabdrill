@@ -164,12 +164,13 @@ internal static class SmartRows
         bool isRemoved = false,
         string tip = "",
         string recording = "",
-        string spokenSide = "translation") =>
+        string spokenSide = "translation",
+        string exerciseType = "Translation") =>
         SqliteFile.Scalar(
             connection,
             """
             INSERT INTO Exercise (VocabularyId, Position, Original, Translation, Tip, Recording, SpokenSide, ExerciseType, Metadata, IsRemoved)
-            VALUES ($vocabularyId, $position, $original, $translation, $tip, $recording, $spokenSide, 'Translation', '', $isRemoved) RETURNING Id
+            VALUES ($vocabularyId, $position, $original, $translation, $tip, $recording, $spokenSide, $exerciseType, '', $isRemoved) RETURNING Id
             """,
             ("$vocabularyId", vocabularyId),
             ("$position", position),
@@ -178,7 +179,8 @@ internal static class SmartRows
             ("$isRemoved", isRemoved),
             ("$tip", tip),
             ("$recording", recording),
-            ("$spokenSide", spokenSide));
+            ("$spokenSide", spokenSide),
+            ("$exerciseType", exerciseType));
 
     public static void SetNotes(SqliteConnection connection, long vocabularyId, string notes) =>
         SqliteFile.Execute(

@@ -106,6 +106,50 @@ internal static class SmartRows
             """,
             ("$name", name));
 
+    public static long InsertSyncedVocabulary(
+        SqliteConnection connection,
+        string fileId,
+        string name,
+        bool isArchived = false,
+        bool isMissing = false) =>
+        SqliteFile.Scalar(
+            connection,
+            """
+            INSERT INTO Vocabulary (FileId, Name, CategoryId, Notes, IsCombined, IsArchived, IsMissing, Path, Size, Modified, ReadFailed)
+            VALUES ($fileId, $name, NULL, '', 0, $isArchived, $isMissing, $name || '.txt', 0, 0, 0) RETURNING Id
+            """,
+            ("$fileId", fileId),
+            ("$name", name),
+            ("$isArchived", isArchived),
+            ("$isMissing", isMissing));
+
+    public static long InsertExercise(
+        SqliteConnection connection,
+        long vocabularyId,
+        long position,
+        string original,
+        string translation,
+        bool isRemoved = false) =>
+        SqliteFile.Scalar(
+            connection,
+            """
+            INSERT INTO Exercise (VocabularyId, Position, Original, Translation, Tip, Recording, SpokenSide, ExerciseType, Metadata, IsRemoved)
+            VALUES ($vocabularyId, $position, $original, $translation, '', '', 'translation', 'Translation', '', $isRemoved) RETURNING Id
+            """,
+            ("$vocabularyId", vocabularyId),
+            ("$position", position),
+            ("$original", original),
+            ("$translation", translation),
+            ("$isRemoved", isRemoved));
+
+    public static void InsertCombinedExercise(SqliteConnection connection, long vocabularyId, long exerciseId, long position) =>
+        SqliteFile.Execute(
+            connection,
+            "INSERT INTO CombinedExercise (VocabularyId, ExerciseId, Position) VALUES ($vocabularyId, $exerciseId, $position)",
+            ("$vocabularyId", vocabularyId),
+            ("$exerciseId", exerciseId),
+            ("$position", position));
+
     public static void InsertExerciseDay(SqliteConnection connection, ExerciseDayRow day) =>
         SqliteFile.Execute(
             connection,

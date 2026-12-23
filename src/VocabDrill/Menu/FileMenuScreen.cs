@@ -1,7 +1,7 @@
 namespace VocabDrill;
 
-internal sealed class FileMenuScreen(MenuServices services, MenuChrome chrome, Config config, Action<FilePractice> practice)
-    : PagedMenuScreen(services, chrome, Messages.MenuPrompt)
+internal sealed class FileMenuScreen(MenuServices services, MenuChrome chrome, int completionsForSuccess, PracticeLauncher launcher)
+    : PagedMenuScreen(services, chrome, Messages.MenuPrompt, launcher)
 {
     private IReadOnlyList<MenuRow> _rows = [];
 
@@ -15,7 +15,7 @@ internal sealed class FileMenuScreen(MenuServices services, MenuChrome chrome, C
         return MenuLayout.Render(
             _rows,
             page,
-            config.FileCompletionsForSuccess,
+            completionsForSuccess,
             PracticeTotals(statistics),
             Chrome.MenuMessages());
     }
@@ -51,12 +51,6 @@ internal sealed class FileMenuScreen(MenuServices services, MenuChrome chrome, C
             return;
         }
 
-        if (AskPracticeSetup(config.WordRepetitionsAmount) is not { } setup)
-        {
-            return;
-        }
-
-        practice(new FilePractice(row, exercises, setup));
-        Redraw(0);
+        Practice(setup => FilePractice.Request(Services.AppFolder, Services.TimeProvider, row, exercises, setup));
     }
 }

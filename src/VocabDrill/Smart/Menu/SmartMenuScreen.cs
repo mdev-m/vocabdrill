@@ -1,7 +1,7 @@
 namespace VocabDrill;
 
-internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, SmartDatabase database, Config config, Action<PracticeRequest> practice)
-    : PagedMenuScreen(services, chrome, Messages.SmartMenuPrompt)
+internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, SmartDatabase database, int successRateForSuccess, PracticeLauncher launcher)
+    : PagedMenuScreen(services, chrome, Messages.SmartMenuPrompt, launcher)
 {
     private readonly SmartMenuRows _rows = new(database.Connection);
 
@@ -22,7 +22,7 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
                 Redraw(0);
                 break;
             case SmartMenuSelection.Vocabulary vocabulary:
-                Practice(vocabulary.Id);
+                PracticeVocabulary(vocabulary.Id);
                 break;
             case SmartMenuSelection.Statistics:
                 ShowStatistics();
@@ -43,12 +43,12 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
         return SmartMenuLayout.Render(
             _menu,
             page,
-            config.SuccessRateForSuccess,
+            successRateForSuccess,
             PracticeTotals(LoadStatistics()),
             [.. Chrome.MenuMessages(), .. errors.Select(error => Messages.SyncFileError(error.Path, error.Message))]);
     }
 
-    private void Practice(long vocabularyId)
+    private void PracticeVocabulary(long vocabularyId)
     {
         var content = SmartPractice.Content(database, vocabularyId);
         if (content.Items.Count == 0)
@@ -57,12 +57,6 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
             return;
         }
 
-        if (AskPracticeSetup(config.WordRepetitionsAmount) is not { } setup)
-        {
-            return;
-        }
-
-        practice(SmartPractice.Request(database, Services.TimeProvider, vocabularyId, content, setup));
-        Redraw(0);
+        Practice(setup => SmartPractice.Request(database, Services.TimeProvider, vocabularyId, content, setup));
     }
 }

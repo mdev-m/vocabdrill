@@ -42,7 +42,7 @@ WELCOME TO VOCABDRILL!
 Enter a mode number:
 ```
 
-- Messages above the menu (§9.2: ThemeInvalid, NarrowWindow, VoiceUnavailable) are shown above the welcome line of the mode screen instead. The screen and the scrollback are cleared before it, as before the menu (§9.5).
+- Messages above the menu (§9.2: ThemeInvalid, NarrowWindow, VoiceUnavailable) are shown above the welcome line of the mode screen instead, and not on the menu or the smart menu reached from it. The screen and the scrollback are cleared before it, as before the menu (§9.5).
 - The prompt accepts text, Backspace, Enter, and Esc (§9.5). On Enter the trimmed input `1` opens the menu (§9), `2` opens the database (S3.3) and the smart menu (S6). Any other input prints `Invalid input. Enter 1 or 2.` and prompts again.
 - Esc prints `Quit vocabdrill? (y/n)`: `y` exits; `n` shows the mode screen again.
 - In `Both`, Esc at `Enter a file name or number:` (§9.4) and at `Enter a vocabulary name or number:` (S6.3) shows the mode screen without a question. In `Simple` and `Smart`, Esc at those prompts asks `Quit vocabdrill? (y/n)` as in §9.4.

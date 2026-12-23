@@ -12,7 +12,7 @@ internal static class SmartPractice
 
     internal static PracticeRequest Request(SmartDatabase database, TimeProvider timeProvider, long vocabularyId, PracticeContent content, PracticeSetup setup)
     {
-        var sides = content.Items.ToDictionary<PracticeItem, Exercise, SpokenSide>(item => item.Exercise, item => item.SpokenSide, ReferenceEqualityComparer.Instance);
+        var sides = PracticeItemLookup.ByExercise(content.Items, item => item.SpokenSide);
         var attempts = new AttemptRecorder(database.Connection, timeProvider, content.Items);
         var sessions = new SessionRows(database.Connection);
         return new PracticeRequest(

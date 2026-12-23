@@ -13,7 +13,7 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
     private readonly TimeProvider _timeProvider = timeProvider;
     private readonly Random _random = random;
     private readonly MenuServices _services = new(appFolder, terminal, timeProvider, random);
-    private PracticeModule? _practice;
+    private PracticeRunner? _runner;
     private SmartDatabase? _database;
 
     internal Config Config { get; private set; } = null!;
@@ -35,12 +35,15 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
         FillScreen();
         RequestMinimumWidth();
         ResolveVoice();
+        Volatile.Write(ref _runner, CreateRunner());
         return true;
     }
 
-    internal void RunMenu() => new FileMenuScreen(_services, Chrome, Config, Practice).Run();
+    internal void RunMenu() => new FileMenuScreen(_services, Chrome, Config.FileCompletionsForSuccess, Launcher).Run();
 
     private MenuChrome Chrome => new(MenuMessages, WriteMenuLine, LeaveMenu);
+
+    private PracticeLauncher Launcher => new(Config.WordRepetitionsAmount, _runner!.Run);
 
     private bool LeaveMenu() => Config.Mode == AppMode.Both || ConfirmQuit();
 
@@ -136,7 +139,7 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
             return false;
         }
 
-        new SmartMenuScreen(_services, Chrome, database, Config, RunPractice).Run();
+        new SmartMenuScreen(_services, Chrome, database, Config.SuccessRateForSuccess, Launcher).Run();
         return true;
     }
 
@@ -167,7 +170,7 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
         }
     }
 
-    internal void Interrupt() => Volatile.Read(ref _practice)?.Interrupt();
+    internal void Interrupt() => Volatile.Read(ref _runner)?.Interrupt();
 
     private void WriteExitSequence() => _terminal.Write(ThemeModule.Reset + ThemeModule.ClearScreen);
 
@@ -205,42 +208,6 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
     private bool TrueColor { get; } = trueColor;
 
     private string Foreground(string color) => ThemeModule.Foreground(color, TrueColor);
-
-    private void Practice(FilePractice request)
-    {
-        var content = request.Content;
-        var id = FileIdentity.ReadId(request.Row.File.Path) is IdResult.Found found ? found.Id : null;
-        RunPractice(new PracticeRequest(content.Items, content.Notes, request.Setup, _ => content.SpokenSide, new PracticeCallbacks(PracticeRecorder(id))));
-    }
-
-    private void RunPractice(PracticeRequest request)
-    {
-        var colors = new PracticeColors(
-            Foreground(Theme.Theme.Text),
-            Foreground(Theme.Theme.Success),
-            Foreground(Theme.Theme.Error),
-            Foreground(Theme.Theme.Notes),
-            Foreground(ThemeModule.Muted(Theme.Theme)));
-        Action<string>? speak = Voice is VoiceResolution.Available available
-            ? text => VoiceModule.Speak(_speech, available.Voice, text)
-            : null;
-        Action? Sound(Exercise exercise) => new ExerciseSound(File.Exists, _audio, speak, request.SpokenSide(exercise)).For(exercise);
-        var options = new PracticeOptions(Config.AutoPlay, Config.PlayAtStart, Config.DisplayVocabularyOnStart, Config.AutoTips, request.Setup.Shuffle);
-        var practice = new PracticeModule(_terminal, request.Exercises, request.Notes, request.Setup.Repetitions, _random, _timeProvider, colors, Sound, options, request.Callbacks);
-        Volatile.Write(ref _practice, practice);
-        practice.Run();
-        Volatile.Write(ref _practice, null);
-    }
-
-    private Action<long, bool> PracticeRecorder(string? id)
-    {
-        if (id is null)
-        {
-            return (_, _) => { };
-        }
-
-        return (seconds, completed) => StatisticsModule.RecordPractice(_appFolder, id, seconds, completed, _timeProvider.LocalToday());
-    }
 
     private Config? LoadOrRestoreConfig()
     {
@@ -282,5 +249,19 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
     private void ResolveVoice()
     {
         Voice = VoiceModule.Resolve(_speech, Config.Voice, Config.TargetLanguage);
+    }
+
+    private PracticeRunner CreateRunner()
+    {
+        var colors = new PracticeColors(
+            Foreground(Theme.Theme.Text),
+            Foreground(Theme.Theme.Success),
+            Foreground(Theme.Theme.Error),
+            Foreground(Theme.Theme.Notes),
+            Foreground(ThemeModule.Muted(Theme.Theme)));
+        Action<string>? speak = Voice is VoiceResolution.Available available
+            ? text => VoiceModule.Speak(_speech, available.Voice, text)
+            : null;
+        return new PracticeRunner(_terminal, _audio, _timeProvider, _random, Config, colors, speak);
     }
 }

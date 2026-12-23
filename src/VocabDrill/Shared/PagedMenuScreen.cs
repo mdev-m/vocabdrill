@@ -1,6 +1,6 @@
 namespace VocabDrill;
 
-internal abstract class PagedMenuScreen(MenuServices services, MenuChrome chrome, string prompt)
+internal abstract class PagedMenuScreen(MenuServices services, MenuChrome chrome, string prompt, PracticeLauncher launcher)
 {
     protected MenuServices Services { get; } = services;
 
@@ -69,15 +69,15 @@ internal abstract class PagedMenuScreen(MenuServices services, MenuChrome chrome
 
     protected abstract IEnumerable<MenuLine> Draw(int page);
 
-    protected PracticeSetup? AskPracticeSetup(int defaultRepetitions)
+    protected void Practice(Func<PracticeSetup, PracticeRequest> request)
     {
-        if (AskRepetitions(defaultRepetitions) is { } repetitions && AskShuffle() is { } shuffle)
+        if (AskPracticeSetup() is not { } setup)
         {
-            return new PracticeSetup(repetitions, shuffle);
+            return;
         }
 
-        Terminal.Write("\n");
-        return null;
+        launcher.Run(request(setup));
+        Redraw(0);
     }
 
     protected void Redraw(int page)
@@ -88,6 +88,17 @@ internal abstract class PagedMenuScreen(MenuServices services, MenuChrome chrome
         {
             Chrome.WriteMenuLine(line);
         }
+    }
+
+    private PracticeSetup? AskPracticeSetup()
+    {
+        if (AskRepetitions(launcher.DefaultRepetitions) is { } repetitions && AskShuffle() is { } shuffle)
+        {
+            return new PracticeSetup(repetitions, shuffle);
+        }
+
+        Terminal.Write("\n");
+        return null;
     }
 
     private int? AskRepetitions(int defaultRepetitions)

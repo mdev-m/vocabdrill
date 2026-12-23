@@ -56,7 +56,8 @@ internal static class ExerciseSelector
             SelectionCriterion.LeastPracticed => [.. shuffled.Where(IsPracticed).OrderBy(candidate => candidate.Attempts)],
             SelectionCriterion.NotPracticedForLong => [.. shuffled.Where(IsPracticed).OrderBy(candidate => candidate.LastPracticed)],
             SelectionCriterion.NewOnly => [.. shuffled.Where(candidate => !IsPracticed(candidate))],
-            _ => [.. Known(shuffled, successRateForSuccess).OrderBy(candidate => candidate.LastPracticed)],
+            SelectionCriterion.ReviewKnown => [.. Known(shuffled, successRateForSuccess).OrderBy(candidate => candidate.LastPracticed)],
+            _ => throw new ArgumentOutOfRangeException(nameof(criterion), criterion, null),
         };
 
     private static IReadOnlyList<SelectionCandidate> Known(SelectionCandidate[] shuffled, int successRateForSuccess) =>
@@ -67,7 +68,7 @@ internal static class ExerciseSelector
     private sealed class Selection(int wordCount)
     {
         private readonly List<PracticeItem> _items = [];
-        private readonly List<string> _translationKeys = [];
+        private readonly HashSet<string> _translationKeys = new(TextComparison.KeyComparer);
 
         internal int WordCount => wordCount;
 
@@ -92,14 +93,12 @@ internal static class ExerciseSelector
 
         private bool TryTake(PracticeItem item)
         {
-            var key = TextComparison.ComparisonKey(item.Exercise.Translation);
-            if (_items.Any(taken => taken.Id == item.Id) || _translationKeys.Exists(taken => TextComparison.KeysMatch(taken, key)))
+            if (!_translationKeys.Add(TextComparison.ComparisonKey(item.Exercise.Translation)))
             {
                 return false;
             }
 
             _items.Add(item);
-            _translationKeys.Add(key);
             return true;
         }
     }

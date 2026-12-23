@@ -12,6 +12,8 @@ internal sealed class ExerciseDayHistory
 
     internal DateOnly? LastPracticed { get; private set; }
 
+    internal SelectionCandidate Candidate(PracticeItem item) => new(item, Rate, Attempts, LastPracticed);
+
     internal void Add(string date, int correct, int wrong)
     {
         LastPracticed ??= DateOnly.ParseExact(date, IsoDate.Format, CultureInfo.InvariantCulture);

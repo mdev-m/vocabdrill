@@ -42,7 +42,7 @@ internal sealed class SelectionPoolRows(SqliteConnection connection)
             null,
             new SqliteParameter("$exerciseType", exerciseType));
         return candidates
-            .Select(candidate => new SelectionCandidate(candidate.Item, candidate.History.Rate, candidate.History.Attempts, candidate.History.LastPracticed))
+            .Select(candidate => candidate.History.Candidate(candidate.Item))
             .ToList();
     }
 }

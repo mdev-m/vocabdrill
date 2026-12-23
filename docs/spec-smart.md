@@ -228,6 +228,7 @@ A selected vocabulary is practiced as in S7.
 
 ## S7. Practice of a vocabulary
 
+- A vocabulary without live exercises (for example, a file whose read failed on its first sync) prints `No words to practice.` and the prompt again; no session is saved.
 - `Enter repetitions per word ({default}):` and `Shuffle the words? (Y/n)` as in §9.4, then the practice of §10 with the live exercises in `Position` order (a combined vocabulary: its own order).
 - File notes: the vocabulary's notes; a combined vocabulary has none. Tips, recordings, and the spoken side are those of each exercise.
 - Every answer adds an attempt (S5). There are no file completions.

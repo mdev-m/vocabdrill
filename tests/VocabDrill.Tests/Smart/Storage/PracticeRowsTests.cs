@@ -62,6 +62,32 @@ public sealed class PracticeRowsTests : IDisposable
     }
 
     [Fact]
+    public void Load_SyncedVocabularyReferredToByCombinedVocabulary_ReturnsEachOwnExerciseOnce()
+    {
+        var food = SmartRows.InsertSyncedVocabulary(_database.Connection, "7f3a9c2e", "food");
+        var cat = SmartRows.InsertExercise(_database.Connection, food, 1, "cat", "chat");
+        var dog = SmartRows.InsertExercise(_database.Connection, food, 2, "dog", "chien");
+        var combined = SmartRows.InsertCombinedVocabulary(_database.Connection, "Combined 1");
+        SmartRows.InsertCombinedExercise(_database.Connection, combined, dog, 1);
+        SmartRows.InsertCombinedExercise(_database.Connection, combined, cat, 2);
+
+        var items = Rows().Load(food).Items;
+
+        Assert.Equal([cat, dog], items.Select(item => item.Id));
+    }
+
+    [Fact]
+    public void Load_MissingSyncedVocabulary_ReturnsNoExercises()
+    {
+        var food = SmartRows.InsertSyncedVocabulary(_database.Connection, "7f3a9c2e", "food", isMissing: true);
+        SmartRows.InsertExercise(_database.Connection, food, 1, "cat", "chat");
+
+        var items = Rows().Load(food).Items;
+
+        Assert.Empty(items);
+    }
+
+    [Fact]
     public void Load_Exercise_ReturnsOriginalTranslationTipAndRecording()
     {
         var food = SmartRows.InsertSyncedVocabulary(_database.Connection, "7f3a9c2e", "food");
@@ -144,6 +170,25 @@ public sealed class PracticeRowsTests : IDisposable
 
         Assert.Equal([summer, dog, cat], items.Select(item => item.Id));
         Assert.Equal(["summer", "dog", "cat"], items.Select(item => item.Exercise.Original));
+    }
+
+    [Fact]
+    public void Load_CombinedVocabulary_SkipsMembersOfOtherCombinedVocabularies()
+    {
+        var food = SmartRows.InsertSyncedVocabulary(_database.Connection, "7f3a9c2e", "food");
+        var seasons = SmartRows.InsertSyncedVocabulary(_database.Connection, "0b1c2d3e", "seasons");
+        var cat = SmartRows.InsertExercise(_database.Connection, food, 1, "cat", "chat");
+        var dog = SmartRows.InsertExercise(_database.Connection, food, 2, "dog", "chien");
+        var summer = SmartRows.InsertExercise(_database.Connection, seasons, 1, "summer", "été");
+        var first = SmartRows.InsertCombinedVocabulary(_database.Connection, "Combined 1");
+        var second = SmartRows.InsertCombinedVocabulary(_database.Connection, "Combined 2");
+        SmartRows.InsertCombinedExercise(_database.Connection, first, cat, 1);
+        SmartRows.InsertCombinedExercise(_database.Connection, second, dog, 1);
+        SmartRows.InsertCombinedExercise(_database.Connection, second, summer, 2);
+
+        var items = Rows().Load(first).Items;
+
+        Assert.Equal([cat], items.Select(item => item.Id));
     }
 
     [Fact]

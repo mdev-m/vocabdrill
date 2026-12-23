@@ -23,7 +23,7 @@ You MUST follow these rules exactly. Violating any of them is a failure.
 1. **Write tests only — no production logic.** In `src/` you may add only the public or internal API the tests need to compile: types, signatures, and members whose bodies `throw new NotImplementedException()`. No logic, no return values that could make a test pass.
 2. **Verify tests fail.** All new tests MUST fail when run, for the right reason. If any test passes, investigate and fix.
 3. **Halt on error.** If the build fails for a reason you cannot fix within the rules, STOP and present the error to the user.
-4. **Spec is the source of truth.** Every test traces to `docs/spec.md`. If the spec is silent or ambiguous, STOP and ask the user. Never invent behavior.
+4. **Spec is the source of truth.** Every test traces to `docs/spec.md` or `docs/spec-smart.md`. If the spec is silent or ambiguous, STOP and ask the user. Never invent behavior.
 5. **Never commit.** Propose the commit message; the user decides when to commit.
 6. **Never enter plan mode autonomously.** Execute directly.
 
@@ -33,7 +33,7 @@ The user names a module (spec §15) and a slice: a spec section, a set of §17 e
 
 ## Test Generation Process
 
-1. Read the relevant sections of `docs/spec.md` (the module's section, §16 Messages, §17 Examples) and `docs/decisions.md`.
+1. Read the relevant sections of `docs/spec.md` (the module's section, §16 Messages, §17 Examples) or `docs/spec-smart.md` (S16 Messages, S17 Examples) and `docs/decisions.md`.
 2. Read existing code in `src/` and `tests/` for conventions and existing API. Reuse existing types.
 3. Write the tests:
    - **Structure:** xUnit, Arrange-Act-Assert, one behavior per test, isolated fixtures.

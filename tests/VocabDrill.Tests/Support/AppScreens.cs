@@ -32,6 +32,32 @@ internal static class AppScreens
 
     internal const string LastPageLine = "101–101 of 101. Press ← for the previous page.";
 
+    internal const string TextColor = "\u001b[38;2;255;255;255m";
+
+    internal const string SuccessColor = "\u001b[38;2;78;201;78m";
+
+    internal const string ErrorColor = "\u001b[38;2;241;76;76m";
+
+    internal const string NotesColor = "\u001b[38;2;255;215;0m";
+
+    internal const string MutedColor = "\u001b[38;2;154;154;154m";
+
+    internal const string LightTextColor = "\u001b[38;2;30;30;30m";
+
+    internal const string LightSuccessColor = "\u001b[38;2;16;124;16m";
+
+    internal const string LightMutedColor = "\u001b[38;2;131;131;131m";
+
+    internal const string TranslationPrompt = MutedColor + "Enter the translation:" + TextColor + " ";
+
+    internal const string RepetitionsPrompt = "Enter repetitions per word (5): ";
+
+    internal const string ShufflePrompt = "Shuffle the words? (Y/n) ";
+
+    internal const string ShuffleKept = ShufflePrompt + "\n";
+
+    internal const string ReturnToMenu = "Press any key to return to the menu.\n";
+
     internal const string NoPracticeTimes =
         "Today practice time: 0 minutes\n"
         + "Week practice time: 0 minutes\n"

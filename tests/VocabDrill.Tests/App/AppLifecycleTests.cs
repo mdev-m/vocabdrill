@@ -5,8 +5,6 @@ namespace VocabDrill.Tests;
 
 public sealed class AppLifecycleTests : IDisposable
 {
-    private const string TranslationPrompt = "\u001b[38;2;154;154;154mEnter the translation:\u001b[38;2;255;255;255m ";
-
     private const string ConfigExit =
         "Fix configuration/config.json or restore the default to start vocabdrill. Press Enter to exit.";
 

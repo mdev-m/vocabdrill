@@ -70,7 +70,7 @@ public sealed class AppSmartMenuTests : IDisposable
 
         Assert.Equal(
             [("French", true), ("Nature", false)],
-            StoredCategories()
+            _folder.Stored(SmartRows.Categories)
                 .Select(category => (category.Name, category.IsCollapsed))
                 .OrderBy(category => category.Name, StringComparer.Ordinal));
     }
@@ -149,7 +149,7 @@ public sealed class AppSmartMenuTests : IDisposable
 
         Assert.Equal(
             ["animals Combined 1"],
-            StoredVocabularies().Where(vocabulary => vocabulary.IsArchived).Select(vocabulary => vocabulary.Name));
+            _folder.Stored(SmartRows.Vocabularies).Where(vocabulary => vocabulary.IsArchived).Select(vocabulary => vocabulary.Name));
     }
 
     [Fact]
@@ -291,41 +291,18 @@ public sealed class AppSmartMenuTests : IDisposable
     {
         AddAnimals();
         _folder.AddContentFile("French/food.txt", "c1d2e3f4", "bread\tpain");
-        using var database = OpenDatabase();
-        ContentSync.Run(database, _folder.Path, new ScriptedIds().Next);
-        var cat = SmartRows.Exercises(database.Connection).Single(exercise => exercise.Original == "cat").Id;
-        var category = SmartRows.InsertCombinedCategory(database.Connection, isCollapsed: false);
-        var combined = SmartRows.InsertCombinedVocabulary(database.Connection, "animals Combined 1", category);
-        SmartRows.InsertCombinedExercise(database.Connection, combined, cat, 1);
+        _folder.AddCombined(_clock, ("cat", 1));
     }
 
     private void AddSessionsAndStatistics()
     {
-        using (var database = OpenDatabase())
-        {
-            SmartRows.InsertSession(database.Connection, "2026-07-14T08:00:00", 720);
-            SmartRows.InsertSession(database.Connection, "2026-07-12T10:00:00", 120);
-        }
+        _folder.AddSession(_clock, "2026-07-14T08:00:00", 720);
+        _folder.AddSession(_clock, "2026-07-12T10:00:00", 120);
 
         _folder.CreateFolder(".vocabdrill");
         _folder.CreateFile(
             "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 0, \"TotalPracticeSeconds\": 3000,"
             + " \"Days\": {\"2026-07-14\": 300, \"2026-07-10\": 60}}]",
             ".vocabdrill/statistics.json");
-    }
-
-    private SmartDatabase OpenDatabase() =>
-        Assert.IsType<DatabaseOpen.Opened>(SmartDatabase.Open(_folder.Path, _clock)).Database;
-
-    private IReadOnlyList<CategoryRow> StoredCategories()
-    {
-        using var database = OpenDatabase();
-        return SmartRows.Categories(database.Connection);
-    }
-
-    private IReadOnlyList<VocabularyRow> StoredVocabularies()
-    {
-        using var database = OpenDatabase();
-        return SmartRows.Vocabularies(database.Connection);
     }
 }

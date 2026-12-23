@@ -13,6 +13,7 @@ internal sealed class PracticeModule
     private readonly string? _vocabulary;
     private readonly PracticeOptions _options;
     private readonly Action<long, bool> _record;
+    private readonly Action<Exercise, bool>? _answered;
     private readonly string _notes;
     private readonly Lock _gate = new();
     private long? _stoppedSeconds;
@@ -42,6 +43,7 @@ internal sealed class PracticeModule
         _vocabulary = options.DisplayVocabularyOnStart ? VocabularyTable.Text(exercises) : null;
         _options = options;
         _record = record;
+        _answered = answered;
     }
 
     public void Run()
@@ -75,6 +77,7 @@ internal sealed class PracticeModule
                 RedrawHiddenTip(entered.Text);
                 var result = _session.Answer(entered.Text);
                 ShowResult(result);
+                _answered?.Invoke(_session.Current, result is AnswerResult.Correct);
                 if (PlaysAfterAnswer)
                 {
                     play?.Invoke();

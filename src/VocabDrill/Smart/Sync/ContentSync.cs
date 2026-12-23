@@ -10,16 +10,19 @@ internal static class ContentSync
         var categories = new CategoryRows(database.Connection, transaction);
         var syncedIds = new HashSet<string>(StringComparer.Ordinal);
         vocabularies.MarkAllSyncedMissing();
+        foreach (var file in files.Where(file => file.Id is IdResult.Unreadable))
+        {
+            if (vocabularies.MarkFoundAt(file.Path) is { } fileId)
+            {
+                syncedIds.Add(fileId);
+            }
+        }
+
         foreach (var file in files)
         {
-            switch (file.Id)
+            if (file.Id is IdResult.Found found && syncedIds.Add(found.Id))
             {
-                case IdResult.Found found when syncedIds.Add(found.Id):
-                    Sync(file, found.Id, vocabularies, categories);
-                    break;
-                case IdResult.Unreadable:
-                    vocabularies.MarkFoundAt(file.Path);
-                    break;
+                Sync(file, found.Id, vocabularies, categories);
             }
         }
 

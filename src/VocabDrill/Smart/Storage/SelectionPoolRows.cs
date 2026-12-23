@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.Data.Sqlite;
 
 namespace VocabDrill;
@@ -8,13 +7,12 @@ internal sealed class SelectionPoolRows(SqliteConnection connection)
     private const string SelectLiveExercisesWithDaysNewestFirst = $"""
         SELECT {StoredPracticeItem.Columns}, ExerciseDay.Date, ExerciseDay.Correct, ExerciseDay.Wrong
         FROM Exercise
-        JOIN Vocabulary Owner ON Owner.Id = Exercise.VocabularyId
+        {LiveExerciseFilter.JoinOwner}
         LEFT JOIN ExerciseDay ON ExerciseDay.ExerciseId = Exercise.Id
         WHERE Exercise.ExerciseType = $exerciseType
-            AND Exercise.IsRemoved = 0
+            AND {LiveExerciseFilter.Condition}
             AND Owner.IsCombined = 0
             AND Owner.IsArchived = 0
-            AND Owner.IsMissing = 0
         ORDER BY Exercise.Id, ExerciseDay.Date DESC
         """;
 
@@ -24,44 +22,28 @@ internal sealed class SelectionPoolRows(SqliteConnection connection)
 
     internal IReadOnlyList<SelectionCandidate> Load(string exerciseType)
     {
-        var histories = new List<History>();
+        var candidates = new List<(PracticeItem Item, ExerciseDayHistory History)>();
         SqliteCommands.ForEachRow(
             connection,
             SelectLiveExercisesWithDaysNewestFirst,
             reader =>
             {
                 var id = reader.GetInt64(0);
-                if (histories.Count == 0 || histories[^1].Item.Id != id)
+                if (candidates.Count == 0 || candidates[^1].Item.Id != id)
                 {
-                    histories.Add(new History(StoredPracticeItem.Read(reader)));
+                    candidates.Add((StoredPracticeItem.Read(reader), new ExerciseDayHistory()));
                 }
 
                 if (!reader.IsDBNull(DateColumn))
                 {
-                    histories[^1].Add(reader.GetString(DateColumn), reader.GetInt32(CorrectColumn), reader.GetInt32(WrongColumn));
+                    candidates[^1].History.Add(reader.GetString(DateColumn), reader.GetInt32(CorrectColumn), reader.GetInt32(WrongColumn));
                 }
             },
             null,
             new SqliteParameter("$exerciseType", exerciseType));
-        return histories.Select(history => history.Candidate()).ToList();
-    }
-
-    private sealed class History(PracticeItem item)
-    {
-        private readonly SuccessRates.NewestFirstDays _days = new();
-        private int _attempts;
-        private DateOnly? _lastPracticed;
-
-        internal PracticeItem Item { get; } = item;
-
-        internal void Add(string date, int correct, int wrong)
-        {
-            _lastPracticed ??= DateOnly.ParseExact(date, IsoDate.Format, CultureInfo.InvariantCulture);
-            _attempts += correct + wrong;
-            _days.Add(correct, wrong);
-        }
-
-        internal SelectionCandidate Candidate() => new(Item, _days.Rate, _attempts, _lastPracticed);
+        return candidates
+            .Select(candidate => new SelectionCandidate(candidate.Item, candidate.History.Rate, candidate.History.Attempts, candidate.History.LastPracticed))
+            .ToList();
     }
 }
 

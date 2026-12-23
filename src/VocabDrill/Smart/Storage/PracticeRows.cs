@@ -13,8 +13,8 @@ internal sealed class PracticeRows(SqliteConnection connection)
             SELECT ExerciseId, Position FROM CombinedExercise WHERE VocabularyId = $vocabularyId
         ) Member
         JOIN Exercise ON Exercise.Id = Member.ExerciseId
-        JOIN Vocabulary Owner ON Owner.Id = Exercise.VocabularyId
-        WHERE Exercise.IsRemoved = 0 AND Owner.IsMissing = 0
+        {LiveExerciseFilter.JoinOwner}
+        WHERE {LiveExerciseFilter.Condition}
         ORDER BY Member.Position, Exercise.Id
         """;
 

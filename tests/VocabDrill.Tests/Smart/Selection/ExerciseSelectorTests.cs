@@ -213,6 +213,22 @@ public sealed class ExerciseSelectorTests
         Assert.Equal(known, selected.Count == 1);
     }
 
+    [Fact]
+    public void Select_ReviewKnownWithSuccessRateForSuccess0_TakesEveryExerciseNeverPracticedFirstThenByLastPracticeDate()
+    {
+        SelectionCandidate[] pool =
+        [
+            Practiced(1, 0.5, Date(6, 1)),
+            Candidate(2, Words[1].Translation, 0d, 3, Date(3, 1)),
+            New(3),
+            Practiced(4, 0.9, Date(1, 1)),
+        ];
+
+        var selected = ExerciseSelector.Select(pool, SelectionCriterion.ReviewKnown, 20, 0, new Random(0));
+
+        Assert.Equal([3L, 4L, 2L, 1L], Ids(selected));
+    }
+
     [Theory]
     [InlineData(2)]
     [InlineData(3)]
@@ -335,6 +351,32 @@ public sealed class ExerciseSelectorTests
             .Order(StringComparer.Ordinal);
 
         Assert.Equal(["19,20", "19,21", "20,21"], knownPairs);
+    }
+
+    [Fact]
+    public void Select_RecommendedWithSuccessRateForSuccess0_KnownGroupTakesNewExercises()
+    {
+        SelectionCandidate[] pool =
+        [
+            Practiced(1, 0.1, Date(12, 20)),
+            Practiced(2, 0.2, Date(12, 20)),
+            Practiced(3, 0.3, Date(12, 20)),
+            Practiced(4, 0.4, Date(12, 20)),
+            Practiced(5, 0.5, Date(1, 1)),
+            Practiced(6, 0.6, Date(1, 2)),
+            Practiced(7, 0.7, Date(1, 3)),
+            Practiced(8, 0.8, Date(12, 21)),
+            New(9),
+            New(10),
+            New(11),
+        ];
+
+        var lasts = Enumerable.Range(0, Seeds)
+            .Select(seed => ExerciseSelector.Select(pool, SelectionCriterion.Recommended, 10, 0, new Random(seed))[9].Id)
+            .Distinct()
+            .Order();
+
+        Assert.Equal([8L, 9L, 10L, 11L], lasts);
     }
 
     [Fact]

@@ -149,7 +149,7 @@ Every time the smart menu is shown (S6), before it is drawn, the database is syn
 
 ### S4.4 Exercises
 
-The exercises of the file, in file order, are matched to the exercises of the vocabulary (removed ones included), in `Position` order:
+The exercises of the file, in file order, are matched to the exercises of the vocabulary (removed ones included), live exercises first, then removed ones, each in `Position` order:
 
 1. An exercise with the same `Original` and the same `Translation` (§5.6) that is not matched yet.
 2. Otherwise an exercise with the same `Original` (§5.6) that is not matched yet.
@@ -406,6 +406,7 @@ The practice loop of §10 (PracticeModule) is shared by both modes; Smart mode p
 | 1 `cat` / `chat` (removed) | `cat⇥chat` | exercise 1 live again, with its attempts |
 | 1 `summer` / `été`, 2 `summer` / `l'été` | `summer⇥été`, `summer⇥l'été` | exercises 1 and 2 in that order |
 | 1 `summer` / `été`, 2 `summer` / `l'été` | `summer⇥l'été`, `summer⇥été` | exercise 2 at position 1, exercise 1 at position 2 |
+| 1 `summer` / `été` (removed), 2 `summer` / `l'été` at position 1 | `summer⇥en été` | exercise 2, translation `en été`; exercise 1 stays removed |
 | — | file `content/French/food.txt` with a broken line 3, already synced | old exercises kept; `French/food.txt: Invalid file structure on line 3. Each line must be: original<Tab>translation.` above the menu |
 | `food` in `French/` | file moved to `content/Archive/food.txt` | archived; category stays FRENCH |
 

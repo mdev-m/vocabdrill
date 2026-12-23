@@ -11,7 +11,10 @@ internal sealed record VocabularyRow(
     bool IsArchived,
     bool IsMissing,
     string Path,
-    string Notes);
+    string Notes,
+    long Size,
+    long Modified,
+    bool ReadFailed);
 
 internal sealed record CategoryRow(long Id, string Name, bool IsCombined, bool IsCollapsed);
 
@@ -35,7 +38,7 @@ internal static class SmartRows
     public static IReadOnlyList<VocabularyRow> Vocabularies(SqliteConnection connection) =>
         SqliteFile.Rows(
             connection,
-            "SELECT Id, FileId, Name, CategoryId, IsCombined, IsArchived, IsMissing, Path, Notes FROM Vocabulary ORDER BY Id",
+            "SELECT Id, FileId, Name, CategoryId, IsCombined, IsArchived, IsMissing, Path, Notes, Size, Modified, ReadFailed FROM Vocabulary ORDER BY Id",
             reader => new VocabularyRow(
                 reader.GetInt64(0),
                 reader.GetString(1),
@@ -45,7 +48,10 @@ internal static class SmartRows
                 reader.GetInt64(5) != 0,
                 reader.GetInt64(6) != 0,
                 reader.GetString(7),
-                reader.GetString(8)));
+                reader.GetString(8),
+                reader.GetInt64(9),
+                reader.GetInt64(10),
+                reader.GetInt64(11) != 0));
 
     public static IReadOnlyList<CategoryRow> Categories(SqliteConnection connection) =>
         SqliteFile.Rows(

@@ -244,4 +244,15 @@ public sealed class MessagesTests
     {
         Assert.Equal("Press Esc or Enter to return to the menu.", Messages.StatisticsReturn);
     }
+
+    [Theory]
+    [InlineData(
+        "French/food.txt",
+        "Invalid file structure on line 3. Each line must be: original<Tab>translation.",
+        "French/food.txt: Invalid file structure on line 3. Each line must be: original<Tab>translation.")]
+    [InlineData("Archive/été.txt", "The file is empty.", "Archive/été.txt: The file is empty.")]
+    public void SyncFileError_PathAndMessage_ReturnsSpecText(string path, string message, string expected)
+    {
+        Assert.Equal(expected, Messages.SyncFileError(path, message));
+    }
 }

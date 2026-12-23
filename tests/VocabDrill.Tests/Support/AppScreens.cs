@@ -16,6 +16,8 @@ internal static class AppScreens
 
     internal const string SmartPrompt = "Enter a vocabulary name or number: ";
 
+    internal const string SmartHeader = "No.    Vocabulary                                 Words  Success  Last practiced";
+
     internal const string FirstPageLine = "1–100 of 101. Press → for the next page.";
 
     internal const string LastPageLine = "101–101 of 101. Press ← for the previous page.";
@@ -28,6 +30,9 @@ internal static class AppScreens
     internal const string Voices =
         "Albert              en_US    # Hello! My name is Albert.\n" +
         "Thomas              fr_FR    # Bonjour, je m’appelle Thomas.\n";
+
+    internal static string SmartMenuOpening(params string[] lines) =>
+        MenuClear + Welcome + "\n\n" + SmartHeader + "\n" + new string('_', 80) + "\n" + string.Concat(lines.Select(line => line + "\n"));
 
     internal static string Spaces(int count) => new(' ', count);
 

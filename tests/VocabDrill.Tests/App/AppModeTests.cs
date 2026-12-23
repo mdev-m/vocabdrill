@@ -11,16 +11,12 @@ public sealed class AppModeTests : IDisposable
 
     private const string InvalidMode = "Invalid input. Enter 1 or 2.\n";
 
-    private const string SmartHeader = "No.    Vocabulary                                 Words  Success  Last practiced";
-
     private const string NarrowWindow = "Please widen the window to at least 80 columns.";
 
     private const string DatabaseNewer =
         "The database was created by a newer version of vocabdrill. Press Enter to exit.";
 
     private static readonly string FileHeader = "No.    File name" + Spaces(46) + "Words  Completions";
-
-    private static readonly string Underline = new('_', 80);
 
     private static readonly string AnimalsRow = "1      animals" + Spaces(36) + "2      0%";
 
@@ -539,9 +535,6 @@ public sealed class AppModeTests : IDisposable
 
         Assert.False(Directory.Exists(BackupsPath));
     }
-
-    private static string SmartMenuOpening(params string[] lines) =>
-        MenuClear + Welcome + "\n\n" + SmartHeader + "\n" + Underline + "\n" + string.Concat(lines.Select(line => line + "\n"));
 
     private App CreateApp() =>
         new(_folder.Path, _terminal, new SayEngine(FakeProcessRunner.Succeeding(Voices)), new FakeAudioPlayer(), _clock, _random, true);

@@ -32,6 +32,10 @@ internal sealed class SmartMenuRows(SqliteConnection connection)
                     reader.GetInt64(2) != 0,
                     reader.GetInt64(3) != 0))
             .ToDictionary(category => category.Id);
+
+    internal void ToggleCollapsed(long categoryId) => throw new NotImplementedException();
+
+    internal void Archive(long vocabularyId) => throw new NotImplementedException();
 }
 
 internal sealed record MenuVocabularyRow(long Id, string Name, string Path, long? CategoryId, bool IsCombined);

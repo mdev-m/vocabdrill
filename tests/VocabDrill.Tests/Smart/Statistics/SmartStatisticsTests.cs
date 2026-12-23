@@ -203,6 +203,102 @@ public sealed class SmartStatisticsTests : IDisposable
         Assert.Equal(new PracticeTotals(400, 400, 400), totals);
     }
 
+    [Fact]
+    public void PracticeDays_NoSessionsAndNoRecords_ReturnsEmpty()
+    {
+        var days = SmartStatistics.PracticeDays(_database, []);
+
+        Assert.Empty(days);
+    }
+
+    [Fact]
+    public void PracticeDays_OneSession_ReturnsItsLocalDateAndSeconds()
+    {
+        AddSession("2026-12-23T14:30:05", 754);
+
+        var days = SmartStatistics.PracticeDays(_database, []);
+
+        Assert.Equal([new DayPractice(new DateOnly(2026, 12, 23), 754)], days);
+    }
+
+    [Fact]
+    public void PracticeDays_TwoSessionsOnOneDate_ReturnsTheirSum()
+    {
+        AddSession("2026-12-23T00:00:00", 300);
+        AddSession("2026-12-23T23:59:59", 450);
+
+        var days = SmartStatistics.PracticeDays(_database, []);
+
+        Assert.Equal([new DayPractice(new DateOnly(2026, 12, 23), 750)], days);
+    }
+
+    [Fact]
+    public void PracticeDays_OnlyStatisticsRecords_ReturnsDaysOfAllRecordsSummedByDate()
+    {
+        StatisticsRecord[] records =
+        [
+            Record("7f3a9c2e", 1840, ("2026-12-23", 600), ("2026-12-21", 360)),
+            Record("0b4d1e85", 900, ("2026-12-21", 40)),
+        ];
+
+        var days = SmartStatistics.PracticeDays(_database, records);
+
+        Assert.Equal([new DayPractice(new DateOnly(2026, 12, 23), 600), new DayPractice(new DateOnly(2026, 12, 21), 400)], days);
+    }
+
+    [Fact]
+    public void PracticeDays_SessionAndStatisticsRecordOnSameDate_ReturnsOneDayWithTheirSum()
+    {
+        AddSession("2026-12-22T09:00:00", 100);
+        StatisticsRecord[] records = [Record("7f3a9c2e", 300, ("2026-12-22", 300))];
+
+        var days = SmartStatistics.PracticeDays(_database, records);
+
+        Assert.Equal([new DayPractice(new DateOnly(2026, 12, 22), 400)], days);
+    }
+
+    [Fact]
+    public void PracticeDays_SessionsAndRecordsOnDifferentDates_ReturnsNewestFirst()
+    {
+        AddSession("2026-12-20T09:00:00", 40);
+        AddSession("2026-12-23T09:00:00", 754);
+        StatisticsRecord[] records = [Record("7f3a9c2e", 1840, ("2025-12-31", 600), ("2026-12-21", 360))];
+
+        var days = SmartStatistics.PracticeDays(_database, records);
+
+        Assert.Equal(
+            [
+                new DayPractice(new DateOnly(2026, 12, 23), 754),
+                new DayPractice(new DateOnly(2026, 12, 21), 360),
+                new DayPractice(new DateOnly(2026, 12, 20), 40),
+                new DayPractice(new DateOnly(2025, 12, 31), 600),
+            ],
+            days);
+    }
+
+    [Fact]
+    public void PracticeDays_SessionOfZeroSecondsAndRecordDayOfZeroSeconds_ReturnsNoRowForThem()
+    {
+        AddSession("2026-12-23T09:00:00", 0);
+        AddSession("2026-12-22T09:00:00", 61);
+        StatisticsRecord[] records = [Record("7f3a9c2e", 0, ("2026-12-21", 0))];
+
+        var days = SmartStatistics.PracticeDays(_database, records);
+
+        Assert.Equal([new DayPractice(new DateOnly(2026, 12, 22), 61)], days);
+    }
+
+    [Fact]
+    public void PracticeDays_SessionsAboveIntMaxValueOnOneDate_ReturnsExactSum()
+    {
+        AddSession("2026-12-23T10:00:00", int.MaxValue);
+        AddSession("2026-12-23T11:00:00", int.MaxValue);
+
+        var days = SmartStatistics.PracticeDays(_database, []);
+
+        Assert.Equal([new DayPractice(new DateOnly(2026, 12, 23), 4_294_967_294)], days);
+    }
+
     private static StatisticsRecord Record(string fileId, long totalSeconds, params (string Date, long Seconds)[] days) =>
         new(
             fileId,

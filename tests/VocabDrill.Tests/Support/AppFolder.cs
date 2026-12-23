@@ -37,4 +37,12 @@ internal static class AppFolder
         Directory.CreateDirectory(Path.GetDirectoryName(path)!);
         File.WriteAllText(path, $"# vocabdrill-id: {id}\n" + string.Concat(exercises.Select(line => line + "\n")));
     }
+
+    internal static void AddPagedFiles(this TemporaryFolder folder)
+    {
+        for (var number = 1; number <= 101; number++)
+        {
+            folder.AddContentFile($"file{number:D3}.txt", $"{number:x8}", "cat\tchat");
+        }
+    }
 }

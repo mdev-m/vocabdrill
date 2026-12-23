@@ -27,7 +27,7 @@ public sealed class AppLifecycleTests : IDisposable
 
         app.Run();
 
-        Assert.EndsWith(FilePrompt + QuitQuestion + "y\n\u001b[0m\u001b[2J\u001b[H", _terminal.Output, StringComparison.Ordinal);
+        Assert.EndsWith(FilePrompt + QuitQuestion + "y\n" + ExitSequence, _terminal.Output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -271,8 +271,7 @@ public sealed class AppLifecycleTests : IDisposable
         return thrown;
     }
 
-    private App CreateApp() =>
-        new(_folder.Path, _terminal, new SayEngine(FakeProcessRunner.Succeeding(Voices)), new FakeAudioPlayer(), _clock, _random, true);
+    private App CreateApp() => TestApps.Create(_folder, _terminal, _clock, _random);
 
     private App StartApp()
     {

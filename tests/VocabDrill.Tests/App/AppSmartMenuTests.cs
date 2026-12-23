@@ -5,21 +5,13 @@ namespace VocabDrill.Tests;
 
 public sealed class AppSmartMenuTests : IDisposable
 {
-    private const string ClearScreen = "\u001b[2J\u001b[H";
-
     private const string ArchiveOnlyCombined =
         "Only a combined vocabulary can be archived here. Move a file to content/Archive to archive it.\n";
-
-    private const string StatisticsSeparator = "================================== STATISTICS ==================================";
-
-    private const string StatisticsHeader = "Date        Day        Practice time";
-
-    private const string StatisticsReturn = "Press Esc or Enter to return to the menu.\n";
 
     private const string SessionsAndStatisticsScreen =
         StatisticsSeparator + "\n"
         + StatisticsHeader + "\n"
-        + "________________________________________________________________________________\n"
+        + Underline + "\n"
         + "2026-07-14  Tuesday    17 minutes\n"
         + "2026-07-12  Sunday     2 minutes\n"
         + "2026-07-10  Friday     1 minute\n"
@@ -35,7 +27,7 @@ public sealed class AppSmartMenuTests : IDisposable
 
     private static readonly string AnimalsRow = "1      animals" + Spaces(36) + "2      0%";
 
-    private static readonly string FrenchSeparator = new string('=', 34) + " 1. FRENCH " + new string('=', 35);
+    private static readonly string FrenchSeparator = CategorySeparator(1, "FRENCH");
 
     private readonly TemporaryFolder _folder = new();
     private readonly ScriptedTerminal _terminal = new();
@@ -58,7 +50,7 @@ public sealed class AppSmartMenuTests : IDisposable
             + SmartMenuOpening(
                 AnimalsRow,
                 FrenchSeparator,
-                new string('=', 34) + " 2. NATURE " + new string('=', 35),
+                CategorySeparator(2, "NATURE"),
                 "2      birds" + Spaces(38) + "1      0%")
             + "\n"
             + NoPracticeTimes
@@ -99,7 +91,7 @@ public sealed class AppSmartMenuTests : IDisposable
                 FrenchSeparator,
                 "2      drinks" + Spaces(37) + "1      0%",
                 "3      food" + Spaces(39) + "1      0%",
-                new string('=', 34) + " 2. NATURE " + new string('=', 35),
+                CategorySeparator(2, "NATURE"),
                 "4      birds" + Spaces(38) + "1      0%")
             + "\n"
             + NoPracticeTimes
@@ -112,7 +104,7 @@ public sealed class AppSmartMenuTests : IDisposable
     public void Run_ModeSmartToggleCategoryOnSecondPage_ShowsMenuAtFirstPage()
     {
         _folder.WriteAppConfig("Smart");
-        AddPagedFiles();
+        _folder.AddPagedFiles();
         _folder.AddContentFile("French/food.txt", "c1d2e3f4", "bread\tpain");
         _terminal.Press(Keys.RightArrow).Type("-t 1").Press(Keys.Enter).QuitMenu();
 
@@ -207,7 +199,7 @@ public sealed class AppSmartMenuTests : IDisposable
             + ClearScreen
             + StatisticsSeparator + "\n"
             + StatisticsHeader + "\n"
-            + new string('_', 80) + "\n"
+            + Underline + "\n"
             + "No practice yet.\n"
             + "\n"
             + "Total practice time: 0 minutes\n"
@@ -261,7 +253,7 @@ public sealed class AppSmartMenuTests : IDisposable
     public void Run_ModeSmartStatisticsFromSecondPage_ReturnsToMenuAtFirstPage()
     {
         _folder.WriteAppConfig("Smart");
-        AddPagedFiles();
+        _folder.AddPagedFiles();
         _terminal.Press(Keys.RightArrow).Type("-s").Press(Keys.Enter, Keys.Escape).QuitMenu();
 
         CreateApp().Run();
@@ -277,8 +269,7 @@ public sealed class AppSmartMenuTests : IDisposable
 
     public static TheoryData<ConsoleKeyInfo> ReturnKeys() => new() { Keys.Escape, Keys.Enter };
 
-    private App CreateApp() =>
-        new(_folder.Path, _terminal, new SayEngine(FakeProcessRunner.Succeeding(Voices)), new FakeAudioPlayer(), _clock, _random, true);
+    private App CreateApp() => TestApps.Create(_folder, _terminal, _clock, _random);
 
     private string LastMenuScreen()
     {
@@ -321,14 +312,6 @@ public sealed class AppSmartMenuTests : IDisposable
             "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 0, \"TotalPracticeSeconds\": 3000,"
             + " \"Days\": {\"2026-07-14\": 300, \"2026-07-10\": 60}}]",
             ".vocabdrill/statistics.json");
-    }
-
-    private void AddPagedFiles()
-    {
-        for (var number = 1; number <= 101; number++)
-        {
-            _folder.AddContentFile($"file{number:D3}.txt", $"{number:x8}", "cat\tchat");
-        }
     }
 
     private SmartDatabase OpenDatabase() =>

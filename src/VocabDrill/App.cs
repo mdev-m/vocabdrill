@@ -15,6 +15,7 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
     private IReadOnlyList<MenuRow> _rows = [];
     private int _page;
     private PracticeModule? _practice;
+    private SmartDatabase? _database;
 
     internal Config Config { get; private set; } = null!;
 
@@ -67,7 +68,7 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
                     RedrawMenu(0);
                     break;
                 default:
-                    if (ConfirmQuit())
+                    if (LeaveMenu())
                     {
                         return;
                     }
@@ -77,6 +78,8 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
             }
         }
     }
+
+    private bool LeaveMenu() => Config.Mode == AppMode.Both || ConfirmQuit();
 
     private bool ConfirmQuit()
     {
@@ -88,11 +91,106 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
     {
         if (Start())
         {
-            RunMenu();
+            RunByMode();
         }
 
+        _database?.Dispose();
         WriteExitSequence();
     }
+
+    private void RunByMode()
+    {
+        switch (Config.Mode)
+        {
+            case AppMode.Simple:
+                RunMenu();
+                break;
+            case AppMode.Smart:
+                EnterSmartMode();
+                break;
+            default:
+                RunModeScreen();
+                break;
+        }
+    }
+
+    private void RunModeScreen()
+    {
+        while (true)
+        {
+            DrawModeScreen();
+            var mode = ReadMode();
+            if (mode == AppMode.Simple)
+            {
+                RunMenu();
+            }
+            else if (mode == AppMode.Smart)
+            {
+                if (!EnterSmartMode())
+                {
+                    return;
+                }
+            }
+            else if (ConfirmQuit())
+            {
+                return;
+            }
+        }
+    }
+
+    private void DrawModeScreen()
+    {
+        _terminal.Write(ThemeModule.ClearScreenAndScrollback);
+        foreach (var line in ModeScreen.Render(StartupMessages()))
+        {
+            WriteLine(line);
+        }
+    }
+
+    private AppMode? ReadMode()
+    {
+        while (true)
+        {
+            _terminal.Write(Messages.ModePrompt + " ");
+            if (InputReader.ReadLine(_terminal, menuPrompt: false, play: null) is not InputLine.Entered entered)
+            {
+                return null;
+            }
+
+            if (ModeScreen.Parse(entered.Text) is { } mode)
+            {
+                return mode;
+            }
+
+            WriteLine(Messages.InvalidMode);
+        }
+    }
+
+    private bool EnterSmartMode()
+    {
+        _database ??= OpenDatabase();
+        if (_database is null)
+        {
+            _terminal.Write(Messages.DatabaseNewer);
+            InputReader.WaitForEnter(_terminal);
+            return false;
+        }
+
+        new SmartMenuScreen(
+            _appFolder,
+            _terminal,
+            _timeProvider,
+            _random,
+            _database,
+            Config.SuccessRateForSuccess,
+            MenuMessages,
+            WriteMenuLine,
+            LeaveMenu).Run();
+        return true;
+    }
+
+    private SmartDatabase? OpenDatabase() =>
+        SmartDatabase.Open(_appFolder, _timeProvider) is DatabaseOpen.Opened opened ? opened.Database : null;
 
     internal void HandleSignal()
     {
@@ -178,7 +276,9 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
         }
     }
 
-    private List<string> MenuMessages()
+    private List<string> MenuMessages() => Config.Mode == AppMode.Both ? [] : StartupMessages();
+
+    private List<string> StartupMessages()
     {
         var messages = new List<string>();
         if (Theme.CustomInvalid)

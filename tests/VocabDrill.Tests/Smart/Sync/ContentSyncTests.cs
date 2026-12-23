@@ -40,20 +40,9 @@ public sealed class ContentSyncTests : IDisposable
         new DateTimeOffset(2026, 12, 23, 14, 30, 5, TimeSpan.Zero),
         TimeZoneInfo.Utc);
 
-    private readonly TemporaryFolder _folder = new();
+    private readonly TemporaryDatabase _store = new(Clock);
 
-    private readonly SmartDatabase _database;
-
-    public ContentSyncTests()
-    {
-        _database = Assert.IsType<DatabaseOpen.Opened>(SmartDatabase.Open(_folder.Path, Clock)).Database;
-    }
-
-    public void Dispose()
-    {
-        _database.Dispose();
-        _folder.Dispose();
-    }
+    public void Dispose() => _store.Dispose();
 
     [Fact]
     public void Run_NewFileWithId_CreatesOneVocabulary()
@@ -222,7 +211,7 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_CategoryNameDifferingOnlyInCase_ReusesCategory()
     {
-        var categoryId = SmartRows.InsertCategory(_database.Connection, "french");
+        var categoryId = SmartRows.InsertCategory(_store.Connection, "french");
         CreateContentFile("French/food.txt", FoodWithId);
 
         Sync();
@@ -234,7 +223,7 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_CategoryNameDifferingOnlyInNormalizationForm_ReusesCategory()
     {
-        var categoryId = SmartRows.InsertCategory(_database.Connection, "Franc\u0327ais");
+        var categoryId = SmartRows.InsertCategory(_store.Connection, "Franc\u0327ais");
         CreateContentFile("Fran\u00E7ais/food.txt", FoodWithId);
 
         Sync();
@@ -246,7 +235,7 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_CategoryNameDifferingOnlyInCase_TakesFolderSpelling()
     {
-        SmartRows.InsertCategory(_database.Connection, "french");
+        SmartRows.InsertCategory(_store.Connection, "french");
         CreateContentFile("French/food.txt", FoodWithId);
 
         Sync();
@@ -257,7 +246,7 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_FolderNamedCombined_LinksVocabularyToOrdinaryCategory()
     {
-        var combinedId = SmartRows.InsertCombinedCategory(_database.Connection);
+        var combinedId = SmartRows.InsertCombinedCategory(_store.Connection);
         CreateContentFile("Combined/food.txt", FoodWithId);
 
         Sync();
@@ -369,7 +358,7 @@ public sealed class ContentSyncTests : IDisposable
         Sync();
 
         MoveContentFile("French/food.txt", "French/meals.txt");
-        File.WriteAllBytes(Path.Combine(_folder.Path, "content", "French", "meals.txt"), NotUtf8);
+        File.WriteAllBytes(Path.Combine(_store.Folder.Path, "content", "French", "meals.txt"), NotUtf8);
         Sync();
 
         Assert.True(Assert.Single(Vocabularies()).IsMissing);
@@ -478,7 +467,7 @@ public sealed class ContentSyncTests : IDisposable
     public void Run_ReadOnlyFileWithoutIdOutsideArchive_CreatesNoVocabulary()
     {
         CreateContentFile("French/food.txt", FoodWithoutId);
-        _folder.MakeFileReadOnly(Path.Combine("content", "French", "food.txt"));
+        _store.Folder.MakeFileReadOnly(Path.Combine("content", "French", "food.txt"));
 
         Sync(NewId);
 
@@ -759,7 +748,7 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_CombinedVocabulary_StaysNotMissing()
     {
-        SmartRows.InsertCombinedVocabulary(_database.Connection, "cat + summer");
+        SmartRows.InsertCombinedVocabulary(_store.Connection, "cat + summer");
         CreateContentFile("French/food.txt", FoodWithId);
 
         Sync();
@@ -770,8 +759,8 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_TwoCombinedVocabularies_LeavesThemUntouched()
     {
-        SmartRows.InsertCombinedVocabulary(_database.Connection, "cat + summer");
-        SmartRows.InsertCombinedVocabulary(_database.Connection, "dog + winter");
+        SmartRows.InsertCombinedVocabulary(_store.Connection, "cat + summer");
+        SmartRows.InsertCombinedVocabulary(_store.Connection, "dog + winter");
         var combined = Vocabularies();
         CreateContentFile("French/food.txt", FoodWithId);
 
@@ -1818,15 +1807,15 @@ public sealed class ContentSyncTests : IDisposable
     }
 
     private IReadOnlyList<SyncError> Sync(params string[] newIds) =>
-        ContentSync.Run(_database, _folder.Path, new ScriptedIds(newIds).Next);
+        ContentSync.Run(_store.Database, _store.Folder.Path, new ScriptedIds(newIds).Next);
 
-    private SqliteConnection LockDatabase() => DatabaseLock.Hold(_database.Connection);
+    private SqliteConnection LockDatabase() => DatabaseLock.Hold(_store.Connection);
 
-    private IReadOnlyList<VocabularyRow> Vocabularies() => SmartRows.Vocabularies(_database.Connection);
+    private IReadOnlyList<VocabularyRow> Vocabularies() => SmartRows.Vocabularies(_store.Connection);
 
-    private IReadOnlyList<CategoryRow> Categories() => SmartRows.Categories(_database.Connection);
+    private IReadOnlyList<CategoryRow> Categories() => SmartRows.Categories(_store.Connection);
 
-    private IReadOnlyList<ExerciseRow> Exercises() => SmartRows.Exercises(_database.Connection);
+    private IReadOnlyList<ExerciseRow> Exercises() => SmartRows.Exercises(_store.Connection);
 
     private ExerciseRow ExerciseWithId(long id) => Assert.Single(Exercises(), exercise => exercise.Id == id);
 
@@ -1841,13 +1830,13 @@ public sealed class ContentSyncTests : IDisposable
 
     private long ExerciseIdOf(string original) => Assert.Single(Exercises(), exercise => exercise.Original == original).Id;
 
-    private IReadOnlyList<ExerciseDayRow> ExerciseDays() => SmartRows.ExerciseDays(_database.Connection);
+    private IReadOnlyList<ExerciseDayRow> ExerciseDays() => SmartRows.ExerciseDays(_store.Connection);
 
     private ExerciseDayRow[] InsertDays(params ExerciseDayRow[] days)
     {
         foreach (var day in days)
         {
-            SmartRows.InsertExerciseDay(_database.Connection, day);
+            SmartRows.InsertExerciseDay(_store.Connection, day);
         }
 
         return days;
@@ -1929,10 +1918,10 @@ public sealed class ContentSyncTests : IDisposable
     private string CreateContentFile(string relativePath, string content)
     {
         var path = Path.Combine("content", relativePath);
-        var fullPath = Path.Combine(_folder.Path, path);
+        var fullPath = Path.Combine(_store.Folder.Path, path);
         DateTime? previousWrite = File.Exists(fullPath) ? File.GetLastWriteTimeUtc(fullPath) : null;
-        _folder.CreateFolder(Path.GetDirectoryName(path)!);
-        _folder.CreateFile(Encoding.UTF8.GetBytes(content), path);
+        _store.Folder.CreateFolder(Path.GetDirectoryName(path)!);
+        _store.Folder.CreateFile(Encoding.UTF8.GetBytes(content), path);
         if (previousWrite is { } written)
         {
             File.SetLastWriteTimeUtc(fullPath, written.AddSeconds(1));
@@ -1953,8 +1942,8 @@ public sealed class ContentSyncTests : IDisposable
 
     private void MoveContentFile(string from, string to)
     {
-        var target = Path.Combine(_folder.Path, "content", to);
+        var target = Path.Combine(_store.Folder.Path, "content", to);
         Directory.CreateDirectory(Path.GetDirectoryName(target)!);
-        File.Move(Path.Combine(_folder.Path, "content", from), target);
+        File.Move(Path.Combine(_store.Folder.Path, "content", from), target);
     }
 }

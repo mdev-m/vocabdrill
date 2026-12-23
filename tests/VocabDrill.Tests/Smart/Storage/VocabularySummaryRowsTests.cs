@@ -8,20 +8,9 @@ public sealed class VocabularySummaryRowsTests : IDisposable
         new DateTimeOffset(2026, 12, 23, 14, 30, 5, TimeSpan.Zero),
         TimeZoneInfo.Utc);
 
-    private readonly TemporaryFolder _folder = new();
+    private readonly TemporaryDatabase _store = new(Clock);
 
-    private readonly SmartDatabase _database;
-
-    public VocabularySummaryRowsTests()
-    {
-        _database = Assert.IsType<DatabaseOpen.Opened>(SmartDatabase.Open(_folder.Path, Clock)).Database;
-    }
-
-    public void Dispose()
-    {
-        _database.Dispose();
-        _folder.Dispose();
-    }
+    public void Dispose() => _store.Dispose();
 
     [Fact]
     public void Load_NoVocabularies_ReturnsEmpty()
@@ -210,7 +199,7 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_MissingVocabulary_CountsNoWords()
     {
-        var food = SmartRows.InsertSyncedVocabulary(_database.Connection, "7f3a9c2e", "food", isMissing: true);
+        var food = SmartRows.InsertSyncedVocabulary(_store.Connection, "7f3a9c2e", "food", isMissing: true);
         Day(Exercise(food, 1, "cat", "chat"), "2026-12-20", 1, 0);
 
         var summary = Load()[food];
@@ -222,7 +211,7 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     public void Load_TwoVocabularies_KeepsTheirExercisesApart()
     {
         var food = Food();
-        var verbs = SmartRows.InsertSyncedVocabulary(_database.Connection, "c1d2e3f4", "verbs");
+        var verbs = SmartRows.InsertSyncedVocabulary(_store.Connection, "c1d2e3f4", "verbs");
         Day(Exercise(food, 1, "cat", "chat"), "2026-12-20", 1, 0);
         Day(Exercise(verbs, 1, "to eat", "manger"), "2026-12-22", 0, 1);
         Exercise(verbs, 2, "to drink", "boire");
@@ -296,7 +285,7 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     public void Load_CombinedVocabularyWithExerciseOfMissingVocabulary_SkipsThatExercise()
     {
         var food = Food();
-        var verbs = SmartRows.InsertSyncedVocabulary(_database.Connection, "c1d2e3f4", "verbs", isMissing: true);
+        var verbs = SmartRows.InsertSyncedVocabulary(_store.Connection, "c1d2e3f4", "verbs", isMissing: true);
         var cat = Exercise(food, 1, "cat", "chat");
         Day(cat, "2026-12-20", 1, 0);
         var toEat = Exercise(verbs, 1, "to eat", "manger");
@@ -311,7 +300,7 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_CombinedVocabularyWithExerciseOfArchivedVocabulary_CountsThatExercise()
     {
-        var verbs = SmartRows.InsertSyncedVocabulary(_database.Connection, "c1d2e3f4", "verbs", isArchived: true);
+        var verbs = SmartRows.InsertSyncedVocabulary(_store.Connection, "c1d2e3f4", "verbs", isArchived: true);
         var toEat = Exercise(verbs, 1, "to eat", "manger");
         Day(toEat, "2026-12-22", 0, 1);
         var combined = Combined(toEat);
@@ -350,7 +339,7 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_ArchivedVocabulary_ReturnsItsSummary()
     {
-        var food = SmartRows.InsertSyncedVocabulary(_database.Connection, "7f3a9c2e", "food", isArchived: true);
+        var food = SmartRows.InsertSyncedVocabulary(_store.Connection, "7f3a9c2e", "food", isArchived: true);
         Day(Exercise(food, 1, "cat", "chat"), "2026-12-20", 1, 0);
         Exercise(food, 2, "summer", "été");
 
@@ -376,24 +365,24 @@ public sealed class VocabularySummaryRowsTests : IDisposable
             [summaries[first], summaries[second]]);
     }
 
-    private IReadOnlyDictionary<long, VocabularySummary> Load() => new VocabularySummaryRows(_database.Connection).Load();
+    private IReadOnlyDictionary<long, VocabularySummary> Load() => new VocabularySummaryRows(_store.Connection).Load();
 
-    private long Food() => SmartRows.InsertSyncedVocabulary(_database.Connection, "7f3a9c2e", "food");
+    private long Food() => SmartRows.InsertSyncedVocabulary(_store.Connection, "7f3a9c2e", "food");
 
     private long Exercise(long vocabularyId, long position, string original, string translation, bool isRemoved = false) =>
-        SmartRows.InsertExercise(_database.Connection, vocabularyId, position, original, translation, isRemoved);
+        SmartRows.InsertExercise(_store.Connection, vocabularyId, position, original, translation, isRemoved);
 
     private void Day(long exerciseId, string date, long correct, long wrong) =>
-        SmartRows.InsertExerciseDay(_database.Connection, new ExerciseDayRow(exerciseId, date, correct, wrong));
+        SmartRows.InsertExerciseDay(_store.Connection, new ExerciseDayRow(exerciseId, date, correct, wrong));
 
     private long Combined(params long[] exerciseIds) => Combined("food Combined 1", exerciseIds);
 
     private long Combined(string name, params long[] exerciseIds)
     {
-        var combined = SmartRows.InsertCombinedVocabulary(_database.Connection, name);
+        var combined = SmartRows.InsertCombinedVocabulary(_store.Connection, name);
         for (var index = 0; index < exerciseIds.Length; index++)
         {
-            SmartRows.InsertCombinedExercise(_database.Connection, combined, exerciseIds[index], index + 1);
+            SmartRows.InsertCombinedExercise(_store.Connection, combined, exerciseIds[index], index + 1);
         }
 
         return combined;

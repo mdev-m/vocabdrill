@@ -9,29 +9,18 @@ public sealed class SessionRowsTests : IDisposable
         new DateTimeOffset(2026, 12, 23, 14, 30, 5, TimeSpan.Zero),
         TimeZoneInfo.Utc);
 
-    private readonly TemporaryFolder _folder = new();
+    private readonly TemporaryDatabase _store = new(Clock);
 
-    private readonly SmartDatabase _database;
-
-    public SessionRowsTests()
-    {
-        _database = Assert.IsType<DatabaseOpen.Opened>(SmartDatabase.Open(_folder.Path, Clock)).Database;
-    }
-
-    public void Dispose()
-    {
-        _database.Dispose();
-        _folder.Dispose();
-    }
+    public void Dispose() => _store.Dispose();
 
     [Fact]
     public void Add_SessionOfPracticedVocabulary_AddsRowWithSavedAtSecondsTypeAndVocabulary()
     {
-        var food = SmartRows.InsertSyncedVocabulary(_database.Connection, "7f3a9c2e", "food");
+        var food = SmartRows.InsertSyncedVocabulary(_store.Connection, "7f3a9c2e", "food");
 
         Rows().Add(new DateTime(2026, 12, 23, 14, 30, 5), 754, "Translation", food);
 
-        Assert.Equal([new SessionRow("2026-12-23T14:30:05", 754, "Translation", food)], SmartRows.Sessions(_database.Connection));
+        Assert.Equal([new SessionRow("2026-12-23T14:30:05", 754, "Translation", food)], SmartRows.Sessions(_store.Connection));
     }
 
     [Fact]
@@ -39,7 +28,7 @@ public sealed class SessionRowsTests : IDisposable
     {
         Rows().Add(new DateTime(2026, 12, 23, 14, 30, 5), 754, "Translation", null);
 
-        Assert.Null(Assert.Single(SmartRows.Sessions(_database.Connection)).VocabularyId);
+        Assert.Null(Assert.Single(SmartRows.Sessions(_store.Connection)).VocabularyId);
     }
 
     [Fact]
@@ -47,7 +36,7 @@ public sealed class SessionRowsTests : IDisposable
     {
         Rows().Add(new DateTime(2026, 12, 23, 14, 30, 5), 754, "Combined", null);
 
-        Assert.Equal("Combined", Assert.Single(SmartRows.Sessions(_database.Connection)).ExerciseType);
+        Assert.Equal("Combined", Assert.Single(SmartRows.Sessions(_store.Connection)).ExerciseType);
     }
 
     [Theory]
@@ -59,7 +48,7 @@ public sealed class SessionRowsTests : IDisposable
     {
         Rows().Add(new DateTime(year, month, day, hour, minute, second), 61, "Translation", null);
 
-        Assert.Equal(expected, Assert.Single(SmartRows.Sessions(_database.Connection)).SavedAt);
+        Assert.Equal(expected, Assert.Single(SmartRows.Sessions(_store.Connection)).SavedAt);
     }
 
     [Fact]
@@ -67,7 +56,7 @@ public sealed class SessionRowsTests : IDisposable
     {
         Rows().Add(new DateTime(2026, 12, 23, 14, 30, 5, 999), 61, "Translation", null);
 
-        Assert.Equal("2026-12-23T14:30:05", Assert.Single(SmartRows.Sessions(_database.Connection)).SavedAt);
+        Assert.Equal("2026-12-23T14:30:05", Assert.Single(SmartRows.Sessions(_store.Connection)).SavedAt);
     }
 
     [Theory]
@@ -86,7 +75,7 @@ public sealed class SessionRowsTests : IDisposable
             CultureInfo.CurrentCulture = previous;
         }
 
-        Assert.Equal("2026-12-23T14:30:05", Assert.Single(SmartRows.Sessions(_database.Connection)).SavedAt);
+        Assert.Equal("2026-12-23T14:30:05", Assert.Single(SmartRows.Sessions(_store.Connection)).SavedAt);
     }
 
     [Fact]
@@ -98,8 +87,8 @@ public sealed class SessionRowsTests : IDisposable
 
         Assert.Equal(
             [new SessionRow("2026-12-23T09:00:00", 300, "Translation", null), new SessionRow("2026-12-23T18:00:00", 450, "Translation", null)],
-            SmartRows.Sessions(_database.Connection));
+            SmartRows.Sessions(_store.Connection));
     }
 
-    private SessionRows Rows() => new(_database.Connection);
+    private SessionRows Rows() => new(_store.Connection);
 }

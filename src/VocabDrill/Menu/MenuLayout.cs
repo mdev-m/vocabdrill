@@ -20,13 +20,25 @@ internal static class MenuLayout
         PracticeTotals totals,
         IReadOnlyList<string> messages)
     {
+        var lines = Opening(messages, HeaderLine());
+        AddList(lines, rows, page, fileCompletionsForSuccess);
+        AddClosing(lines, Pages.PageLine(rows.Count, page), totals);
+        return lines;
+    }
+
+    internal static List<MenuLine> Opening(IReadOnlyList<string> messages, string headerLine)
+    {
         var lines = messages.Select(Plain).ToList();
         lines.Add(Plain(Messages.Welcome));
         lines.Add(Plain(string.Empty));
-        lines.Add(Plain(HeaderLine()));
+        lines.Add(Plain(headerLine));
         lines.Add(Plain(TextLayout.Underline()));
-        AddList(lines, rows, page, fileCompletionsForSuccess);
-        if (Pages.PageLine(rows.Count, page) is { } pageLine)
+        return lines;
+    }
+
+    internal static void AddClosing(List<MenuLine> lines, string? pageLine, PracticeTotals totals)
+    {
+        if (pageLine is not null)
         {
             lines.Add(Plain(pageLine));
         }
@@ -35,7 +47,6 @@ internal static class MenuLayout
         lines.Add(TimeLine(Messages.TodayTime, totals.TodaySeconds));
         lines.Add(TimeLine(Messages.WeekTime, totals.WeekSeconds));
         lines.Add(TimeLine(Messages.TotalTime, totals.TotalSeconds));
-        return lines;
     }
 
     private static MenuLine TimeLine(Func<string, string> message, long seconds) =>
@@ -72,7 +83,7 @@ internal static class MenuLayout
         }
     }
 
-    private static MenuLine Plain(string text) => new(text, false);
+    internal static MenuLine Plain(string text) => new(text, false);
 
     private static string Columns(string number, string name, string words, string completions)
     {
@@ -84,5 +95,5 @@ internal static class MenuLayout
         return line.ToString();
     }
 
-    private static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
+    internal static string Number(int value) => value.ToString(CultureInfo.InvariantCulture);
 }

@@ -10,37 +10,39 @@ internal static class ContentSync
         var categories = new CategoryRows(database.Connection, transaction);
         var exercises = new ExerciseSync(new ExerciseRows(database.Connection, transaction), Path.GetFullPath(appFolder));
         var stored = vocabularies.LoadByFileId();
-        var syncedIds = new HashSet<string>(StringComparer.Ordinal);
         var errors = new List<SyncError>();
+        var storedAtPath = stored.ToLookup(pair => pair.Value.Path, StringComparer.Ordinal);
+        var syncedIds = files
+            .Where(file => file.Id is IdResult.Unreadable)
+            .SelectMany(file => storedAtPath[file.Path].Select(pair => pair.Key))
+            .ToHashSet(StringComparer.Ordinal);
         vocabularies.MarkAllSyncedMissing();
-        foreach (var file in files.Where(file => file.Id is IdResult.Unreadable))
-        {
-            if (vocabularies.MarkFoundAt(file.Path) is { } fileId)
-            {
-                syncedIds.Add(fileId);
-            }
-        }
-
         foreach (var file in files)
         {
             if (file.Id is IdResult.Unreadable)
             {
+                foreach (var (_, vocabulary) in storedAtPath[file.Path])
+                {
+                    vocabularies.MarkFound(vocabulary.Id);
+                    vocabularies.MarkReadFailed(vocabulary.Id);
+                }
+
                 errors.Add(Error(file, FileReader.Read(file.FullPath)));
             }
             else if (file.Id is IdResult.Found found && syncedIds.Add(found.Id))
             {
                 var known = stored.GetValueOrDefault(found.Id);
-                var vocabularyId = Sync(file, found.Id, known?.Id, vocabularies, categories);
+                var vocabularyId = Place(file, found.Id, known?.Id, vocabularies, categories);
                 var stamp = FileStamps.Of(file.FullPath);
                 if (IsUnchanged(known, file, stamp))
                 {
                     continue;
                 }
 
-                var result = FileReader.Read(file.FullPath);
-                if (result is ReadResult.Exercises read && stamp is not null)
+                var result = stamp is null ? new ReadResult.NotFound() : FileReader.Read(file.FullPath);
+                if ((stamp, result) is ({ } current, ReadResult.Exercises read))
                 {
-                    vocabularies.SetContent(vocabularyId, read.Notes, stamp);
+                    vocabularies.SetContent(vocabularyId, read.Notes, current);
                     exercises.Run(vocabularyId, read);
                 }
                 else
@@ -60,7 +62,7 @@ internal static class ContentSync
 
     private static SyncError Error(SyncedFile file, ReadResult result) => new(file.Path, Messages.ReadFailure(result));
 
-    private static long Sync(SyncedFile file, string fileId, long? id, VocabularyRows vocabularies, CategoryRows categories)
+    private static long Place(SyncedFile file, string fileId, long? id, VocabularyRows vocabularies, CategoryRows categories)
     {
         if (id is null)
         {

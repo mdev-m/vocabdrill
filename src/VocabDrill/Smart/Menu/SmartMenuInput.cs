@@ -10,10 +10,9 @@ internal static class SmartMenuInput
     {
         var trimmed = input.Trim();
         var vocabularies = menu.Entries.OfType<SmartMenuEntry.Vocabulary>().ToList();
-        var number = MenuInput.ParseNumber(trimmed, vocabularies.Count);
-        if (number is not null)
+        if (MenuInput.ByNumber(vocabularies, vocabulary => vocabulary.Number, trimmed) is { } numbered)
         {
-            return new SmartMenuSelection.Vocabulary(vocabularies.First(vocabulary => vocabulary.Number == number).Id);
+            return new SmartMenuSelection.Vocabulary(numbered.Id);
         }
 
         if (MenuInput.IsStatisticsCommand(trimmed))
@@ -37,14 +36,13 @@ internal static class SmartMenuInput
             return Archive(vocabularies, argument);
         }
 
-        return SelectByName(
-            vocabularies,
-            trimmed,
-            vocabulary => vocabulary.Name,
-            vocabulary => vocabulary.Number,
-            vocabulary => new SmartMenuSelection.Vocabulary(vocabulary.Id),
-            Messages.VocabularyNotFound,
-            Messages.DuplicateVocabularies);
+        return MenuInput.Match(vocabularies, vocabulary => vocabulary.Name, vocabulary => vocabulary.Number, trimmed) switch
+        {
+            NameMatch<SmartMenuEntry.Vocabulary>.One one => new SmartMenuSelection.Vocabulary(one.Item.Id),
+            NameMatch<SmartMenuEntry.Vocabulary>.Several several =>
+                new SmartMenuSelection.Message(Messages.DuplicateVocabularies(trimmed, several.Numbers)),
+            _ => new SmartMenuSelection.Message(Messages.VocabularyNotFound),
+        };
     }
 
     private static (string Command, string Argument) SplitCommand(string text)
@@ -55,51 +53,25 @@ internal static class SmartMenuInput
 
     private static SmartMenuSelection Toggle(List<SmartMenuEntry.Category> categories, string argument)
     {
-        var number = MenuInput.ParseNumber(argument, categories.Count);
-        if (number is not null)
+        if (MenuInput.ByNumber(categories, category => category.Number, argument) is { } numbered)
         {
-            return new SmartMenuSelection.ToggleCategory(categories.First(category => category.Number == number).Id);
+            return new SmartMenuSelection.ToggleCategory(numbered.Id);
         }
 
-        return SelectByName(
-            categories,
-            argument,
-            category => category.Name,
-            category => category.Number,
-            category => new SmartMenuSelection.ToggleCategory(category.Id),
-            Messages.CategoryNotFound,
-            Messages.DuplicateCategories);
-    }
-
-    private static SmartMenuSelection Archive(List<SmartMenuEntry.Vocabulary> vocabularies, string argument)
-    {
-        var number = MenuInput.ParseNumber(argument, vocabularies.Count);
-        if (number is null)
+        return MenuInput.Match(categories, category => category.Name, category => category.Number, argument) switch
         {
-            return new SmartMenuSelection.Message(Messages.VocabularyNotFound);
-        }
-
-        var vocabulary = vocabularies.First(vocabulary => vocabulary.Number == number);
-        return vocabulary.IsCombined
-            ? new SmartMenuSelection.ArchiveCombined(vocabulary.Id)
-            : new SmartMenuSelection.Message(Messages.ArchiveOnlyCombined);
-    }
-
-    private static SmartMenuSelection SelectByName<T>(
-        List<T> entries,
-        string name,
-        Func<T, string> nameOf,
-        Func<T, int> numberOf,
-        Func<T, SmartMenuSelection> select,
-        string notFound,
-        Func<string, IReadOnlyList<int>, string> several)
-    {
-        var matches = MenuInput.Named(entries, nameOf, name);
-        return matches.Count switch
-        {
-            0 => new SmartMenuSelection.Message(notFound),
-            1 => select(matches[0]),
-            _ => new SmartMenuSelection.Message(several(name, [.. matches.Select(numberOf).Order()])),
+            NameMatch<SmartMenuEntry.Category>.One one => new SmartMenuSelection.ToggleCategory(one.Item.Id),
+            NameMatch<SmartMenuEntry.Category>.Several several =>
+                new SmartMenuSelection.Message(Messages.DuplicateCategories(argument, several.Numbers)),
+            _ => new SmartMenuSelection.Message(Messages.CategoryNotFound),
         };
     }
+
+    private static SmartMenuSelection Archive(List<SmartMenuEntry.Vocabulary> vocabularies, string argument) =>
+        MenuInput.ByNumber(vocabularies, vocabulary => vocabulary.Number, argument) switch
+        {
+            null => new SmartMenuSelection.Message(Messages.VocabularyNotFound),
+            { IsCombined: true } vocabulary => new SmartMenuSelection.ArchiveCombined(vocabulary.Id),
+            _ => new SmartMenuSelection.Message(Messages.ArchiveOnlyCombined),
+        };
 }

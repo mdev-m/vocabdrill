@@ -185,6 +185,52 @@ public sealed class SmartMenuInputTests
     }
 
     [Fact]
+    public void Resolve_ToggleWithNumberThatIsAlsoCategoryName_TogglesCategoryWithThatNumber()
+    {
+        var menu = new SmartMenu([Category(1, 21, "French"), Category(2, 22, "1")]);
+
+        var result = SmartMenuInput.Resolve(menu, "-t 1");
+
+        Assert.Equal(21, Assert.IsType<SmartMenuSelection.ToggleCategory>(result).CategoryId);
+    }
+
+    [Fact]
+    public void Resolve_ToggleWithNumberThatIsNoCategoryNumber_TogglesCategoryWithThatName()
+    {
+        var menu = new SmartMenu([Category(1, 21, "French"), Category(2, 22, "5")]);
+
+        var result = SmartMenuInput.Resolve(menu, "-t 5");
+
+        Assert.Equal(22, Assert.IsType<SmartMenuSelection.ToggleCategory>(result).CategoryId);
+    }
+
+    [Fact]
+    public void Resolve_ToggleWithNoBreakSpaceBeforeArgument_ReturnsToggleOfThatCategory()
+    {
+        var result = SmartMenuInput.Resolve(Menu(), "-t\u00A0French");
+
+        Assert.Equal(11, Assert.IsType<SmartMenuSelection.ToggleCategory>(result).CategoryId);
+    }
+
+    [Fact]
+    public void Resolve_ArchiveWithNoBreakSpaceBeforeArgument_ReturnsArchiveOfThatVocabulary()
+    {
+        var result = SmartMenuInput.Resolve(Menu(), "-a\u00A05");
+
+        Assert.Equal(105, Assert.IsType<SmartMenuSelection.ArchiveCombined>(result).VocabularyId);
+    }
+
+    [Fact]
+    public void Resolve_ToggleWithNameOfSeveralCategoriesAndInnerSpaces_KeepsInnerSpacesInMessage()
+    {
+        var menu = new SmartMenu([Category(1, 21, "big cats"), Category(2, 22, "Big Cats")]);
+
+        var result = SmartMenuInput.Resolve(menu, "-t  big   cats ");
+
+        AssertMessage("Several categories are named \"big   cats\": 1, 2. Enter the category number.", result);
+    }
+
+    [Fact]
     public void Resolve_ToggleWithoutSpaceBeforeArgument_ReturnsVocabularyNotFound()
     {
         var result = SmartMenuInput.Resolve(Menu(), "-tFrench");

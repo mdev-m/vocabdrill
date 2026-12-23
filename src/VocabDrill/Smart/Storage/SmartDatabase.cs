@@ -8,7 +8,6 @@ internal sealed class SmartDatabase : IDisposable
     private const string DatabaseFileName = "vocabdrill.db";
     private const string BackupsFolder = "backups";
     private const string InMemory = ":memory:";
-    private const string BusyTimeout = "PRAGMA busy_timeout = 5000";
 
     private SmartDatabase(SqliteConnection connection)
     {
@@ -20,7 +19,6 @@ internal sealed class SmartDatabase : IDisposable
     internal static DatabaseOpen Open(string appFolder, TimeProvider timeProvider)
     {
         var connection = OpenFile(appFolder, timeProvider) ?? SqliteCommands.Open(InMemory);
-        SqliteCommands.Execute(connection, BusyTimeout);
 
         if (DatabaseSchema.Migrate(connection, DatabaseSchema.Migrations) == MigrationResult.NewerSchema)
         {
@@ -40,14 +38,20 @@ internal sealed class SmartDatabase : IDisposable
             var dataFolder = Directory.CreateDirectory(Path.Combine(appFolder, AppPaths.DataFolder)).FullName;
             var path = Path.Combine(dataFolder, DatabaseFileName);
             var backupsFolder = Path.Combine(dataFolder, BackupsFolder);
-            if (File.Exists(path) && !SqliteCommands.PassesQuickCheck(path))
+            var check = File.Exists(path) ? SqliteCommands.Check(path) : DatabaseCheck.Valid;
+            if (check == DatabaseCheck.Unavailable)
+            {
+                return null;
+            }
+
+            if (check == DatabaseCheck.Invalid)
             {
                 Recover(path, backupsFolder, timeProvider);
             }
 
             if (File.Exists(path))
             {
-                DatabaseBackups.Write(path, backupsFolder, DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime));
+                BackUp(path, backupsFolder, timeProvider);
             }
 
             return SqliteCommands.Open(path);
@@ -64,10 +68,22 @@ internal sealed class SmartDatabase : IDisposable
             CultureInfo.InvariantCulture,
             $"vocabdrill.corrupted-{timeProvider.GetLocalNow():yyyy-MM-dd-HHmmss}.db");
         File.Move(path, Path.Combine(Path.GetDirectoryName(path)!, corruptedName));
-        var backup = DatabaseBackups.NewestFirst(backupsFolder).FirstOrDefault(SqliteCommands.PassesQuickCheck);
+        var backup = DatabaseBackups.NewestFirst(backupsFolder)
+            .FirstOrDefault(candidate => SqliteCommands.Check(candidate) == DatabaseCheck.Valid);
         if (backup is not null)
         {
             File.Copy(backup, path);
+        }
+    }
+
+    private static void BackUp(string path, string backupsFolder, TimeProvider timeProvider)
+    {
+        try
+        {
+            DatabaseBackups.Write(path, backupsFolder, DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime));
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SqliteException)
+        {
         }
     }
 }

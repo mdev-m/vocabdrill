@@ -6,6 +6,7 @@ internal static class DatabaseBackups
 {
     private const string Prefix = "vocabdrill-";
     private const string Extension = ".db";
+    private const string TemporaryExtension = ".tmp";
     private const string DateFormat = "yyyy-MM-dd";
     private const int KeptBackups = 5;
 
@@ -25,14 +26,43 @@ internal static class DatabaseBackups
         var target = Path.Combine(folder, $"{Prefix}{today.ToString(DateFormat, CultureInfo.InvariantCulture)}{Extension}");
         if (!File.Exists(target))
         {
-            using var source = SqliteCommands.Open(databasePath);
-            using var destination = SqliteCommands.Open(target);
-            source.BackupDatabase(destination);
+            Copy(databasePath, target);
         }
 
         foreach (var old in NewestFirst(folder).Skip(KeptBackups))
         {
             File.Delete(old);
+        }
+    }
+
+    private static void Copy(string databasePath, string target)
+    {
+        var temporary = target + TemporaryExtension;
+        try
+        {
+            using (var source = SqliteCommands.Open(databasePath))
+            using (var destination = SqliteCommands.Open(temporary))
+            {
+                source.BackupDatabase(destination);
+            }
+
+            File.Move(temporary, target);
+        }
+        catch
+        {
+            DeleteIfPossible(temporary);
+            throw;
+        }
+    }
+
+    private static void DeleteIfPossible(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
+        {
         }
     }
 

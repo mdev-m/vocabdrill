@@ -8,6 +8,8 @@ internal sealed class SmartMenuRows(SqliteConnection connection)
         SELECT Id, Name, Path, CategoryId, IsCombined FROM Vocabulary WHERE IsArchived = 0 AND IsMissing = 0
         """;
     private const string SelectCategories = "SELECT Id, Name, IsCombined, IsCollapsed FROM Category";
+    private const string ToggleCategory = "UPDATE Category SET IsCollapsed = 1 - IsCollapsed WHERE Id = $id";
+    private const string ArchiveVocabulary = "UPDATE Vocabulary SET IsArchived = 1 WHERE Id = $id";
 
     internal IReadOnlyList<MenuVocabularyRow> LoadVocabularies() =>
         SqliteCommands.Query(
@@ -33,9 +35,11 @@ internal sealed class SmartMenuRows(SqliteConnection connection)
                     reader.GetInt64(3) != 0))
             .ToDictionary(category => category.Id);
 
-    internal void ToggleCollapsed(long categoryId) => throw new NotImplementedException();
+    internal void ToggleCollapsed(long categoryId) =>
+        SqliteCommands.Execute(connection, ToggleCategory, null, new SqliteParameter("$id", categoryId));
 
-    internal void Archive(long vocabularyId) => throw new NotImplementedException();
+    internal void Archive(long vocabularyId) =>
+        SqliteCommands.Execute(connection, ArchiveVocabulary, null, new SqliteParameter("$id", vocabularyId));
 }
 
 internal sealed record MenuVocabularyRow(long Id, string Name, string Path, long? CategoryId, bool IsCombined);

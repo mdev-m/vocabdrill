@@ -10,13 +10,7 @@ internal static class SmartStatistics
 
     internal static PracticeTotals Totals(SmartDatabase database, IReadOnlyList<StatisticsRecord> records, DateOnly today)
     {
-        var sessions = SqliteCommands.Query(
-            database.Connection,
-            SessionDays,
-            null,
-            reader => new DayPractice(
-                DateOnly.ParseExact(reader.GetString(0), IsoDate.Format, CultureInfo.InvariantCulture),
-                reader.GetInt64(1)));
+        var sessions = SessionPractice(database);
         return StatisticsModule.Totals(
             StatisticsModule.Days(records).Concat(sessions),
             checked(StatisticsModule.TotalSeconds(records) + sessions.Sum(day => day.Seconds)),
@@ -24,5 +18,14 @@ internal static class SmartStatistics
     }
 
     internal static IReadOnlyList<DayPractice> PracticeDays(SmartDatabase database, IReadOnlyList<StatisticsRecord> records) =>
-        throw new NotImplementedException();
+        StatisticsModule.SumByDate(StatisticsModule.Days(records).Concat(SessionPractice(database)));
+
+    private static List<DayPractice> SessionPractice(SmartDatabase database) =>
+        SqliteCommands.Query(
+            database.Connection,
+            SessionDays,
+            null,
+            reader => new DayPractice(
+                DateOnly.ParseExact(reader.GetString(0), IsoDate.Format, CultureInfo.InvariantCulture),
+                reader.GetInt64(1)));
 }

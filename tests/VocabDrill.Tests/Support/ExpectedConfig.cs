@@ -11,5 +11,10 @@ internal static class ExpectedConfig
         AutoPlay: false,
         PlayAtStart: true,
         DisplayVocabularyOnStart: true,
-        AutoTips: false);
+        AutoTips: false)
+    {
+        Mode = AppMode.Smart,
+        SessionWordsAmount = 20,
+        SuccessRateForSuccess = 80,
+    };
 }

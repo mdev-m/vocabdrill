@@ -14,7 +14,10 @@ public sealed class DefaultsTests
         "  \"AutoPlay\": false,\n" +
         "  \"PlayAtStart\": true,\n" +
         "  \"DisplayVocabularyOnStart\": true,\n" +
-        "  \"AutoTips\": false\n" +
+        "  \"AutoTips\": false,\n" +
+        "  \"Mode\": \"Smart\",\n" +
+        "  \"SessionWordsAmount\": 20,\n" +
+        "  \"SuccessRateForSuccess\": 80\n" +
         "}\n";
 
     [Fact]

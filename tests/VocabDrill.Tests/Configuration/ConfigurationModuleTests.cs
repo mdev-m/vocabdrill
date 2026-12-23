@@ -26,7 +26,10 @@ public sealed class ConfigurationModuleTests : IDisposable
         "  \"AutoPlay\": false,\n" +
         "  \"PlayAtStart\": true,\n" +
         "  \"DisplayVocabularyOnStart\": true,\n" +
-        "  \"AutoTips\": false\n" +
+        "  \"AutoTips\": false,\n" +
+        "  \"Mode\": \"Smart\",\n" +
+        "  \"SessionWordsAmount\": 20,\n" +
+        "  \"SuccessRateForSuccess\": 80\n" +
         "}\n";
 
     private const string OneZeroZeroContent =
@@ -48,7 +51,10 @@ public sealed class ConfigurationModuleTests : IDisposable
         "  \"AutoPlay\": false,\n" +
         "  \"PlayAtStart\": true,\n" +
         "  \"DisplayVocabularyOnStart\": true,\n" +
-        "  \"AutoTips\": false\n" +
+        "  \"AutoTips\": false,\n" +
+        "  \"Mode\": \"Smart\",\n" +
+        "  \"SessionWordsAmount\": 20,\n" +
+        "  \"SuccessRateForSuccess\": 80\n" +
         "}\n";
 
     private const string NestedUnknownFieldsContent =
@@ -75,12 +81,18 @@ public sealed class ConfigurationModuleTests : IDisposable
         ("PlayAtStart", "false"),
         ("DisplayVocabularyOnStart", "false"),
         ("AutoTips", "false"),
+        ("Mode", "\"Both\""),
+        ("SessionWordsAmount", "35"),
+        ("SuccessRateForSuccess", "65"),
     ];
 
     private static readonly Config ValidFieldsConfig = ExpectedConfig.Default with
     {
         PlayAtStart = false,
         DisplayVocabularyOnStart = false,
+        Mode = AppMode.Both,
+        SessionWordsAmount = 35,
+        SuccessRateForSuccess = 65,
     };
 
     private readonly TemporaryFolder _folder = new();
@@ -151,6 +163,13 @@ public sealed class ConfigurationModuleTests : IDisposable
     [InlineData("FileCompletionsForSuccess", "100")]
     [InlineData("FileCompletionsForSuccess", "-1")]
     [InlineData("FileCompletionsForSuccess", "10000000000")]
+    [InlineData("SessionWordsAmount", "0")]
+    [InlineData("SessionWordsAmount", "1000")]
+    [InlineData("SessionWordsAmount", "-1")]
+    [InlineData("SessionWordsAmount", "10000000000")]
+    [InlineData("SuccessRateForSuccess", "-1")]
+    [InlineData("SuccessRateForSuccess", "101")]
+    [InlineData("SuccessRateForSuccess", "10000000000")]
     public void Load_IntegerOutOfRange_ReturnsNull(string field, string value)
     {
         WriteConfig(ConfigJsonWith(field, value));
@@ -178,6 +197,16 @@ public sealed class ConfigurationModuleTests : IDisposable
     [InlineData("Voice", "1")]
     [InlineData("Voice", "null")]
     [InlineData("Voice", "[]")]
+    [InlineData("SessionWordsAmount", "20.0")]
+    [InlineData("SessionWordsAmount", "\"20\"")]
+    [InlineData("SessionWordsAmount", "null")]
+    [InlineData("SessionWordsAmount", "2e1")]
+    [InlineData("SessionWordsAmount", "true")]
+    [InlineData("SuccessRateForSuccess", "80.0")]
+    [InlineData("SuccessRateForSuccess", "\"80\"")]
+    [InlineData("SuccessRateForSuccess", "null")]
+    [InlineData("SuccessRateForSuccess", "8e1")]
+    [InlineData("SuccessRateForSuccess", "true")]
     public void Load_FieldOfWrongType_ReturnsNull(string field, string value)
     {
         WriteConfig(ConfigJsonWith(field, value));
@@ -477,6 +506,116 @@ public sealed class ConfigurationModuleTests : IDisposable
     }
 
     [Fact]
+    public void Load_ModeSimple_ReturnsConfigWithModeSimple()
+    {
+        WriteConfig(ConfigJsonWith("Mode", "\"Simple\""));
+
+        var result = ConfigurationModule.Load(_folder.Path);
+
+        Assert.Equal(ValidFieldsConfig with { Mode = AppMode.Simple }, result);
+    }
+
+    [Fact]
+    public void Load_ModeSmart_ReturnsConfigWithModeSmart()
+    {
+        WriteConfig(ConfigJsonWith("Mode", "\"Smart\""));
+
+        var result = ConfigurationModule.Load(_folder.Path);
+
+        Assert.Equal(ValidFieldsConfig with { Mode = AppMode.Smart }, result);
+    }
+
+    [Fact]
+    public void Load_ModeBoth_ReturnsConfigWithModeBoth()
+    {
+        WriteConfig(ConfigJsonWith("Mode", "\"Both\""));
+
+        var result = ConfigurationModule.Load(_folder.Path);
+
+        Assert.Equal(ValidFieldsConfig with { Mode = AppMode.Both }, result);
+    }
+
+    [Fact]
+    public void Load_MissingMode_ReturnsConfigWithModeSmart()
+    {
+        WriteConfig(ConfigJsonWith("Mode", null));
+
+        var result = ConfigurationModule.Load(_folder.Path);
+
+        Assert.Equal(ValidFieldsConfig with { Mode = AppMode.Smart }, result);
+    }
+
+    [Theory]
+    [InlineData("\"simple\"")]
+    [InlineData("\"SMART\"")]
+    [InlineData("\"both\"")]
+    [InlineData("\"\"")]
+    [InlineData("\" Smart\"")]
+    [InlineData("\"Smart \"")]
+    [InlineData("\"Combined\"")]
+    [InlineData("\"Simple, Smart\"")]
+    [InlineData("\"0\"")]
+    [InlineData("\"1\"")]
+    [InlineData("0")]
+    [InlineData("1")]
+    [InlineData("true")]
+    [InlineData("null")]
+    [InlineData("[]")]
+    [InlineData("{}")]
+    public void Load_ModeNotValid_ReturnsNull(string value)
+    {
+        WriteConfig(ConfigJsonWith("Mode", value));
+
+        var result = ConfigurationModule.Load(_folder.Path);
+
+        Assert.Null(result);
+    }
+
+    [Theory]
+    [InlineData(1)]
+    [InlineData(999)]
+    public void Load_SessionWordsAmountAtBoundary_ReturnsConfigWithValue(int value)
+    {
+        WriteConfig(ConfigJsonWith("SessionWordsAmount", value.ToString(CultureInfo.InvariantCulture)));
+
+        var result = ConfigurationModule.Load(_folder.Path);
+
+        Assert.Equal(ValidFieldsConfig with { SessionWordsAmount = value }, result);
+    }
+
+    [Fact]
+    public void Load_MissingSessionWordsAmount_ReturnsConfigWithSessionWordsAmount20()
+    {
+        WriteConfig(ConfigJsonWith("SessionWordsAmount", null));
+
+        var result = ConfigurationModule.Load(_folder.Path);
+
+        Assert.Equal(ValidFieldsConfig with { SessionWordsAmount = 20 }, result);
+    }
+
+    [Theory]
+    [InlineData(0)]
+    [InlineData(100)]
+    public void Load_SuccessRateForSuccessAtBoundary_ReturnsConfigWithValue(int value)
+    {
+        WriteConfig(ConfigJsonWith("SuccessRateForSuccess", value.ToString(CultureInfo.InvariantCulture)));
+
+        var result = ConfigurationModule.Load(_folder.Path);
+
+        Assert.Equal(ValidFieldsConfig with { SuccessRateForSuccess = value }, result);
+    }
+
+    [Fact]
+    public void Load_MissingSuccessRateForSuccess_ReturnsConfigWithSuccessRateForSuccess80()
+    {
+        WriteConfig(ConfigJsonWith("SuccessRateForSuccess", null));
+
+        var result = ConfigurationModule.Load(_folder.Path);
+
+        Assert.Equal(ValidFieldsConfig with { SuccessRateForSuccess = 80 }, result);
+    }
+
+    [Fact]
     public void Load_TargetLanguageWithTrailingNewline_ReturnsNull()
     {
         WriteConfig(ConfigJsonWith("TargetLanguage", "\"fr_FR\\n\""));
@@ -723,7 +862,10 @@ public sealed class ConfigurationModuleTests : IDisposable
             "  \"Voice\": \"Thomas\",\n" +
             "  \"AutoPlay\": true,\n" +
             "  \"PlayAtStart\": false,\n" +
-            "  \"AutoTips\": true\n" +
+            "  \"AutoTips\": true,\n" +
+            "  \"Mode\": \"Simple\",\n" +
+            "  \"SessionWordsAmount\": 15,\n" +
+            "  \"SuccessRateForSuccess\": 90\n" +
             "}\n");
 
         ConfigurationModule.CompleteOptionalFields(_folder.Path);
@@ -739,6 +881,9 @@ public sealed class ConfigurationModuleTests : IDisposable
                 "  \"AutoPlay\": true,\n" +
                 "  \"PlayAtStart\": false,\n" +
                 "  \"AutoTips\": true,\n" +
+                "  \"Mode\": \"Simple\",\n" +
+                "  \"SessionWordsAmount\": 15,\n" +
+                "  \"SuccessRateForSuccess\": 90,\n" +
                 "  \"DisplayVocabularyOnStart\": true\n" +
                 "}\n"),
             ReadConfigBytes());
@@ -749,6 +894,9 @@ public sealed class ConfigurationModuleTests : IDisposable
     {
         WriteConfig(
             "{\n" +
+            "  \"SuccessRateForSuccess\": 90,\n" +
+            "  \"SessionWordsAmount\": 15,\n" +
+            "  \"Mode\": \"Simple\",\n" +
             "  \"AutoTips\": true,\n" +
             "  \"DisplayVocabularyOnStart\": false,\n" +
             "  \"PlayAtStart\": false,\n" +
@@ -764,6 +912,9 @@ public sealed class ConfigurationModuleTests : IDisposable
         Assert.Equal(
             Encoding.UTF8.GetBytes(
                 "{\n" +
+                "  \"SuccessRateForSuccess\": 90,\n" +
+                "  \"SessionWordsAmount\": 15,\n" +
+                "  \"Mode\": \"Simple\",\n" +
                 "  \"AutoTips\": true,\n" +
                 "  \"DisplayVocabularyOnStart\": false,\n" +
                 "  \"PlayAtStart\": false,\n" +
@@ -789,7 +940,10 @@ public sealed class ConfigurationModuleTests : IDisposable
             "  \"Voice\": \"Thomas\",\n" +
             "  \"AutoPlay\": true,\n" +
             "  \"DisplayVocabularyOnStart\": false,\n" +
-            "  \"AutoTips\": true\n" +
+            "  \"AutoTips\": true,\n" +
+            "  \"Mode\": \"Simple\",\n" +
+            "  \"SessionWordsAmount\": 15,\n" +
+            "  \"SuccessRateForSuccess\": 90\n" +
             "}\n");
 
         ConfigurationModule.CompleteOptionalFields(_folder.Path);
@@ -805,6 +959,9 @@ public sealed class ConfigurationModuleTests : IDisposable
                 "  \"AutoPlay\": true,\n" +
                 "  \"DisplayVocabularyOnStart\": false,\n" +
                 "  \"AutoTips\": true,\n" +
+                "  \"Mode\": \"Simple\",\n" +
+                "  \"SessionWordsAmount\": 15,\n" +
+                "  \"SuccessRateForSuccess\": 90,\n" +
                 "  \"PlayAtStart\": true\n" +
                 "}\n"),
             ReadConfigBytes());
@@ -822,7 +979,10 @@ public sealed class ConfigurationModuleTests : IDisposable
             "  \"Voice\": \"Thomas\",\n" +
             "  \"AutoPlay\": true,\n" +
             "  \"PlayAtStart\": false,\n" +
-            "  \"DisplayVocabularyOnStart\": false\n" +
+            "  \"DisplayVocabularyOnStart\": false,\n" +
+            "  \"Mode\": \"Simple\",\n" +
+            "  \"SessionWordsAmount\": 15,\n" +
+            "  \"SuccessRateForSuccess\": 90\n" +
             "}\n");
 
         ConfigurationModule.CompleteOptionalFields(_folder.Path);
@@ -838,7 +998,125 @@ public sealed class ConfigurationModuleTests : IDisposable
                 "  \"AutoPlay\": true,\n" +
                 "  \"PlayAtStart\": false,\n" +
                 "  \"DisplayVocabularyOnStart\": false,\n" +
+                "  \"Mode\": \"Simple\",\n" +
+                "  \"SessionWordsAmount\": 15,\n" +
+                "  \"SuccessRateForSuccess\": 90,\n" +
                 "  \"AutoTips\": false\n" +
+                "}\n"),
+            ReadConfigBytes());
+    }
+
+    [Fact]
+    public void CompleteOptionalFields_OneElevenZeroFile_AppendsModeSessionWordsAmountAndSuccessRateForSuccessAtEnd()
+    {
+        WriteConfig(
+            "{\n" +
+            "  \"WordRepetitionsAmount\": 7,\n" +
+            "  \"FileCompletionsForSuccess\": 2,\n" +
+            "  \"Theme\": \"Dark\",\n" +
+            "  \"TargetLanguage\": \"fr_FR\",\n" +
+            "  \"Voice\": \"Thomas\",\n" +
+            "  \"AutoPlay\": true,\n" +
+            "  \"PlayAtStart\": false,\n" +
+            "  \"DisplayVocabularyOnStart\": false,\n" +
+            "  \"AutoTips\": true\n" +
+            "}\n");
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal(
+            Encoding.UTF8.GetBytes(
+                "{\n" +
+                "  \"WordRepetitionsAmount\": 7,\n" +
+                "  \"FileCompletionsForSuccess\": 2,\n" +
+                "  \"Theme\": \"Dark\",\n" +
+                "  \"TargetLanguage\": \"fr_FR\",\n" +
+                "  \"Voice\": \"Thomas\",\n" +
+                "  \"AutoPlay\": true,\n" +
+                "  \"PlayAtStart\": false,\n" +
+                "  \"DisplayVocabularyOnStart\": false,\n" +
+                "  \"AutoTips\": true,\n" +
+                "  \"Mode\": \"Smart\",\n" +
+                "  \"SessionWordsAmount\": 20,\n" +
+                "  \"SuccessRateForSuccess\": 80\n" +
+                "}\n"),
+            ReadConfigBytes());
+    }
+
+    [Fact]
+    public void CompleteOptionalFields_OnlyModeMissing_AppendsModeSmartAtEnd()
+    {
+        WriteConfig(
+            "{\n" +
+            "  \"WordRepetitionsAmount\": 7,\n" +
+            "  \"FileCompletionsForSuccess\": 2,\n" +
+            "  \"Theme\": \"Dark\",\n" +
+            "  \"TargetLanguage\": \"fr_FR\",\n" +
+            "  \"Voice\": \"Thomas\",\n" +
+            "  \"AutoPlay\": true,\n" +
+            "  \"PlayAtStart\": false,\n" +
+            "  \"DisplayVocabularyOnStart\": false,\n" +
+            "  \"AutoTips\": true,\n" +
+            "  \"SessionWordsAmount\": 15,\n" +
+            "  \"SuccessRateForSuccess\": 90\n" +
+            "}\n");
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal(
+            Encoding.UTF8.GetBytes(
+                "{\n" +
+                "  \"WordRepetitionsAmount\": 7,\n" +
+                "  \"FileCompletionsForSuccess\": 2,\n" +
+                "  \"Theme\": \"Dark\",\n" +
+                "  \"TargetLanguage\": \"fr_FR\",\n" +
+                "  \"Voice\": \"Thomas\",\n" +
+                "  \"AutoPlay\": true,\n" +
+                "  \"PlayAtStart\": false,\n" +
+                "  \"DisplayVocabularyOnStart\": false,\n" +
+                "  \"AutoTips\": true,\n" +
+                "  \"SessionWordsAmount\": 15,\n" +
+                "  \"SuccessRateForSuccess\": 90,\n" +
+                "  \"Mode\": \"Smart\"\n" +
+                "}\n"),
+            ReadConfigBytes());
+    }
+
+    [Fact]
+    public void CompleteOptionalFields_OnlySessionWordsAmountMissing_AppendsSessionWordsAmount20AtEnd()
+    {
+        WriteConfig(
+            "{\n" +
+            "  \"WordRepetitionsAmount\": 7,\n" +
+            "  \"FileCompletionsForSuccess\": 2,\n" +
+            "  \"Theme\": \"Dark\",\n" +
+            "  \"TargetLanguage\": \"fr_FR\",\n" +
+            "  \"Voice\": \"Thomas\",\n" +
+            "  \"AutoPlay\": true,\n" +
+            "  \"PlayAtStart\": false,\n" +
+            "  \"DisplayVocabularyOnStart\": false,\n" +
+            "  \"AutoTips\": true,\n" +
+            "  \"Mode\": \"Both\",\n" +
+            "  \"SuccessRateForSuccess\": 90\n" +
+            "}\n");
+
+        ConfigurationModule.CompleteOptionalFields(_folder.Path);
+
+        Assert.Equal(
+            Encoding.UTF8.GetBytes(
+                "{\n" +
+                "  \"WordRepetitionsAmount\": 7,\n" +
+                "  \"FileCompletionsForSuccess\": 2,\n" +
+                "  \"Theme\": \"Dark\",\n" +
+                "  \"TargetLanguage\": \"fr_FR\",\n" +
+                "  \"Voice\": \"Thomas\",\n" +
+                "  \"AutoPlay\": true,\n" +
+                "  \"PlayAtStart\": false,\n" +
+                "  \"DisplayVocabularyOnStart\": false,\n" +
+                "  \"AutoTips\": true,\n" +
+                "  \"Mode\": \"Both\",\n" +
+                "  \"SuccessRateForSuccess\": 90,\n" +
+                "  \"SessionWordsAmount\": 20\n" +
                 "}\n"),
             ReadConfigBytes());
     }
@@ -874,7 +1152,10 @@ public sealed class ConfigurationModuleTests : IDisposable
                 "  \"AutoPlay\": false,\n" +
                 "  \"PlayAtStart\": true,\n" +
                 "  \"DisplayVocabularyOnStart\": true,\n" +
-                "  \"AutoTips\": false\n" +
+                "  \"AutoTips\": false,\n" +
+                "  \"Mode\": \"Smart\",\n" +
+                "  \"SessionWordsAmount\": 20,\n" +
+                "  \"SuccessRateForSuccess\": 80\n" +
                 "}\n"),
             ReadConfigBytes());
     }
@@ -890,7 +1171,7 @@ public sealed class ConfigurationModuleTests : IDisposable
         Assert.Equal(
             [
                 "WordRepetitionsAmount", "Notes", "FileCompletionsForSuccess", "Theme", "TargetLanguage", "Tags", "Voice",
-                "AutoPlay", "PlayAtStart", "DisplayVocabularyOnStart", "AutoTips",
+                "AutoPlay", "PlayAtStart", "DisplayVocabularyOnStart", "AutoTips", "Mode", "SessionWordsAmount", "SuccessRateForSuccess",
             ],
             document.RootElement.EnumerateObject().Select(property => property.Name));
     }
@@ -947,7 +1228,8 @@ public sealed class ConfigurationModuleTests : IDisposable
     {
         const string content =
             "{\"Voice\":\"Amélie (French (Canada))\",\"WordRepetitionsAmount\":7,\"FileCompletionsForSuccess\":2,\r\n" +
-            "\"Theme\":\"Dark\",\"TargetLanguage\":\"fr_FR\",\"Foo\":1,\"AutoPlay\":true,\"PlayAtStart\":false,\"DisplayVocabularyOnStart\":false,\"AutoTips\":true}";
+            "\"Theme\":\"Dark\",\"TargetLanguage\":\"fr_FR\",\"Foo\":1,\"AutoPlay\":true,\"PlayAtStart\":false,\"DisplayVocabularyOnStart\":false,\"AutoTips\":true,\r\n" +
+            "\"SuccessRateForSuccess\":90,\"Mode\":\"Simple\",\"SessionWordsAmount\":15}";
         WriteConfig(content);
 
         ConfigurationModule.CompleteOptionalFields(_folder.Path);
@@ -979,6 +1261,9 @@ public sealed class ConfigurationModuleTests : IDisposable
     [InlineData("{\n  \"WordRepetitionsAmount\": 5,\n  \"FileCompletionsForSuccess\": 3,\n  \"Theme\": \"Dark\",\n  \"TargetLanguage\": \"fr_FR\",\n  \"Voice\": \"\",\n  \"PlayAtStart\": \"false\"\n}\n")]
     [InlineData("{\n  \"WordRepetitionsAmount\": 5,\n  \"FileCompletionsForSuccess\": 3,\n  \"Theme\": \"Dark\",\n  \"TargetLanguage\": \"fr_FR\",\n  \"Voice\": \"\",\n  \"DisplayVocabularyOnStart\": null\n}\n")]
     [InlineData("{\n  \"WordRepetitionsAmount\": 5,\n  \"FileCompletionsForSuccess\": 3,\n  \"Theme\": \"Dark\",\n  \"TargetLanguage\": \"fr_FR\",\n  \"Voice\": \"\",\n  \"AutoTips\": 1\n}\n")]
+    [InlineData("{\n  \"WordRepetitionsAmount\": 5,\n  \"FileCompletionsForSuccess\": 3,\n  \"Theme\": \"Dark\",\n  \"TargetLanguage\": \"fr_FR\",\n  \"Voice\": \"\",\n  \"Mode\": \"smart\"\n}\n")]
+    [InlineData("{\n  \"WordRepetitionsAmount\": 5,\n  \"FileCompletionsForSuccess\": 3,\n  \"Theme\": \"Dark\",\n  \"TargetLanguage\": \"fr_FR\",\n  \"Voice\": \"\",\n  \"SessionWordsAmount\": 0\n}\n")]
+    [InlineData("{\n  \"WordRepetitionsAmount\": 5,\n  \"FileCompletionsForSuccess\": 3,\n  \"Theme\": \"Dark\",\n  \"TargetLanguage\": \"fr_FR\",\n  \"Voice\": \"\",\n  \"SuccessRateForSuccess\": 101\n}\n")]
     public void CompleteOptionalFields_InvalidFile_LeavesBytesUnchanged(string content)
     {
         WriteConfig(content);
@@ -1141,7 +1426,10 @@ public sealed class ConfigurationModuleTests : IDisposable
                 "  \"AutoPlay\": false,\n" +
                 "  \"PlayAtStart\": true,\n" +
                 "  \"DisplayVocabularyOnStart\": true,\n" +
-                "  \"AutoTips\": false\n" +
+                "  \"AutoTips\": false,\n" +
+                "  \"Mode\": \"Smart\",\n" +
+                "  \"SessionWordsAmount\": 20,\n" +
+                "  \"SuccessRateForSuccess\": 80\n" +
                 "}\n"),
             ReadConfigBytes());
     }
@@ -1159,7 +1447,10 @@ public sealed class ConfigurationModuleTests : IDisposable
             "  \"autoplay\": true,\n" +
             "  \"PlayAtStart\": true,\n" +
             "  \"DisplayVocabularyOnStart\": true,\n" +
-            "  \"AutoTips\": true\n" +
+            "  \"AutoTips\": true,\n" +
+            "  \"Mode\": \"Simple\",\n" +
+            "  \"SessionWordsAmount\": 15,\n" +
+            "  \"SuccessRateForSuccess\": 90\n" +
             "}\n");
 
         ConfigurationModule.CompleteOptionalFields(_folder.Path);
@@ -1176,6 +1467,9 @@ public sealed class ConfigurationModuleTests : IDisposable
                 "  \"PlayAtStart\": true,\n" +
                 "  \"DisplayVocabularyOnStart\": true,\n" +
                 "  \"AutoTips\": true,\n" +
+                "  \"Mode\": \"Simple\",\n" +
+                "  \"SessionWordsAmount\": 15,\n" +
+                "  \"SuccessRateForSuccess\": 90,\n" +
                 "  \"AutoPlay\": false\n" +
                 "}\n"),
             ReadConfigBytes());
@@ -1209,7 +1503,10 @@ public sealed class ConfigurationModuleTests : IDisposable
                 "  \"AutoPlay\": true,\n" +
                 "  \"PlayAtStart\": true,\n" +
                 "  \"DisplayVocabularyOnStart\": true,\n" +
-                "  \"AutoTips\": false\n" +
+                "  \"AutoTips\": false,\n" +
+                "  \"Mode\": \"Smart\",\n" +
+                "  \"SessionWordsAmount\": 20,\n" +
+                "  \"SuccessRateForSuccess\": 80\n" +
                 "}\n"),
             ReadConfigBytes());
     }

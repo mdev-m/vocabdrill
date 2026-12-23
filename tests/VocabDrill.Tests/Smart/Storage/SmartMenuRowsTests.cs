@@ -126,5 +126,31 @@ public sealed class SmartMenuRowsTests : IDisposable
         Assert.Equal(1L, SqliteFile.Scalar(_database.Connection, "SELECT COUNT(*) FROM CombinedExercise"));
     }
 
+    [Fact]
+    public void ToggleCollapsed_DatabaseLockedByAnotherConnection_DoesNotThrowAndLeavesCategoryUnchanged()
+    {
+        var french = SmartRows.InsertCategory(_database.Connection, "French");
+
+        using (DatabaseLock.Hold(_database.Connection))
+        {
+            Rows().ToggleCollapsed(french);
+        }
+
+        Assert.Equal([new CategoryRow(french, "French", false, false)], SmartRows.Categories(_database.Connection));
+    }
+
+    [Fact]
+    public void Archive_DatabaseLockedByAnotherConnection_DoesNotThrowAndLeavesVocabularyNotArchived()
+    {
+        var combined = SmartRows.InsertCombinedVocabulary(_database.Connection, "food Combined 1");
+
+        using (DatabaseLock.Hold(_database.Connection))
+        {
+            Rows().Archive(combined);
+        }
+
+        Assert.False(Assert.Single(SmartRows.Vocabularies(_database.Connection)).IsArchived);
+    }
+
     private SmartMenuRows Rows() => new(_database.Connection);
 }

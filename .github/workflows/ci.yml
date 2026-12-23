@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    types: [opened, synchronize, reopened]
+    types: [opened, synchronize, reopened, labeled]
   workflow_dispatch:
 
 permissions:
@@ -51,11 +51,36 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: .github/scripts/check-tdd-commits.sh "$BASE_SHA" "$HEAD_SHA"
 
+  publish-needed:
+    name: Publish needed
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      needed: ${{ steps.check.outputs.needed }}
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Label publish or build and packaging changes
+        id: check
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          HAS_LABEL: ${{ contains(github.event.pull_request.labels.*.name, 'publish') }}
+        run: .github/scripts/publish-needed.sh "$BASE_SHA" "$HEAD_SHA" "$HAS_LABEL"
+
   publish-macos:
     name: Publish osx-arm64
     runs-on: macos-latest
     timeout-minutes: 10
-    needs: build-and-test
+    needs: [build-and-test, publish-needed]
+    if: >-
+      !cancelled()
+      && needs.build-and-test.result == 'success'
+      && (github.event_name == 'workflow_dispatch' || needs.publish-needed.outputs.needed == 'true')
 
     steps:
       - uses: actions/checkout@v7

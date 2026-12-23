@@ -285,7 +285,7 @@ scenario_config_upgrade() {
     'Quit vocabdrill\? \(y/n\) y'
   grep -q 'The config file is invalid' "$folder/output.txt" && fail "1.0.0 config treated as invalid"
 
-  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "fr_FR",\n  "Voice": "",\n  "AutoPlay": false,\n  "PlayAtStart": true,\n  "DisplayVocabularyOnStart": true,\n  "AutoTips": false\n}\n' > "$work/expected-upgraded-config.json"
+  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "fr_FR",\n  "Voice": "",\n  "AutoPlay": false,\n  "PlayAtStart": true,\n  "DisplayVocabularyOnStart": true,\n  "AutoTips": false,\n  "Mode": "Smart",\n  "SessionWordsAmount": 20,\n  "SuccessRateForSuccess": 80\n}\n' > "$work/expected-upgraded-config.json"
   cmp -s "$work/expected-upgraded-config.json" "$folder/configuration/config.json" || fail "1.0.0 config.json completed with optional fields"
   echo "PASS: 1.0.0 config completed at startup"
 }

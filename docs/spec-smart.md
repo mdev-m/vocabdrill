@@ -145,7 +145,8 @@ Every time the smart menu is shown (S6), before it is drawn, the database is syn
 - `CategoryId` — the category of the first-level folder (§9.1), matched by name under §5.6 among categories that are not combined, created when missing; a folder named `Combined` is an ordinary category. The category takes the folder's current spelling as its `Name`. Categories left without vocabularies are kept and hidden (S6.1). Files directly in `content/` have none. A file in `Archive/` keeps the category it had; a new file found first in `Archive/` has none.
 - `IsArchived` — `true` while the file is inside `content/Archive/`, `false` otherwise.
 - `Notes` — the file notes.
-- When `Path`, `Size`, and `Modified` equal the stored values and `ReadFailed` is `false`, the file is not read again. Otherwise it is read (§5.3). On success the exercises are synced (S4.4) and the three values are stored; on any other result the vocabulary and its exercises stay as they are, `ReadFailed` becomes `true`, and the smart menu shows `{path}: {message}` above the welcome line, where `{path}` is the path relative to `content/` and `{message}` is the message of §5.3.
+- `Size` is the file size in bytes; `Modified` is its last write time in UTC ticks.
+- When `Path`, `Size`, and `Modified` equal the stored values and `ReadFailed` is `false`, the file is not read again. Otherwise it is read (§5.3). On success the exercises are synced (S4.4) and the three values are stored; on any other result the notes, the exercises, `Size`, and `Modified` stay as they are (`Name`, `Path`, `CategoryId`, and `IsArchived` still follow the file), `ReadFailed` becomes `true`, and the smart menu shows `{path}: {message}` above the welcome line, where `{path}` is the path relative to `content/` and `{message}` is the message of §5.3.
 
 ### S4.4 Exercises
 

@@ -116,9 +116,11 @@ Counts, last practice dates, and success rates are computed from `ExerciseDay`; 
 
 When Smart mode is entered for the first time in a run:
 
-1. **Backup.** When the database exists and `.vocabdrill/backups/` has no file of today's local date, copy the database to `.vocabdrill/backups/vocabdrill-{yyyy-MM-dd}.db` (a consistent copy, made with SQLite). Keep the 5 newest backups; delete older ones.
-2. **Check.** A database that cannot be opened or fails the SQLite quick check is invalid: rename it to `vocabdrill.corrupted-{yyyy-MM-dd-HHmmss}.db` (local time), copy the newest backup that passes the check to `vocabdrill.db`, or start an empty database when there is none.
+1. **Check.** A database that cannot be opened or fails the SQLite quick check is invalid: rename it to `vocabdrill.corrupted-{yyyy-MM-dd-HHmmss}.db` (local time), copy the newest backup that passes the check to `vocabdrill.db`, or start an empty database when there is none.
+2. **Backup.** When the database is valid and `.vocabdrill/backups/` has no file of today's local date, copy it to `.vocabdrill/backups/vocabdrill-{yyyy-MM-dd}.db` (a consistent copy, made with SQLite). Keep the 5 newest backups; delete older ones. An invalid database is never backed up, so it cannot push a valid copy out.
 3. **Schema.** The schema version is `PRAGMA user_version`. An older version is migrated in one transaction. A newer version (written by a newer vocabdrill) prints `The database was created by a newer version of vocabdrill. Press Enter to exit.` and exits on Enter; the file is not changed.
+
+When the database can be neither opened nor created (for example, `.vocabdrill/` is not writable), Smart mode runs for this run with an empty database in memory: nothing is kept after exit.
 
 Backup, recovery, and migration print nothing. When a step fails, Smart mode continues with what it has.
 

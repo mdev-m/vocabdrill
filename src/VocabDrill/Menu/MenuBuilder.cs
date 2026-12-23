@@ -27,7 +27,7 @@ internal static class MenuBuilder
         AddFiles(rootFiles, null, files);
         foreach (var category in categories)
         {
-            if (!category.Name.Equals(ArchiveFolder, StringComparison.OrdinalIgnoreCase))
+            if (!IsArchive(category))
             {
                 AddFolder(category, category.Name, files);
             }
@@ -36,8 +36,20 @@ internal static class MenuBuilder
         return files;
     }
 
-    internal static IReadOnlyList<MenuFile> ScanArchive(string appFolder) =>
-        throw new NotImplementedException();
+    internal static IReadOnlyList<MenuFile> ScanArchive(string appFolder)
+    {
+        var content = new DirectoryInfo(Path.Combine(appFolder, AppPaths.ContentFolder));
+        var files = new List<MenuFile>();
+        if (content.Exists)
+        {
+            foreach (var archive in ReadEntries(content).Folders.Where(IsArchive))
+            {
+                AddFolder(archive, null, files);
+            }
+        }
+
+        return files;
+    }
 
     internal static IReadOnlyList<MenuRow> BuildRows(
         IReadOnlyList<MenuFile> files,
@@ -101,7 +113,7 @@ internal static class MenuBuilder
         return text is null ? 0 : FileReader.CountExerciseLines(text);
     }
 
-    private static void AddFolder(DirectoryInfo folder, string category, List<MenuFile> files)
+    private static void AddFolder(DirectoryInfo folder, string? category, List<MenuFile> files)
     {
         var (folderFiles, subfolders) = ReadEntries(folder);
         AddFiles(folderFiles, category, files);
@@ -134,6 +146,9 @@ internal static class MenuBuilder
             return ([], []);
         }
     }
+
+    private static bool IsArchive(DirectoryInfo folder) =>
+        folder.Name.Equals(ArchiveFolder, StringComparison.OrdinalIgnoreCase);
 
     private static bool IsAccessFailure(Exception exception) =>
         exception is IOException or UnauthorizedAccessException;

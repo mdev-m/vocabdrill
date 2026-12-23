@@ -1,0 +1,58 @@
+using System.Globalization;
+using Microsoft.Data.Sqlite;
+
+namespace VocabDrill;
+
+internal sealed class VocabularyRows(SqliteConnection connection, SqliteTransaction transaction)
+{
+    private const string SelectByFileId = "SELECT Id FROM Vocabulary WHERE FileId = $fileId";
+    private const string Insert = """
+        INSERT INTO Vocabulary (FileId, Name, CategoryId, Notes, IsCombined, IsArchived, IsMissing, Path, Size, Modified, ReadFailed)
+        VALUES ($fileId, $name, $categoryId, '', 0, $isArchived, 0, $path, 0, 0, 0)
+        """;
+    private const string UpdateLocation = """
+        UPDATE Vocabulary SET Name = $name, Path = $path, IsArchived = $isArchived, IsMissing = 0 WHERE Id = $id
+        """;
+    private const string UpdateCategory = "UPDATE Vocabulary SET CategoryId = $categoryId WHERE Id = $id";
+    private const string MarkSyncedMissing = "UPDATE Vocabulary SET IsMissing = 1 WHERE IsCombined = 0";
+    private const string MarkPathFound = "UPDATE Vocabulary SET IsMissing = 0 WHERE IsCombined = 0 AND Path = $path";
+
+    internal long? FindByFileId(string fileId) =>
+        SqliteCommands.Scalar(connection, SelectByFileId, transaction, new SqliteParameter("$fileId", fileId)) is { } id
+            ? Convert.ToInt64(id, CultureInfo.InvariantCulture)
+            : null;
+
+    internal void Add(string fileId, SyncedFile file, long? categoryId) =>
+        SqliteCommands.Execute(
+            connection,
+            Insert,
+            transaction,
+            new SqliteParameter("$fileId", fileId),
+            new SqliteParameter("$name", file.Name),
+            new SqliteParameter("$categoryId", (object?)categoryId ?? DBNull.Value),
+            new SqliteParameter("$isArchived", file.IsArchived),
+            new SqliteParameter("$path", file.Path));
+
+    internal void Move(long id, SyncedFile file) =>
+        SqliteCommands.Execute(
+            connection,
+            UpdateLocation,
+            transaction,
+            new SqliteParameter("$name", file.Name),
+            new SqliteParameter("$path", file.Path),
+            new SqliteParameter("$isArchived", file.IsArchived),
+            new SqliteParameter("$id", id));
+
+    internal void SetCategory(long id, long? categoryId) =>
+        SqliteCommands.Execute(
+            connection,
+            UpdateCategory,
+            transaction,
+            new SqliteParameter("$categoryId", (object?)categoryId ?? DBNull.Value),
+            new SqliteParameter("$id", id));
+
+    internal void MarkAllSyncedMissing() => SqliteCommands.Execute(connection, MarkSyncedMissing, transaction);
+
+    internal void MarkFoundAt(string path) =>
+        SqliteCommands.Execute(connection, MarkPathFound, transaction, new SqliteParameter("$path", path));
+}

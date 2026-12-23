@@ -36,6 +36,9 @@ internal static class MenuBuilder
         return files;
     }
 
+    internal static IReadOnlyList<MenuFile> ScanArchive(string appFolder) =>
+        throw new NotImplementedException();
+
     internal static IReadOnlyList<MenuRow> BuildRows(
         IReadOnlyList<MenuFile> files,
         IReadOnlyList<StatisticsRecord> statistics,

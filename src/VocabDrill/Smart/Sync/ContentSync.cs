@@ -9,7 +9,9 @@ internal static class ContentSync
         var vocabularies = new VocabularyRows(database.Connection, transaction);
         var categories = new CategoryRows(database.Connection, transaction);
         var exercises = new ExerciseSync(new ExerciseRows(database.Connection, transaction), Path.GetFullPath(appFolder));
+        var stored = vocabularies.LoadByFileId();
         var syncedIds = new HashSet<string>(StringComparer.Ordinal);
+        var errors = new List<SyncError>();
         vocabularies.MarkAllSyncedMissing();
         foreach (var file in files.Where(file => file.Id is IdResult.Unreadable))
         {
@@ -21,24 +23,45 @@ internal static class ContentSync
 
         foreach (var file in files)
         {
-            if (file.Id is IdResult.Found found && syncedIds.Add(found.Id))
+            if (file.Id is IdResult.Unreadable)
             {
-                var vocabularyId = Sync(file, found.Id, vocabularies, categories);
-                if (FileReader.Read(file.FullPath) is ReadResult.Exercises read)
+                errors.Add(Error(file, FileReader.Read(file.FullPath)));
+            }
+            else if (file.Id is IdResult.Found found && syncedIds.Add(found.Id))
+            {
+                var known = stored.GetValueOrDefault(found.Id);
+                var vocabularyId = Sync(file, found.Id, known?.Id, vocabularies, categories);
+                var stamp = FileStamp.Of(file.FullPath);
+                if (IsUnchanged(known, file, stamp))
                 {
-                    vocabularies.SetNotes(vocabularyId, read.Notes);
+                    continue;
+                }
+
+                var result = FileReader.Read(file.FullPath);
+                if (result is ReadResult.Exercises read)
+                {
+                    vocabularies.SetContent(vocabularyId, read.Notes, stamp);
                     exercises.Run(vocabularyId, read);
+                }
+                else
+                {
+                    vocabularies.MarkReadFailed(vocabularyId);
+                    errors.Add(Error(file, result));
                 }
             }
         }
 
         transaction.Commit();
-        return [];
+        return errors;
     }
 
-    private static long Sync(SyncedFile file, string fileId, VocabularyRows vocabularies, CategoryRows categories)
+    private static bool IsUnchanged(StoredVocabulary? known, SyncedFile file, FileStamp stamp) =>
+        known is not null && !known.ReadFailed && known.Path == file.Path && known.Stamp == stamp;
+
+    private static SyncError Error(SyncedFile file, ReadResult result) => new(file.Path, Messages.ReadFailure(result));
+
+    private static long Sync(SyncedFile file, string fileId, long? id, VocabularyRows vocabularies, CategoryRows categories)
     {
-        var id = vocabularies.FindByFileId(fileId);
         if (id is null)
         {
             return vocabularies.Add(fileId, file, categories.Resolve(file.Category));

@@ -78,7 +78,18 @@ internal static class Messages
     internal static string VoiceUnavailable(string voice) =>
         Format("Voice is unavailable: no voice found for {0}.", voice);
 
-    internal static string SyncFileError(string path, string message) => throw new NotImplementedException();
+    internal static string SyncFileError(string path, string message) => Format("{0}: {1}", path, message);
+
+    internal static string ReadFailure(ReadResult result) => result switch
+    {
+        ReadResult.Empty => FileEmpty,
+        ReadResult.InvalidStructure invalid => FileInvalidStructure(invalid.Line),
+        ReadResult.NotesNotClosed notClosed => NotesNotClosed(notClosed.Line),
+        ReadResult.InvalidEncoding => FileInvalidEncoding,
+        ReadResult.NotFound => FileNotFound,
+        ReadResult.AccessDenied => FileAccessDenied,
+        _ => FileReadFailed,
+    };
 
     private static string Format(string template, params object[] values) =>
         string.Format(CultureInfo.InvariantCulture, template, values);

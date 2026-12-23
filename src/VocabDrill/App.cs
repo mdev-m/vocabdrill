@@ -235,7 +235,7 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
         var result = FileReader.Read(row.File.Path);
         if (result is not ReadResult.Exercises exercises)
         {
-            WriteLine(ReadingMessage(result));
+            WriteLine(Messages.ReadFailure(result));
             return;
         }
 
@@ -247,17 +247,6 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
 
         Practice(row, exercises, repetitions, shuffle);
     }
-
-    private static string ReadingMessage(ReadResult result) => result switch
-    {
-        ReadResult.Empty => Messages.FileEmpty,
-        ReadResult.InvalidStructure invalid => Messages.FileInvalidStructure(invalid.Line),
-        ReadResult.NotesNotClosed notClosed => Messages.NotesNotClosed(notClosed.Line),
-        ReadResult.InvalidEncoding => Messages.FileInvalidEncoding,
-        ReadResult.NotFound => Messages.FileNotFound,
-        ReadResult.AccessDenied => Messages.FileAccessDenied,
-        _ => Messages.FileReadFailed,
-    };
 
     private int? AskRepetitions()
     {

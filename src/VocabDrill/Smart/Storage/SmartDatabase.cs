@@ -21,6 +21,7 @@ internal sealed class SmartDatabase : IDisposable
         {
             DataSource = Path.Combine(dataFolder.FullName, DatabaseFileName),
             Pooling = false,
+            DefaultTimeout = 5,
         }.ToString();
         var connection = new SqliteConnection(connectionString);
         connection.Open();

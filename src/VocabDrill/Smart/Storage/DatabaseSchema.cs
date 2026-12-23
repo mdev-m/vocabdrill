@@ -68,6 +68,11 @@ internal static class DatabaseSchema
     internal static MigrationResult Migrate(SqliteConnection connection, IReadOnlyList<string> migrations)
     {
         var version = UserVersion(connection);
+        if (version < 0)
+        {
+            return MigrationResult.Failed;
+        }
+
         if (version > migrations.Count)
         {
             return MigrationResult.NewerSchema;

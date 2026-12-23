@@ -6,10 +6,13 @@ internal static class SuccessRates
 
     internal static double ExerciseRate(IEnumerable<AttemptDay> days)
     {
-        var rated = days.OrderByDescending(day => day.Date).Take(RatedDates).ToList();
-        var correct = rated.Sum(day => day.Correct);
-        var attempts = correct + rated.Sum(day => day.Wrong);
-        return attempts == 0 ? 0d : (double)correct / attempts;
+        var newestFirst = new NewestFirstDays();
+        foreach (var day in days.OrderByDescending(day => day.Date))
+        {
+            newestFirst.Add(day.Correct, day.Wrong);
+        }
+
+        return newestFirst.Rate;
     }
 
     internal static double VocabularyRate(IEnumerable<double> exerciseRates)
@@ -19,4 +22,22 @@ internal static class SuccessRates
     }
 
     internal static int Percent(double rate) => (int)decimal.Floor((decimal)rate * 100);
+
+    internal sealed class NewestFirstDays
+    {
+        private int _dates;
+        private int _correct;
+        private int _wrong;
+
+        internal double Rate => _correct + _wrong == 0 ? 0d : (double)_correct / (_correct + _wrong);
+
+        internal void Add(int correct, int wrong)
+        {
+            if (_dates++ < RatedDates)
+            {
+                _correct += correct;
+                _wrong += wrong;
+            }
+        }
+    }
 }

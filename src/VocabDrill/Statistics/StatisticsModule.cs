@@ -8,7 +8,6 @@ namespace VocabDrill;
 internal static class StatisticsModule
 {
     private const string StatisticsFileName = "statistics.json";
-    private const string DateFormat = "yyyy-MM-dd";
     private const string FileIdField = "FileId";
     private const string FileCompletionsField = "FileCompletions";
     private const string TotalPracticeSecondsField = "TotalPracticeSeconds";
@@ -186,10 +185,10 @@ internal static class StatisticsModule
         writer.WriteEndObject();
     }
 
-    internal static string FormatDate(DateOnly date) => date.ToString(DateFormat, CultureInfo.InvariantCulture);
+    internal static string FormatDate(DateOnly date) => date.ToString(IsoDate.Format, CultureInfo.InvariantCulture);
 
     private static bool TryParseDate(string text, out DateOnly date) =>
-        DateOnly.TryParseExact(text, DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
+        DateOnly.TryParseExact(text, IsoDate.Format, CultureInfo.InvariantCulture, DateTimeStyles.None, out date);
 
     private static bool TryParse(ReadOnlyMemory<byte> bytes, [NotNullWhen(true)] out List<StatisticsRecord>? records)
     {

@@ -50,15 +50,24 @@ internal static class SqliteCommands
         Func<SqliteDataReader, T> map,
         params SqliteParameter[] parameters)
     {
+        var rows = new List<T>();
+        ForEachRow(connection, sql, reader => rows.Add(map(reader)), transaction, parameters);
+        return rows;
+    }
+
+    internal static void ForEachRow(
+        SqliteConnection connection,
+        string sql,
+        Action<SqliteDataReader> visit,
+        SqliteTransaction? transaction = null,
+        params SqliteParameter[] parameters)
+    {
         using var command = Create(connection, sql, transaction, parameters);
         using var reader = command.ExecuteReader();
-        var rows = new List<T>();
         while (reader.Read())
         {
-            rows.Add(map(reader));
+            visit(reader);
         }
-
-        return rows;
     }
 
     private static SqliteCommand Create(

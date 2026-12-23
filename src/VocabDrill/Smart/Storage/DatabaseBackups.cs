@@ -7,7 +7,6 @@ internal static class DatabaseBackups
     private const string Prefix = DatabaseFileNames.BackupPrefix;
     private const string Extension = DatabaseFileNames.Extension;
     private const string TemporaryExtension = ".tmp";
-    private const string DateFormat = "yyyy-MM-dd";
     private const int KeptBackups = 5;
 
     internal static IReadOnlyList<string> NewestFirst(string folder) =>
@@ -23,7 +22,7 @@ internal static class DatabaseBackups
     internal static void Write(string databasePath, string folder, DateOnly today)
     {
         Directory.CreateDirectory(folder);
-        var target = Path.Combine(folder, $"{Prefix}{today.ToString(DateFormat, CultureInfo.InvariantCulture)}{Extension}");
+        var target = Path.Combine(folder, $"{Prefix}{today.ToString(IsoDate.Format, CultureInfo.InvariantCulture)}{Extension}");
         if (!File.Exists(target))
         {
             Copy(databasePath, target);
@@ -69,7 +68,7 @@ internal static class DatabaseBackups
     private static DateOnly? DateInName(string path)
     {
         var name = Path.GetFileNameWithoutExtension(path);
-        return DateOnly.TryParseExact(name[Prefix.Length..], DateFormat, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
+        return DateOnly.TryParseExact(name[Prefix.Length..], IsoDate.Format, CultureInfo.InvariantCulture, DateTimeStyles.None, out var date)
             ? date
             : null;
     }

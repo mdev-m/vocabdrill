@@ -347,6 +347,35 @@ public sealed class VocabularySummaryRowsTests : IDisposable
         Assert.Equal(2, summary.Words);
     }
 
+    [Fact]
+    public void Load_ArchivedVocabulary_ReturnsItsSummary()
+    {
+        var food = SmartRows.InsertSyncedVocabulary(_database.Connection, "7f3a9c2e", "food", isArchived: true);
+        Day(Exercise(food, 1, "cat", "chat"), "2026-12-20", 1, 0);
+        Exercise(food, 2, "summer", "été");
+
+        var summary = Load()[food];
+
+        Assert.Equal(new VocabularySummary(2, 0.5, new DateOnly(2026, 12, 20)), summary);
+    }
+
+    [Fact]
+    public void Load_ExerciseReferencedByTwoCombinedVocabularies_CountsInBoth()
+    {
+        var food = Food();
+        var cat = Exercise(food, 1, "cat", "chat");
+        Day(cat, "2026-12-20", 1, 0);
+        var summer = Exercise(food, 2, "summer", "été");
+        var first = Combined("food Combined 1", cat, summer);
+        var second = Combined("food Combined 2", cat);
+
+        var summaries = Load();
+
+        Assert.Equal(
+            [new VocabularySummary(2, 0.5, new DateOnly(2026, 12, 20)), new VocabularySummary(1, 1d, new DateOnly(2026, 12, 20))],
+            [summaries[first], summaries[second]]);
+    }
+
     private IReadOnlyDictionary<long, VocabularySummary> Load() => new VocabularySummaryRows(_database.Connection).Load();
 
     private long Food() => SmartRows.InsertSyncedVocabulary(_database.Connection, "7f3a9c2e", "food");
@@ -357,9 +386,11 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     private void Day(long exerciseId, string date, long correct, long wrong) =>
         SmartRows.InsertExerciseDay(_database.Connection, new ExerciseDayRow(exerciseId, date, correct, wrong));
 
-    private long Combined(params long[] exerciseIds)
+    private long Combined(params long[] exerciseIds) => Combined("food Combined 1", exerciseIds);
+
+    private long Combined(string name, params long[] exerciseIds)
     {
-        var combined = SmartRows.InsertCombinedVocabulary(_database.Connection, "food Combined 1");
+        var combined = SmartRows.InsertCombinedVocabulary(_database.Connection, name);
         for (var index = 0; index < exerciseIds.Length; index++)
         {
             SmartRows.InsertCombinedExercise(_database.Connection, combined, exerciseIds[index], index + 1);

@@ -11,6 +11,25 @@ internal static class SqliteFile
         return connection;
     }
 
+    public static void CreateFailingQuickCheck(string path)
+    {
+        using (var connection = Open(path))
+        {
+            Execute(connection, "CREATE TABLE Word (Original TEXT, Translation TEXT)");
+            Execute(
+                connection,
+                """
+                INSERT INTO Word
+                WITH RECURSIVE Number (Value) AS (SELECT 1 UNION ALL SELECT Value + 1 FROM Number WHERE Value < 300)
+                SELECT 'summer' || Value || printf('%.100c', 'x'), 'été' FROM Number
+                """);
+        }
+
+        using var stream = new FileStream(path, FileMode.Open, FileAccess.Write);
+        stream.Seek(8192, SeekOrigin.Begin);
+        stream.Write(Enumerable.Repeat((byte)0xFF, 200).ToArray());
+    }
+
     public static void Execute(SqliteConnection connection, string sql)
     {
         using var command = connection.CreateCommand();

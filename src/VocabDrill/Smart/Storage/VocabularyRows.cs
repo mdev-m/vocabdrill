@@ -15,7 +15,7 @@ internal sealed class VocabularyRows(SqliteConnection connection, SqliteTransact
         """;
     private const string UpdateCategory = "UPDATE Vocabulary SET CategoryId = $categoryId WHERE Id = $id";
     private const string MarkSyncedMissing = "UPDATE Vocabulary SET IsMissing = 1 WHERE IsCombined = 0";
-    private const string MarkPathFound = "UPDATE Vocabulary SET IsMissing = 0 WHERE IsCombined = 0 AND Path = $path";
+    private const string MarkPathFound = "UPDATE Vocabulary SET IsMissing = 0 WHERE IsCombined = 0 AND Path = $path RETURNING FileId";
 
     internal long? FindByFileId(string fileId) =>
         SqliteCommands.Scalar(connection, SelectByFileId, transaction, new SqliteParameter("$fileId", fileId)) is { } id
@@ -53,6 +53,6 @@ internal sealed class VocabularyRows(SqliteConnection connection, SqliteTransact
 
     internal void MarkAllSyncedMissing() => SqliteCommands.Execute(connection, MarkSyncedMissing, transaction);
 
-    internal void MarkFoundAt(string path) =>
-        SqliteCommands.Execute(connection, MarkPathFound, transaction, new SqliteParameter("$path", path));
+    internal string? MarkFoundAt(string path) =>
+        SqliteCommands.Scalar(connection, MarkPathFound, transaction, new SqliteParameter("$path", path)) as string;
 }

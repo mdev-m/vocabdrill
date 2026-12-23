@@ -157,7 +157,5 @@ internal static class MenuBuilder
 
     private static IEnumerable<T> Sorted<T>(IEnumerable<T> entries)
         where T : FileSystemInfo =>
-        entries
-            .OrderBy(entry => entry.Name, StringComparer.InvariantCultureIgnoreCase)
-            .ThenBy(entry => entry.Name, StringComparer.Ordinal);
+        entries.OrderBy(entry => entry.Name, NameOrder.Instance);
 }

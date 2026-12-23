@@ -143,34 +143,22 @@ internal static partial class ConfigurationModule
             AutoPlay: autoPlay,
             PlayAtStart: playAtStart,
             DisplayVocabularyOnStart: displayVocabularyOnStart,
-            AutoTips: autoTips)
-        {
-            Mode = mode,
-            SessionWordsAmount = sessionWordsAmount,
-            SuccessRateForSuccess = successRateForSuccess,
-        };
+            AutoTips: autoTips,
+            Mode: mode,
+            SessionWordsAmount: sessionWordsAmount,
+            SuccessRateForSuccess: successRateForSuccess);
     }
 
     private static bool TryGetOptionalMode(JsonElement root, out AppMode mode)
     {
         mode = Defaults.DefaultConfig.Mode;
-        if (!root.TryGetProperty(nameof(Config.Mode), out _))
-        {
-            return true;
-        }
-
-        if (!JsonFields.TryGetString(root, nameof(Config.Mode), out var text))
+        if (!JsonFields.TryGetOptionalString(root, nameof(Config.Mode), mode.ToString(), out var text)
+            || !Enum.GetNames<AppMode>().Contains(text, StringComparer.Ordinal))
         {
             return false;
         }
 
-        var match = Enum.GetValues<AppMode>().Where(candidate => string.Equals(candidate.ToString(), text, StringComparison.Ordinal)).ToList();
-        if (match.Count == 0)
-        {
-            return false;
-        }
-
-        mode = match[0];
+        mode = Enum.Parse<AppMode>(text);
         return true;
     }
 

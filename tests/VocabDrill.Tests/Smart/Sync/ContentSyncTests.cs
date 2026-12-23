@@ -1,5 +1,6 @@
 using System.Runtime.Versioning;
 using System.Text;
+using Microsoft.Data.Sqlite;
 using VocabDrill.Tests.Support;
 
 namespace VocabDrill.Tests;
@@ -1779,8 +1780,54 @@ public sealed class ContentSyncTests : IDisposable
             errors.Select(error => error.Path).ToList());
     }
 
+    [Fact]
+    public void Run_DatabaseLockedByAnotherConnection_ReturnsNoErrors()
+    {
+        CreateContentFile("French/food.txt", FoodWithId);
+        using var lockHolder = LockDatabase();
+
+        var errors = Sync();
+
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void Run_DatabaseLockedByAnotherConnection_StoresNoVocabulary()
+    {
+        CreateContentFile("French/food.txt", FoodWithId);
+        using (LockDatabase())
+        {
+            Sync();
+        }
+
+        Assert.Empty(Vocabularies());
+    }
+
+    [Fact]
+    public void Run_AfterLockedRunAndLockReleased_StoresVocabulary()
+    {
+        CreateContentFile("French/food.txt", FoodWithId);
+        using (LockDatabase())
+        {
+            Sync();
+        }
+
+        Sync();
+
+        Assert.Equal(FoodId, Assert.Single(Vocabularies()).FileId);
+    }
+
     private IReadOnlyList<SyncError> Sync(params string[] newIds) =>
         ContentSync.Run(_database, _folder.Path, new ScriptedIds(newIds).Next);
+
+    private SqliteConnection LockDatabase()
+    {
+        _database.Connection.DefaultTimeout = 1;
+        SqliteFile.Execute(_database.Connection, "PRAGMA busy_timeout = 0");
+        var connection = SqliteFile.Open(_database.Connection.DataSource);
+        SqliteFile.Execute(connection, "BEGIN IMMEDIATE");
+        return connection;
+    }
 
     private IReadOnlyList<VocabularyRow> Vocabularies() => SmartRows.Vocabularies(_database.Connection);
 

@@ -31,6 +31,10 @@ public sealed class AppModeTests : IDisposable
     private const string DatabaseNewer =
         "The database was created by a newer version of vocabdrill. Press Enter to exit.";
 
+    private const string FirstPageLine = "1–100 of 101. Press → for the next page.";
+
+    private const string LastPageLine = "101–101 of 101. Press ← for the previous page.";
+
     private const string NoPracticeTimes =
         "Today practice time: 0 minutes\n"
         + "Week practice time: 0 minutes\n"
@@ -61,6 +65,8 @@ public sealed class AppModeTests : IDisposable
     private readonly ManualTimeProvider _clock = new();
 
     public void Dispose() => _folder.Dispose();
+
+    private string BackupsPath => Path.Combine(_folder.Path, ".vocabdrill", "backups");
 
     private string DatabasePath => Path.Combine(_folder.Path, ".vocabdrill", "vocabdrill.db");
 
@@ -376,8 +382,199 @@ public sealed class AppModeTests : IDisposable
         Assert.Equal(before, File.ReadAllBytes(DatabasePath));
     }
 
+    [Fact]
+    public void Run_ModeBothTwoDatabaseOfNewerSchema_PrintsDatabaseNewerAndExitsOnEnter()
+    {
+        WriteConfig("Both");
+        AddAnimals();
+        CreateDatabaseOfNewerSchema();
+        _terminal.Type("2").Press(Keys.Enter, Keys.Char('x'), Keys.Enter, Keys.Char('y'));
+
+        CreateApp().Run();
+
+        Assert.Equal(1, _terminal.RemainingKeys);
+        Assert.EndsWith(ModePrompt + "2\n" + DatabaseNewer + ExitSequence, _terminal.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartWindowNarrowerThan80AndFileWithInvalidLine_ShowsNarrowWindowThenSyncErrorAboveWelcome()
+    {
+        WriteConfig("Smart");
+        AddFile("French/food.txt", "c1d2e3f4", "cat\tchat", "broken");
+        _terminal.Width = 79;
+        _terminal.QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.StartsWith(
+            MenuClear
+            + NarrowWindow + "\n"
+            + "French/food.txt: Invalid file structure on line 3. Each line must be: original<Tab>translation.\n"
+            + Welcome + "\n",
+            FromFirstMenuClear(),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartWindowNarrowerThan80_ShowsNarrowWindowAboveWelcomeOfSmartMenu()
+    {
+        WriteConfig("Smart");
+        AddAnimals();
+        _terminal.Width = 79;
+        _terminal.QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.StartsWith(MenuClear + NarrowWindow + "\n" + Welcome + "\n\n" + SmartHeader + "\n", FromFirstMenuClear(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeBothOneWindowNarrowerThan80_ShowsFileMenuWithoutNarrowWindow()
+    {
+        WriteConfig("Both");
+        AddAnimals();
+        _terminal.Width = 79;
+        _terminal.Type("1").Press(Keys.Enter, Keys.Escape).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(
+            ModePrompt + "1\n" + MenuClear + Welcome + "\n\n" + FileHeader + "\n",
+            _terminal.Output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeBothTwoWindowNarrowerThan80_ShowsSmartMenuWithoutNarrowWindow()
+    {
+        WriteConfig("Both");
+        AddAnimals();
+        _terminal.Width = 79;
+        _terminal.Type("2").Press(Keys.Enter, Keys.Escape).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(ModePrompt + "2\n" + SmartAnimalsMenu, _terminal.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartRightArrowOnFirstPage_ClearsScreenAndShowsSecondPageThenPrompt()
+    {
+        WriteConfig("Smart");
+        AddPagedFiles();
+        _terminal.Press(Keys.RightArrow).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.EndsWith(
+            SmartPrompt
+            + MenuClear + Welcome + "\n\n"
+            + SmartHeader + "\n"
+            + Underline + "\n"
+            + "101    file101" + Spaces(36) + "1      0%\n"
+            + LastPageLine + "\n"
+            + "\n"
+            + NoPracticeTimes
+            + SmartPrompt + QuitAnswered + ExitSequence,
+            _terminal.Output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartLeftArrowOnSecondPage_ClearsScreenAndShowsFirstPageThenPrompt()
+    {
+        WriteConfig("Smart");
+        AddPagedFiles();
+        _terminal.Press(Keys.RightArrow, Keys.LeftArrow).QuitMenu();
+
+        CreateApp().Run();
+
+        var lastScreen = LastMenuScreen();
+        Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
+        Assert.Contains("\n1      file001" + Spaces(36) + "1      0%\n", lastScreen, StringComparison.Ordinal);
+        Assert.EndsWith(
+            FirstPageLine + "\n\n" + NoPracticeTimes + SmartPrompt + QuitAnswered + ExitSequence,
+            lastScreen,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartLeftArrowOnFirstPage_IsIgnoredAndInputContinues()
+    {
+        WriteConfig("Smart");
+        AddPagedFiles();
+        _terminal.Press(Keys.LeftArrow).Type("drinks").Press(Keys.Enter).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Equal(1, Occurrences(_terminal.Output, Welcome));
+        Assert.EndsWith(
+            FirstPageLine + "\n\n" + NoPracticeTimes
+            + SmartPrompt + "drinks\nVocabulary not found.\n" + SmartPrompt + QuitAnswered + ExitSequence,
+            _terminal.Output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartRightArrowOnLastPage_IsIgnoredAndInputContinues()
+    {
+        WriteConfig("Smart");
+        AddPagedFiles();
+        _terminal.Press(Keys.RightArrow, Keys.RightArrow).Type("drinks").Press(Keys.Enter).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Equal(2, Occurrences(_terminal.Output, Welcome));
+        Assert.EndsWith(
+            LastPageLine + "\n\n" + NoPracticeTimes
+            + SmartPrompt + "drinks\nVocabulary not found.\n" + SmartPrompt + QuitAnswered + ExitSequence,
+            _terminal.Output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartUnknownVocabulary_PrintsVocabularyNotFoundAndPromptsAgain()
+    {
+        WriteConfig("Smart");
+        AddAnimals();
+        _terminal.Type("xyz").Press(Keys.Enter).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.EndsWith(
+            SmartPrompt + "xyz\nVocabulary not found.\n" + SmartPrompt + QuitAnswered + ExitSequence,
+            _terminal.Output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeBothTwoTwice_OpensDatabaseOnlyOnce()
+    {
+        WriteConfig("Both");
+        AddAnimals();
+        CreateDatabase();
+        _terminal
+            .Type("2").Press(Keys.Enter, Keys.Escape)
+            .Do(() => Directory.Delete(BackupsPath, true))
+            .Type("2").Press(Keys.Enter, Keys.Escape)
+            .QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.False(Directory.Exists(BackupsPath));
+    }
+
     private App CreateApp() =>
         new(_folder.Path, _terminal, new SayEngine(FakeProcessRunner.Succeeding(Voices)), new FakeAudioPlayer(), _clock, _random, true);
+
+    private string LastMenuScreen()
+    {
+        var output = _terminal.Output;
+        return output[(output.LastIndexOf(MenuClear, StringComparison.Ordinal) + MenuClear.Length)..];
+    }
+
+    private static int Occurrences(string text, string value) =>
+        (text.Length - text.Replace(value, string.Empty, StringComparison.Ordinal).Length) / value.Length;
 
     private string FromFirstMenuClear()
     {
@@ -412,6 +609,17 @@ public sealed class AppModeTests : IDisposable
     {
         using var database = Assert.IsType<DatabaseOpen.Opened>(SmartDatabase.Open(_folder.Path, _clock)).Database;
         SmartRows.InsertSession(database.Connection, savedAt, practiceSeconds);
+    }
+
+    private void CreateDatabase() =>
+        Assert.IsType<DatabaseOpen.Opened>(SmartDatabase.Open(_folder.Path, _clock)).Database.Dispose();
+
+    private void AddPagedFiles()
+    {
+        for (var number = 1; number <= 101; number++)
+        {
+            AddFile($"file{number:D3}.txt", $"{number:x8}", "cat\tchat");
+        }
     }
 
     private void CreateDatabaseOfNewerSchema()

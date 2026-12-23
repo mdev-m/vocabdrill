@@ -161,7 +161,10 @@ Accents and diacritics are significant: `e`, `é`, `è`, `ê` are different lett
   "AutoPlay": false,
   "PlayAtStart": true,
   "DisplayVocabularyOnStart": true,
-  "AutoTips": false
+  "AutoTips": false,
+  "Mode": "Smart",
+  "SessionWordsAmount": 20,
+  "SuccessRateForSuccess": 80
 }
 ```
 
@@ -176,6 +179,7 @@ Accents and diacritics are significant: `e`, `é`, `è`, `ê` are different lett
 | PlayAtStart | `true` or `false`; optional, a missing field means `true` | With AutoPlay `true`: `true` speaks the exercise when it appears, `false` speaks it after the answer (§12.2); ignored while AutoPlay is `false` |
 | DisplayVocabularyOnStart | `true` or `false`; optional, a missing field means `true` | Print the file's originals and translations before the first exercise (§10.2) |
 | AutoTips | `true` or `false`; optional, a missing field means `false` | Print each exercise's tip when the exercise appears, instead of on `tt` (§10.6) |
+| Mode, SessionWordsAmount, SuccessRateForSuccess | optional; rules and defaults in spec-smart S14 | Smart mode (spec-smart S14) |
 
 - The file is valid when it is a JSON object containing all fields except the optional ones, with valid values. Unknown fields are ignored. Integers must be JSON integers (`5.0` is invalid), strings must be JSON strings, booleans must be JSON `true` or `false`, and `null` is invalid. A UTF-8 BOM is accepted.
 - A Theme name is matched case-sensitively; a name containing `/` is invalid.

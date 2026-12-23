@@ -10,6 +10,9 @@ internal static partial class ConfigurationModule
 {
     private const int MinimumCount = 1;
     private const int MaximumCount = 99;
+    private const int MaximumSessionWordsAmount = 999;
+    private const int MinimumPercent = 0;
+    private const int MaximumPercent = 100;
 
     private static readonly JsonWriterOptions CompletedFileFormat = new()
     {
@@ -123,6 +126,9 @@ internal static partial class ConfigurationModule
             || !JsonFields.TryGetOptionalBoolean(root, nameof(Config.PlayAtStart), Defaults.DefaultConfig.PlayAtStart, out var playAtStart)
             || !JsonFields.TryGetOptionalBoolean(root, nameof(Config.DisplayVocabularyOnStart), Defaults.DefaultConfig.DisplayVocabularyOnStart, out var displayVocabularyOnStart)
             || !JsonFields.TryGetOptionalBoolean(root, nameof(Config.AutoTips), Defaults.DefaultConfig.AutoTips, out var autoTips)
+            || !TryGetOptionalMode(root, out var mode)
+            || !JsonFields.TryGetOptionalInt32InRange(root, nameof(Config.SessionWordsAmount), MinimumCount, MaximumSessionWordsAmount, Defaults.DefaultConfig.SessionWordsAmount, out var sessionWordsAmount)
+            || !JsonFields.TryGetOptionalInt32InRange(root, nameof(Config.SuccessRateForSuccess), MinimumPercent, MaximumPercent, Defaults.DefaultConfig.SuccessRateForSuccess, out var successRateForSuccess)
             || !TargetLanguagePattern().IsMatch(targetLanguage))
         {
             return null;
@@ -137,7 +143,35 @@ internal static partial class ConfigurationModule
             AutoPlay: autoPlay,
             PlayAtStart: playAtStart,
             DisplayVocabularyOnStart: displayVocabularyOnStart,
-            AutoTips: autoTips);
+            AutoTips: autoTips)
+        {
+            Mode = mode,
+            SessionWordsAmount = sessionWordsAmount,
+            SuccessRateForSuccess = successRateForSuccess,
+        };
+    }
+
+    private static bool TryGetOptionalMode(JsonElement root, out AppMode mode)
+    {
+        mode = Defaults.DefaultConfig.Mode;
+        if (!root.TryGetProperty(nameof(Config.Mode), out _))
+        {
+            return true;
+        }
+
+        if (!JsonFields.TryGetString(root, nameof(Config.Mode), out var text))
+        {
+            return false;
+        }
+
+        var match = Enum.GetValues<AppMode>().Where(candidate => string.Equals(candidate.ToString(), text, StringComparison.Ordinal)).ToList();
+        if (match.Count == 0)
+        {
+            return false;
+        }
+
+        mode = match[0];
+        return true;
     }
 
     private static bool IsKnownTheme(string theme, string themesFolder)

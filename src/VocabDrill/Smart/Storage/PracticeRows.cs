@@ -20,8 +20,11 @@ internal sealed class PracticeRows(SqliteConnection connection)
 
     internal PracticeContent Load(long vocabularyId) =>
         new(
-            (string)SqliteCommands.Scalar(connection, SelectNotes, null, VocabularyParameter(vocabularyId))!,
+            Notes(vocabularyId),
             SqliteCommands.Query(connection, SelectLiveMembers, null, Item, VocabularyParameter(vocabularyId)));
+
+    private string Notes(long vocabularyId) =>
+        SqliteCommands.Scalar(connection, SelectNotes, null, VocabularyParameter(vocabularyId)) as string ?? string.Empty;
 
     private static SqliteParameter VocabularyParameter(long vocabularyId) => new("$vocabularyId", vocabularyId);
 

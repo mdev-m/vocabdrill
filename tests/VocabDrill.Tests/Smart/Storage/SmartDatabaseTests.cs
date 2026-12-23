@@ -19,13 +19,22 @@ public sealed class SmartDatabaseTests : IDisposable
 
     private static readonly byte[] TextBytes = "summer\tété\n"u8.ToArray();
 
+    private static readonly string[] FourNewestOlderBackupsAndTodays =
+        ["vocabdrill-2026-12-16.db", "vocabdrill-2026-12-17.db", "vocabdrill-2026-12-18.db", "vocabdrill-2026-12-19.db", TodaysBackup];
+
     private static readonly string[] SmartTables = ["Category", "CombinedExercise", "Exercise", "ExerciseDay", "Session", "Vocabulary"];
 
     private const string InsertCategory = "INSERT INTO Category (Name, IsCombined, IsCollapsed) VALUES ('Français', 0, 0)";
 
+    private const string SelectCategoryNames = "SELECT Name FROM Category";
+
     private static readonly FixedTimeProvider Clock = new(
         new DateTimeOffset(2026, 12, 23, 14, 30, 5, TimeSpan.Zero),
         TimeZoneInfo.Utc);
+
+    private static readonly FixedTimeProvider NearMidnightClock = new(
+        new DateTimeOffset(2026, 3, 4, 22, 5, 7, TimeSpan.Zero),
+        TimeZoneInfo.CreateCustomTimeZone("vocabdrill-test", TimeSpan.FromHours(11), "vocabdrill-test", "vocabdrill-test"));
 
     private string DataFolder => Path.Combine(_folder.Path, ".vocabdrill");
 
@@ -64,9 +73,7 @@ public sealed class SmartDatabaseTests : IDisposable
     {
         using var database = OpenDatabase();
 
-        Assert.Equal(
-            ["Category", "CombinedExercise", "Exercise", "ExerciseDay", "Session", "Vocabulary"],
-            SqliteFile.Tables(database.Connection));
+        Assert.Equal(SmartTables, SqliteFile.Tables(database.Connection));
     }
 
     [Theory]
@@ -88,12 +95,12 @@ public sealed class SmartDatabaseTests : IDisposable
     {
         using (var first = OpenDatabase())
         {
-            SqliteFile.Execute(first.Connection, "INSERT INTO Category (Name, IsCombined, IsCollapsed) VALUES ('Français', 0, 0)");
+            SqliteFile.Execute(first.Connection, InsertCategory);
         }
 
         using var second = OpenDatabase();
 
-        Assert.Equal(["Français"], SqliteFile.Strings(second.Connection, "SELECT Name FROM Category"));
+        Assert.Equal(["Français"], SqliteFile.Strings(second.Connection, SelectCategoryNames));
     }
 
     [Fact]
@@ -193,11 +200,8 @@ public sealed class SmartDatabaseTests : IDisposable
     public void Open_TextDatabaseNearMidnight_NamesCorruptedFileWithLocalDateAndTime()
     {
         CreateTextDatabase();
-        var clock = new FixedTimeProvider(
-            new DateTimeOffset(2026, 3, 4, 22, 5, 7, TimeSpan.Zero),
-            TimeZoneInfo.CreateCustomTimeZone("vocabdrill-test", TimeSpan.FromHours(11), "vocabdrill-test", "vocabdrill-test"));
 
-        Assert.IsType<DatabaseOpen.Opened>(SmartDatabase.Open(_folder.Path, clock)).Database.Dispose();
+        Assert.IsType<DatabaseOpen.Opened>(SmartDatabase.Open(_folder.Path, NearMidnightClock)).Database.Dispose();
 
         Assert.True(File.Exists(Path.Combine(DataFolder, "vocabdrill.corrupted-2026-03-05-090507.db")));
     }
@@ -219,9 +223,7 @@ public sealed class SmartDatabaseTests : IDisposable
 
         using var database = OpenDatabase();
 
-        Assert.Equal(
-            ["Category", "CombinedExercise", "Exercise", "ExerciseDay", "Session", "Vocabulary"],
-            SqliteFile.Tables(database.Connection));
+        Assert.Equal(SmartTables, SqliteFile.Tables(database.Connection));
     }
 
     [Fact]
@@ -266,7 +268,7 @@ public sealed class SmartDatabaseTests : IDisposable
 
         using var database = OpenDatabase();
 
-        Assert.Equal(["summer"], SqliteFile.Strings(database.Connection, "SELECT Original FROM Word"));
+        Assert.Equal(["summer"], SqliteFile.Strings(database.Connection, WordTable.SelectOriginals));
     }
 
     [Fact]
@@ -301,7 +303,7 @@ public sealed class SmartDatabaseTests : IDisposable
 
         using var database = OpenDatabase();
 
-        Assert.Equal(["summer"], SqliteFile.Strings(database.Connection, "SELECT Original FROM Word"));
+        Assert.Equal(["summer"], SqliteFile.Strings(database.Connection, WordTable.SelectOriginals));
     }
 
     [Fact]
@@ -314,7 +316,7 @@ public sealed class SmartDatabaseTests : IDisposable
 
         using var database = OpenDatabase();
 
-        Assert.Equal(["summer"], SqliteFile.Strings(database.Connection, "SELECT Original FROM Word"));
+        Assert.Equal(["summer"], SqliteFile.Strings(database.Connection, WordTable.SelectOriginals));
     }
 
     [Fact]
@@ -327,7 +329,7 @@ public sealed class SmartDatabaseTests : IDisposable
 
         using var database = OpenDatabase();
 
-        Assert.Equal(["cat"], SqliteFile.Strings(database.Connection, "SELECT Original FROM Word"));
+        Assert.Equal(["cat"], SqliteFile.Strings(database.Connection, WordTable.SelectOriginals));
     }
 
     [Fact]
@@ -339,9 +341,7 @@ public sealed class SmartDatabaseTests : IDisposable
 
         using var database = OpenDatabase();
 
-        Assert.Equal(
-            ["Category", "CombinedExercise", "Exercise", "ExerciseDay", "Session", "Vocabulary"],
-            SqliteFile.Tables(database.Connection));
+        Assert.Equal(SmartTables, SqliteFile.Tables(database.Connection));
     }
 
     [Fact]
@@ -397,7 +397,7 @@ public sealed class SmartDatabaseTests : IDisposable
         var before = File.ReadAllBytes(backup);
         using (var connection = SqliteFile.Open(DatabasePath))
         {
-            SqliteFile.Execute(connection, "INSERT INTO Word VALUES ('cat', 'chat')");
+            WordTable.Insert(connection, "cat", "chat");
         }
 
         OpenDatabase().Dispose();
@@ -441,16 +441,12 @@ public sealed class SmartDatabaseTests : IDisposable
     public void Open_ValidDatabaseWithFiveOlderBackups_DeletesOldestBackup()
     {
         CreateWordDatabase();
-        CreateWordBackup("vocabdrill-2026-12-19.db", "cat", "chat");
-        CreateWordBackup("vocabdrill-2026-12-15.db", "cat", "chat");
-        CreateWordBackup("vocabdrill-2026-12-18.db", "cat", "chat");
-        CreateWordBackup("vocabdrill-2026-12-16.db", "cat", "chat");
-        CreateWordBackup("vocabdrill-2026-12-17.db", "cat", "chat");
+        CreateCatBackups("vocabdrill-2026-12-19.db", "vocabdrill-2026-12-15.db", "vocabdrill-2026-12-18.db", "vocabdrill-2026-12-16.db", "vocabdrill-2026-12-17.db");
 
         OpenDatabase().Dispose();
 
         Assert.Equal(
-            ["vocabdrill-2026-12-16.db", "vocabdrill-2026-12-17.db", "vocabdrill-2026-12-18.db", "vocabdrill-2026-12-19.db", TodaysBackup],
+            FourNewestOlderBackupsAndTodays,
             BackupFiles().Select(Path.GetFileName));
     }
 
@@ -458,15 +454,12 @@ public sealed class SmartDatabaseTests : IDisposable
     public void Open_ValidDatabaseWithFourOlderBackups_KeepsAllBackups()
     {
         CreateWordDatabase();
-        CreateWordBackup("vocabdrill-2026-12-19.db", "cat", "chat");
-        CreateWordBackup("vocabdrill-2026-12-18.db", "cat", "chat");
-        CreateWordBackup("vocabdrill-2026-12-17.db", "cat", "chat");
-        CreateWordBackup("vocabdrill-2026-12-16.db", "cat", "chat");
+        CreateCatBackups("vocabdrill-2026-12-19.db", "vocabdrill-2026-12-18.db", "vocabdrill-2026-12-17.db", "vocabdrill-2026-12-16.db");
 
         OpenDatabase().Dispose();
 
         Assert.Equal(
-            ["vocabdrill-2026-12-16.db", "vocabdrill-2026-12-17.db", "vocabdrill-2026-12-18.db", "vocabdrill-2026-12-19.db", TodaysBackup],
+            FourNewestOlderBackupsAndTodays,
             BackupFiles().Select(Path.GetFileName));
     }
 
@@ -474,18 +467,14 @@ public sealed class SmartDatabaseTests : IDisposable
     public void Open_ValidDatabaseWithFiveOlderBackups_KeepsUnrelatedFileInBackups()
     {
         CreateWordDatabase();
-        CreateWordBackup("vocabdrill-2026-12-19.db", "cat", "chat");
-        CreateWordBackup("vocabdrill-2026-12-18.db", "cat", "chat");
-        CreateWordBackup("vocabdrill-2026-12-17.db", "cat", "chat");
-        CreateWordBackup("vocabdrill-2026-12-16.db", "cat", "chat");
-        CreateWordBackup("vocabdrill-2026-12-15.db", "cat", "chat");
+        CreateCatBackups("vocabdrill-2026-12-19.db", "vocabdrill-2026-12-18.db", "vocabdrill-2026-12-17.db", "vocabdrill-2026-12-16.db", "vocabdrill-2026-12-15.db");
         var notes = Path.Combine(BackupsFolder, "notes.txt");
         File.WriteAllText(notes, "été");
 
         OpenDatabase().Dispose();
 
         Assert.Equal(
-            ["notes.txt", "vocabdrill-2026-12-16.db", "vocabdrill-2026-12-17.db", "vocabdrill-2026-12-18.db", "vocabdrill-2026-12-19.db", TodaysBackup],
+            ["notes.txt", .. FourNewestOlderBackupsAndTodays],
             Directory.GetFiles(BackupsFolder).Select(Path.GetFileName).Order(StringComparer.Ordinal));
     }
 
@@ -506,9 +495,7 @@ public sealed class SmartDatabaseTests : IDisposable
 
         using var database = OpenDatabase();
 
-        Assert.Equal(
-            ["Category", "CombinedExercise", "Exercise", "ExerciseDay", "Session", "Vocabulary"],
-            SqliteFile.Tables(database.Connection));
+        Assert.Equal(SmartTables, SqliteFile.Tables(database.Connection));
     }
 
     [Fact]
@@ -517,9 +504,9 @@ public sealed class SmartDatabaseTests : IDisposable
         _folder.CreateFile("summer", ".vocabdrill");
         using var database = OpenDatabase();
 
-        SqliteFile.Execute(database.Connection, "INSERT INTO Category (Name, IsCombined, IsCollapsed) VALUES ('Français', 0, 0)");
+        SqliteFile.Execute(database.Connection, InsertCategory);
 
-        Assert.Equal(["Français"], SqliteFile.Strings(database.Connection, "SELECT Name FROM Category"));
+        Assert.Equal(["Français"], SqliteFile.Strings(database.Connection, SelectCategoryNames));
     }
 
     [Fact]
@@ -541,9 +528,7 @@ public sealed class SmartDatabaseTests : IDisposable
 
         using var database = OpenDatabase();
 
-        Assert.Equal(
-            ["Category", "CombinedExercise", "Exercise", "ExerciseDay", "Session", "Vocabulary"],
-            SqliteFile.Tables(database.Connection));
+        Assert.Equal(SmartTables, SqliteFile.Tables(database.Connection));
     }
 
     [Fact]
@@ -638,8 +623,7 @@ public sealed class SmartDatabaseTests : IDisposable
             SqliteFile.Execute(database.Connection, InsertCategory);
         }
 
-        using var connection = SqliteFile.Open(DatabasePath);
-        Assert.Equal(["Français"], SqliteFile.Strings(connection, "SELECT Name FROM Category"));
+        Assert.Equal(["Français"], CategoryNamesInDatabaseFile());
     }
 
     [Fact]
@@ -665,8 +649,7 @@ public sealed class SmartDatabaseTests : IDisposable
             SqliteFile.Execute(database.Connection, InsertCategory);
         }
 
-        using var connection = SqliteFile.Open(DatabasePath);
-        Assert.Equal(["Français"], SqliteFile.Strings(connection, "SELECT Name FROM Category"));
+        Assert.Equal(["Français"], CategoryNamesInDatabaseFile());
     }
 
     [Fact]
@@ -703,8 +686,7 @@ public sealed class SmartDatabaseTests : IDisposable
             SqliteFile.Execute(database.Connection, InsertCategory);
         }
 
-        using var connection = SqliteFile.Open(DatabasePath);
-        Assert.Equal(["Français"], SqliteFile.Strings(connection, "SELECT Name FROM Category"));
+        Assert.Equal(["Français"], CategoryNamesInDatabaseFile());
     }
 
     [Fact]
@@ -722,17 +704,13 @@ public sealed class SmartDatabaseTests : IDisposable
     public void Open_ValidDatabaseWithFiveOlderBackupsAndLeftoverTemporaryBackup_KeepsFourNewestBackups()
     {
         CreateWordDatabase();
-        CreateWordBackup("vocabdrill-2026-12-19.db", "cat", "chat");
-        CreateWordBackup("vocabdrill-2026-12-18.db", "cat", "chat");
-        CreateWordBackup("vocabdrill-2026-12-17.db", "cat", "chat");
-        CreateWordBackup("vocabdrill-2026-12-16.db", "cat", "chat");
-        CreateWordBackup("vocabdrill-2026-12-15.db", "cat", "chat");
+        CreateCatBackups("vocabdrill-2026-12-19.db", "vocabdrill-2026-12-18.db", "vocabdrill-2026-12-17.db", "vocabdrill-2026-12-16.db", "vocabdrill-2026-12-15.db");
         CreateWordBackup("vocabdrill-2026-12-22.db.tmp", "summer", "été");
 
         OpenDatabase().Dispose();
 
         Assert.Equal(
-            ["vocabdrill-2026-12-16.db", "vocabdrill-2026-12-17.db", "vocabdrill-2026-12-18.db", "vocabdrill-2026-12-19.db", TodaysBackup],
+            FourNewestOlderBackupsAndTodays,
             BackupFiles().Select(Path.GetFileName));
     }
 
@@ -740,11 +718,8 @@ public sealed class SmartDatabaseTests : IDisposable
     public void Open_ValidDatabaseNearMidnight_NamesBackupWithLocalDate()
     {
         CreateWordDatabase();
-        var clock = new FixedTimeProvider(
-            new DateTimeOffset(2026, 3, 4, 22, 5, 7, TimeSpan.Zero),
-            TimeZoneInfo.CreateCustomTimeZone("vocabdrill-test", TimeSpan.FromHours(11), "vocabdrill-test", "vocabdrill-test"));
 
-        Assert.IsType<DatabaseOpen.Opened>(SmartDatabase.Open(_folder.Path, clock)).Database.Dispose();
+        Assert.IsType<DatabaseOpen.Opened>(SmartDatabase.Open(_folder.Path, NearMidnightClock)).Database.Dispose();
 
         Assert.Equal(["vocabdrill-2026-03-05.db"], BackupFiles().Select(Path.GetFileName));
     }
@@ -777,10 +752,7 @@ public sealed class SmartDatabaseTests : IDisposable
     private void CreateDatabaseOfVersion(int version)
     {
         _folder.CreateFolder(".vocabdrill");
-        using var connection = SqliteFile.Open(DatabasePath);
-        SqliteFile.Execute(connection, WordTable.Create);
-        SqliteFile.Execute(connection, WordTable.InsertSummer);
-        SqliteFile.SetUserVersion(connection, version);
+        WordTable.CreateFile(DatabasePath, "summer", "été", version);
     }
 
     private void CreateTextDatabase()
@@ -789,22 +761,22 @@ public sealed class SmartDatabaseTests : IDisposable
         File.WriteAllBytes(DatabasePath, TextBytes);
     }
 
-    private void CreateWordDatabase()
-    {
-        _folder.CreateFolder(".vocabdrill");
-        using var connection = SqliteFile.Open(DatabasePath);
-        SqliteFile.Execute(connection, WordTable.Create);
-        SqliteFile.Execute(connection, WordTable.InsertSummer);
-    }
+    private void CreateWordDatabase() => CreateDatabaseOfVersion(0);
 
     private string CreateWordBackup(string name, string original, string translation)
     {
         Directory.CreateDirectory(BackupsFolder);
         var path = Path.Combine(BackupsFolder, name);
-        using var connection = SqliteFile.Open(path);
-        SqliteFile.Execute(connection, WordTable.Create);
-        SqliteFile.Execute(connection, $"INSERT INTO Word VALUES ('{original}', '{translation}')");
+        WordTable.CreateFile(path, original, translation);
         return path;
+    }
+
+    private void CreateCatBackups(params string[] names)
+    {
+        foreach (var name in names)
+        {
+            CreateWordBackup(name, "cat", "chat");
+        }
     }
 
     private void CreateTextBackup(string name)
@@ -817,7 +789,7 @@ public sealed class SmartDatabaseTests : IDisposable
     {
         var connection = SqliteFile.Open(DatabasePath);
         SqliteFile.Execute(connection, "BEGIN EXCLUSIVE");
-        SqliteFile.Execute(connection, "INSERT INTO Word VALUES ('cat', 'chat')");
+        WordTable.Insert(connection, "cat", "chat");
         return connection;
     }
 
@@ -830,6 +802,12 @@ public sealed class SmartDatabaseTests : IDisposable
     }
 
     private static byte[] JournalBytes(string suffix) => Encoding.UTF8.GetBytes($"summer{suffix}\tété\n");
+
+    private IReadOnlyList<string> CategoryNamesInDatabaseFile()
+    {
+        using var connection = SqliteFile.Open(DatabasePath);
+        return SqliteFile.Strings(connection, SelectCategoryNames);
+    }
 
     private string[] CorruptedFiles() => Directory.GetFiles(DataFolder, "vocabdrill.corrupted-*");
 

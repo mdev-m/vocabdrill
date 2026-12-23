@@ -1,3 +1,5 @@
+using Microsoft.Data.Sqlite;
+
 namespace VocabDrill;
 
 internal static class ContentSync
@@ -5,6 +7,18 @@ internal static class ContentSync
     internal static IReadOnlyList<SyncError> Run(SmartDatabase database, string appFolder, Func<string> newId)
     {
         var files = ScanFiles(appFolder, newId);
+        try
+        {
+            return Store(database, appFolder, files);
+        }
+        catch (SqliteException)
+        {
+            return [];
+        }
+    }
+
+    private static List<SyncError> Store(SmartDatabase database, string appFolder, List<SyncedFile> files)
+    {
         using var transaction = database.Connection.BeginTransaction();
         var vocabularies = new VocabularyRows(database.Connection, transaction);
         var categories = new CategoryRows(database.Connection, transaction);

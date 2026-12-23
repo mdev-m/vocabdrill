@@ -1,5 +1,4 @@
 using System.Globalization;
-using System.Text;
 
 namespace VocabDrill;
 
@@ -9,10 +8,9 @@ internal static class SmartMenuLayout
     private const int NameWidth = 41;
     private const int WordsWidth = 5;
     private const int SuccessWidth = 7;
-    private const int ColumnGap = 2;
-    private static readonly Paging Pages = new(100);
+    private static readonly int[] ColumnWidths = [NumberWidth, NameWidth, WordsWidth, SuccessWidth];
 
-    internal static int PageCount(SmartMenu menu) => Pages.PageCount(VocabularyCount(menu));
+    internal static int PageCount(SmartMenu menu) => MenuScreen.Pages.PageCount(VocabularyCount(menu));
 
     internal static IReadOnlyList<MenuLine> Render(
         SmartMenu menu,
@@ -21,30 +19,44 @@ internal static class SmartMenuLayout
         PracticeTotals totals,
         IReadOnlyList<string> messages)
     {
-        var lines = MenuLayout.Opening(messages, HeaderLine());
+        var lines = MenuScreen.Opening(messages, HeaderLine());
         AddList(lines, menu, page, successRateForSuccess);
-        MenuLayout.AddClosing(lines, Pages.PageLine(VocabularyCount(menu), page), totals);
+        MenuScreen.AddClosing(lines, MenuScreen.Pages.PageLine(VocabularyCount(menu), page), totals);
         return lines;
     }
 
-    internal static string HeaderLine() => Columns("No.", "Vocabulary", "Words", "Success", "Last practiced");
+    internal static string HeaderLine() =>
+        MenuScreen.Columns(ColumnWidths, ["No.", "Vocabulary", "Words", "Success", "Last practiced"]);
 
     internal static string RowLine(SmartMenuEntry.Vocabulary row) =>
-        Columns(
-            MenuLayout.Number(row.Number),
-            TextLayout.Cut(row.Name, NameWidth),
-            MenuLayout.Number(row.Summary.Words),
-            MenuLayout.Number(SuccessRates.Percent(row.Summary.SuccessRate)) + "%",
-            row.Summary.LastPracticed?.ToString(IsoDate.Format, CultureInfo.InvariantCulture) ?? string.Empty);
+        MenuScreen.Columns(
+            ColumnWidths,
+            [
+                InvariantNumber.Format(row.Number),
+                TextLayout.Cut(row.Name, NameWidth),
+                InvariantNumber.Format(row.Summary.Words),
+                InvariantNumber.Format(SuccessRates.Percent(row.Summary.SuccessRate)) + "%",
+                row.Summary.LastPracticed?.ToString(IsoDate.Format, CultureInfo.InvariantCulture) ?? string.Empty,
+            ]);
 
     private static void AddList(List<MenuLine> lines, SmartMenu menu, int page, int successRateForSuccess)
     {
         if (menu.Entries.Count == 0)
         {
-            lines.Add(MenuLayout.Plain(Messages.NoVocabularies));
+            lines.Add(MenuLine.Plain(Messages.NoVocabularies));
             return;
         }
 
+        foreach (var entry in PageEntries(menu, page))
+        {
+            lines.Add(entry is SmartMenuEntry.Vocabulary row
+                ? new MenuLine(RowLine(row), SuccessRates.IsSuccess(row.Summary.SuccessRate, successRateForSuccess))
+                : Separator((SmartMenuEntry.Category)entry));
+        }
+    }
+
+    private static IEnumerable<SmartMenuEntry> PageEntries(SmartMenu menu, int page)
+    {
         var vocabularies = 0;
         SmartMenuEntry.Category? category = null;
         var categoryShown = false;
@@ -57,20 +69,20 @@ internal static class SmartMenuLayout
                     categoryShown = PageOf(next, vocabularies) == page;
                     if (categoryShown)
                     {
-                        lines.Add(Separator(next));
+                        yield return next;
                     }
 
                     break;
                 case SmartMenuEntry.Vocabulary row:
-                    if (Pages.PageOf(vocabularies++) == page)
+                    if (MenuScreen.Pages.PageOf(vocabularies++) == page)
                     {
                         if (category is not null && !categoryShown)
                         {
-                            lines.Add(Separator(category));
+                            yield return category;
                             categoryShown = true;
                         }
 
-                        lines.Add(new MenuLine(RowLine(row), SuccessRates.IsSuccess(row.Summary.SuccessRate, successRateForSuccess)));
+                        yield return row;
                     }
 
                     break;
@@ -80,22 +92,11 @@ internal static class SmartMenuLayout
 
     private static int PageOf(SmartMenuEntry.Category category, int vocabulariesBefore) =>
         category.IsCollapsed
-            ? Pages.PageOf(Math.Max(0, vocabulariesBefore - 1))
-            : Pages.PageOf(vocabulariesBefore);
+            ? MenuScreen.Pages.PageOf(Math.Max(0, vocabulariesBefore - 1))
+            : MenuScreen.Pages.PageOf(vocabulariesBefore);
 
     private static MenuLine Separator(SmartMenuEntry.Category category) =>
-        MenuLayout.Plain(TextLayout.SeparatorLine($"{MenuLayout.Number(category.Number)}. {category.Name}"));
+        MenuLine.Plain(TextLayout.SeparatorLine($"{InvariantNumber.Format(category.Number)}. {category.Name}"));
 
     private static int VocabularyCount(SmartMenu menu) => menu.Entries.OfType<SmartMenuEntry.Vocabulary>().Count();
-
-    private static string Columns(string number, string name, string words, string success, string lastPracticed)
-    {
-        var line = new StringBuilder()
-            .Append(TextLayout.PadRight(number, NumberWidth + ColumnGap))
-            .Append(TextLayout.PadRight(name, NameWidth + ColumnGap))
-            .Append(TextLayout.PadRight(words, WordsWidth + ColumnGap))
-            .Append(TextLayout.PadRight(success, SuccessWidth + ColumnGap))
-            .Append(lastPracticed);
-        return line.ToString().TrimEnd(' ');
-    }
 }

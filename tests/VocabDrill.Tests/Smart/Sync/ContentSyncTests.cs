@@ -366,7 +366,7 @@ public sealed class ContentSyncTests : IDisposable
         Sync(NewId);
 
         Assert.Equal(
-            [FoodId, NewId],
+            [NewId, FoodId],
             Vocabularies().Select(vocabulary => vocabulary.FileId).Order(StringComparer.Ordinal));
     }
 

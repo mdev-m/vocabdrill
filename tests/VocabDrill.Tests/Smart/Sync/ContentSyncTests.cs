@@ -867,6 +867,16 @@ public sealed class ContentSyncTests : IDisposable
     }
 
     [Fact]
+    public void Run_NewFileInArchiveWithFileNotes_StoresVocabularyNotes()
+    {
+        CreateContentFile("Archive/food.txt", FoodHeader + "----\nla nourriture\n----\ncat\tchat\n");
+
+        Sync();
+
+        Assert.Equal("la nourriture", Assert.Single(Vocabularies()).Notes);
+    }
+
+    [Fact]
     public void Run_SameIdInsideAndOutsideArchive_TakesExercisesFromFileOutside()
     {
         CreateContentFile("French/food.txt", FoodHeader + "cat\tchat\n");
@@ -1015,11 +1025,7 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_RemovedLineRestored_KeepsExerciseIdAndClearsRemoved()
     {
-        WriteFood("cat\tchat\ndog\tchien\n");
-        Sync();
-        var cat = Assert.Single(Exercises(), exercise => exercise.Original == "cat").Id;
-        WriteFood("dog\tchien\n");
-        Sync();
+        var cat = SyncCatAndDogThenDeleteCat();
 
         WriteFood("cat\tchat\ndog\tchien\n");
         Sync();
@@ -1030,10 +1036,7 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_RemovedLineRestored_AddsNoExercise()
     {
-        WriteFood("cat\tchat\ndog\tchien\n");
-        Sync();
-        WriteFood("dog\tchien\n");
-        Sync();
+        SyncCatAndDogThenDeleteCat();
 
         WriteFood("cat\tchat\ndog\tchien\n");
         Sync();
@@ -1085,6 +1088,101 @@ public sealed class ContentSyncTests : IDisposable
         Assert.Equal(
             [(first, 2L, "summer", "été", false), (second, 1L, "summer", "l'été", false)],
             ExerciseRowsWithIds());
+    }
+
+    [Fact]
+    public void Run_RemovedLineRestoredWithNewTranslation_KeepsExerciseIdAndClearsRemoved()
+    {
+        var cat = SyncCatAndDogThenDeleteCat();
+
+        WriteFood("cat\tun chat\ndog\tchien\n");
+        Sync();
+
+        Assert.Equal((1L, "cat", "un chat", false), Summary(ExerciseWithId(cat)));
+    }
+
+    [Fact]
+    public void Run_RemovedAndLiveExerciseWithSameOriginalAtSamePosition_MatchesLiveExercise()
+    {
+        var (removed, live) = SyncSummerPairThenDeleteEte();
+
+        WriteFood("summer\ten été\n");
+        Sync();
+
+        Assert.Equal(
+            [(removed, 1L, "summer", "été", true), (live, 1L, "summer", "en été", false)],
+            ExerciseRowsWithIds());
+    }
+
+    [Fact]
+    public void Run_RemovedAndLiveExerciseWithSameOriginalAtSamePosition_KeepsAttempts()
+    {
+        var (removed, live) = SyncSummerPairThenDeleteEte();
+        ExerciseDayRow[] days = [new(removed, "2026-12-21", 2, 1), new(live, "2026-12-22", 4, 0)];
+        foreach (var day in days)
+        {
+            SmartRows.InsertExerciseDay(_database.Connection, day);
+        }
+
+        WriteFood("summer\ten été\n");
+        Sync();
+
+        Assert.Equal(days, SmartRows.ExerciseDays(_database.Connection));
+    }
+
+    [Fact]
+    public void Run_LiveExercisesWithSameOriginalAfterSwap_MatchesExerciseAtPosition1()
+    {
+        WriteFood("summer\tété\nsummer\tl'été\n");
+        Sync();
+        var (first, second) = TwoExerciseIds();
+        WriteFood("summer\tl'été\nsummer\tété\n");
+        Sync();
+
+        WriteFood("summer\ten été\n");
+        Sync();
+
+        Assert.Equal(
+            [(first, 2L, "summer", "été", true), (second, 1L, "summer", "en été", false)],
+            ExerciseRowsWithIds());
+    }
+
+    [Fact]
+    public void Run_TwoIdenticalLines_CreateTwoExercises()
+    {
+        WriteFood("cat\tchat\ncat\tchat\n");
+
+        Sync();
+
+        Assert.Equal([(1L, "cat", "chat", false), (2L, "cat", "chat", false)], ExerciseLines());
+    }
+
+    [Fact]
+    public void Run_TwoIdenticalLinesTwice_KeepsBothExercises()
+    {
+        WriteFood("cat\tchat\ncat\tchat\n");
+        Sync();
+        var (first, second) = TwoExerciseIds();
+
+        WriteFood("cat\tchat\ncat\tchat\n");
+        Sync();
+
+        Assert.Equal(
+            [(first, 1L, "cat", "chat", false), (second, 2L, "cat", "chat", false)],
+            ExerciseRowsWithIds());
+    }
+
+    [Fact]
+    public void Run_OriginalDifferingInInnerWhitespace_KeepsExercise()
+    {
+        WriteFood("a  cat\tchat\n");
+        Sync();
+        var id = Assert.Single(Exercises()).Id;
+
+        WriteFood("a cat\tun chat\n");
+        Sync();
+
+        Assert.Equal([(id, 1L, "a cat", "un chat", false)], ExerciseRowsWithIds());
     }
 
     [Fact]
@@ -1184,6 +1282,19 @@ public sealed class ContentSyncTests : IDisposable
         Sync();
 
         Assert.Equal("original", ExerciseWithId(id).SpokenSide);
+    }
+
+    [Fact]
+    public void Run_SpeakLineDeleted_StoresTranslationSpokenSideOnMatchedExercise()
+    {
+        WriteFood("# vocabdrill-speak: original\ncat\tchat\n");
+        Sync();
+        var id = Assert.Single(Exercises()).Id;
+
+        WriteFood("cat\tchat\n");
+        Sync();
+
+        Assert.Equal("translation", ExerciseWithId(id).SpokenSide);
     }
 
     [Fact]
@@ -1290,6 +1401,26 @@ public sealed class ContentSyncTests : IDisposable
         WriteFood("cat\tchat\n");
         Sync();
         return Assert.Single(Exercises()).Id;
+    }
+
+    private long SyncCatAndDogThenDeleteCat()
+    {
+        WriteFood("cat\tchat\ndog\tchien\n");
+        Sync();
+        var cat = Assert.Single(Exercises(), exercise => exercise.Original == "cat").Id;
+        WriteFood("dog\tchien\n");
+        Sync();
+        return cat;
+    }
+
+    private (long Removed, long Live) SyncSummerPairThenDeleteEte()
+    {
+        WriteFood("summer\tété\nsummer\tl'été\n");
+        Sync();
+        var (first, second) = TwoExerciseIds();
+        WriteFood("summer\tl'été\n");
+        Sync();
+        return (first, second);
     }
 
     private string WriteFood(string lines) => CreateContentFile("French/food.txt", FoodHeader + lines);

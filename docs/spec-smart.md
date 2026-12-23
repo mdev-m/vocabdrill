@@ -265,7 +265,7 @@ After `Practice time: {time}` at the finish, and after Esc → y, print `Save th
 | 5 | `New only: words you do not know yet` | New exercises, random order |
 | 6 | `Review known: well-known words not practiced for the longest time` | Known exercises, last practice date ascending |
 
-Ties are ordered at random.
+Ties are ordered at random. By last practice date, an exercise never practiced counts as the oldest.
 
 ### S9.2 Pool and duplicates
 

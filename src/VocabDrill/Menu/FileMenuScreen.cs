@@ -42,31 +42,11 @@ internal sealed class FileMenuScreen(MenuServices services, MenuChrome chrome, C
     private void ShowStatistics()
     {
         var records = StatisticsModule.Load(Services.AppFolder, Services.TimeProvider);
-        var days = StatisticsModule.PracticeDays(records);
-        var totalSeconds = StatisticsModule.Totals(records, Services.TimeProvider.LocalToday()).TotalSeconds;
-        var pageCount = StatisticsScreen.PageCount(days, totalSeconds);
-        var page = 0;
-        DrawStatistics(days, totalSeconds, page);
-        while (InputReader.ReadPageKey(Terminal) is not InputLine.Escaped and var key)
-        {
-            var target = key is InputLine.NextPage ? page + 1 : page - 1;
-            if (Paging.IsPage(target, pageCount))
-            {
-                page = target;
-                DrawStatistics(days, totalSeconds, page);
-            }
-        }
-
+        StatisticsScreenLoop.Run(
+            Terminal,
+            StatisticsModule.PracticeDays(records),
+            StatisticsModule.Totals(records, Services.TimeProvider.LocalToday()).TotalSeconds);
         Redraw(0);
-    }
-
-    private void DrawStatistics(IReadOnlyList<DayPractice> days, long totalSeconds, int page)
-    {
-        Terminal.Write(ThemeModule.ClearScreen);
-        foreach (var line in StatisticsScreen.Render(days, totalSeconds, page))
-        {
-            Terminal.WriteLine(line);
-        }
     }
 
     private void OpenFile(MenuRow row)

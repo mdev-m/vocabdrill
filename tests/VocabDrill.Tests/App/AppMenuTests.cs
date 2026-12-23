@@ -2502,7 +2502,8 @@ public sealed class AppMenuTests : IDisposable
             $"  \"FileCompletionsForSuccess\": {completionsForSuccess},\n" +
             $"  \"Theme\": \"{theme}\",\n" +
             "  \"TargetLanguage\": \"fr_FR\",\n" +
-            $"  \"Voice\": \"{voice}\"" +
+            $"  \"Voice\": \"{voice}\",\n" +
+            "  \"Mode\": \"Simple\"" +
             (autoPlay is null ? string.Empty : $",\n  \"AutoPlay\": {autoPlay}") +
             (playAtStart is null ? string.Empty : $",\n  \"PlayAtStart\": {playAtStart}") +
             (displayVocabularyOnStart is null ? string.Empty : $",\n  \"DisplayVocabularyOnStart\": {displayVocabularyOnStart}") +

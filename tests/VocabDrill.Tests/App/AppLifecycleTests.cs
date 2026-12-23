@@ -6,6 +6,8 @@ public sealed class AppLifecycleTests : IDisposable
 {
     private const string Prompt = "Enter a file name or number: ";
 
+    private const string SmartPrompt = "Enter a vocabulary name or number: ";
+
     private const string TranslationPrompt = "\u001b[38;2;154;154;154mEnter the translation:\u001b[38;2;255;255;255m ";
 
     private const string ConfigExit =
@@ -67,7 +69,7 @@ public sealed class AppLifecycleTests : IDisposable
     }
 
     [Fact]
-    public void Run_ConfigInvalidAndYesThenEscYesAtMenuPrompt_EndsWithAnswerThenExitSequence()
+    public void Run_ConfigInvalidAndYesThenEscYesAtSmartMenuPrompt_EndsWithAnswerThenExitSequence()
     {
         _folder.CreateFolder("configuration");
         _folder.CreateFile("not json", "configuration/config.json");
@@ -77,7 +79,7 @@ public sealed class AppLifecycleTests : IDisposable
 
         app.Run();
 
-        Assert.EndsWith(Prompt + QuitQuestion + "y\n" + ExitSequence, _terminal.Output, StringComparison.Ordinal);
+        Assert.EndsWith(SmartPrompt + QuitQuestion + "y\n" + ExitSequence, _terminal.Output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -299,7 +301,8 @@ public sealed class AppLifecycleTests : IDisposable
             "  \"FileCompletionsForSuccess\": 3,\n" +
             "  \"Theme\": \"Dark\",\n" +
             "  \"TargetLanguage\": \"fr_FR\",\n" +
-            "  \"Voice\": \"Thomas\"\n" +
+            "  \"Voice\": \"Thomas\",\n" +
+            "  \"Mode\": \"Simple\"\n" +
             "}\n",
             "configuration/config.json");
     }

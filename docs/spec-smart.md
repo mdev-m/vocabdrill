@@ -137,7 +137,7 @@ Every time the smart menu is shown (S6), before it is drawn, the database is syn
 - A file without an ID after this step (for example a read-only file, decision 45) is not synced.
 - A vocabulary is found by its File ID. A file whose ID has no vocabulary creates one. A file renamed or moved keeps its vocabulary.
 - When a file outside `Archive/` and a file inside it have the same ID, the file outside owns the vocabulary; the file inside is not synced.
-- A file whose ID cannot be read (§5.5: not readable or not UTF-8) keeps the vocabulary whose `Path` is its path: that vocabulary is not missing, and the file is reported as a failed read (S4.3).
+- A file whose ID cannot be read (§5.5: not readable or not UTF-8) keeps the vocabulary whose `Path` is its path: that vocabulary is not missing, no other file with its File ID takes it over, and the file is reported as a failed read (S4.3).
 
 ### S4.3 Vocabulary fields
 

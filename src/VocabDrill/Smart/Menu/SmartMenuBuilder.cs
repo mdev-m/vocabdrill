@@ -8,34 +8,45 @@ internal static class SmartMenuBuilder
         var categories = rows.LoadCategories();
         var summaries = new VocabularySummaryRows(database.Connection).Load();
         var vocabularies = rows.LoadVocabularies();
-        var shown = vocabularies
+
+        var shown = Order(vocabularies, summaries);
+        var groups = shown.GroupBy(vocabulary => vocabulary.CategoryId);
+        return new SmartMenu(Emit(groups, categories, summaries));
+    }
+
+    private static IEnumerable<MenuVocabularyRow> Order(
+        IReadOnlyList<MenuVocabularyRow> vocabularies,
+        IReadOnlyDictionary<long, VocabularySummary> summaries) =>
+        vocabularies
             .Where(vocabulary => !vocabulary.IsCombined)
             .OrderBy(vocabulary => vocabulary.Path, ContentPathOrder.Instance)
             .Concat(vocabularies
                 .Where(vocabulary => vocabulary.IsCombined && summaries[vocabulary.Id].Words > 0)
                 .OrderBy(vocabulary => vocabulary.Name, NameOrder.Instance));
 
+    private static List<SmartMenuEntry> Emit(
+        IEnumerable<IGrouping<long?, MenuVocabularyRow>> groups,
+        IReadOnlyDictionary<long, MenuCategoryRow> categories,
+        IReadOnlyDictionary<long, VocabularySummary> summaries)
+    {
         var entries = new List<SmartMenuEntry>();
         var categoryNumber = 0;
         var vocabularyNumber = 0;
-        foreach (var group in shown.GroupBy(vocabulary => vocabulary.CategoryId))
+        foreach (var group in groups)
         {
-            var collapsed = false;
             if (group.Key is { } categoryId)
             {
                 var category = categories[categoryId];
-                collapsed = category.IsCollapsed;
                 entries.Add(new SmartMenuEntry.Category(
                     ++categoryNumber,
                     category.Id,
                     category.Name,
                     category.IsCombined,
                     category.IsCollapsed));
-            }
-
-            if (collapsed)
-            {
-                continue;
+                if (category.IsCollapsed)
+                {
+                    continue;
+                }
             }
 
             foreach (var vocabulary in group)
@@ -49,6 +60,6 @@ internal static class SmartMenuBuilder
             }
         }
 
-        return new SmartMenu(entries);
+        return entries;
     }
 }

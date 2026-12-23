@@ -26,6 +26,6 @@ internal sealed class ContentPathOrder : IComparer<string>
             }
         }
 
-        return left.Length.CompareTo(right.Length);
+        return 0;
     }
 }

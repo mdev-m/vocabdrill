@@ -10,9 +10,7 @@ public sealed class ExerciseDayRowsTests : IDisposable
 
     private static readonly DateOnly Today = new(2026, 12, 23);
 
-    private readonly TemporaryFolder _folder = new();
-
-    private readonly SmartDatabase _database;
+    private readonly TemporaryDatabase _store = new(Clock);
 
     private readonly long _cat;
 
@@ -20,17 +18,12 @@ public sealed class ExerciseDayRowsTests : IDisposable
 
     public ExerciseDayRowsTests()
     {
-        _database = Assert.IsType<DatabaseOpen.Opened>(SmartDatabase.Open(_folder.Path, Clock)).Database;
-        var food = SmartRows.InsertSyncedVocabulary(_database.Connection, "7f3a9c2e", "food");
-        _cat = SmartRows.InsertExercise(_database.Connection, food, 1, "cat", "chat");
-        _summer = SmartRows.InsertExercise(_database.Connection, food, 2, "summer", "été");
+        var food = SmartRows.InsertSyncedVocabulary(_store.Connection, "7f3a9c2e", "food");
+        _cat = SmartRows.InsertExercise(_store.Connection, food, 1, "cat", "chat");
+        _summer = SmartRows.InsertExercise(_store.Connection, food, 2, "summer", "été");
     }
 
-    public void Dispose()
-    {
-        _database.Dispose();
-        _folder.Dispose();
-    }
+    public void Dispose() => _store.Dispose();
 
     [Fact]
     public void AddAttempt_FirstCorrectOfDay_AddsRowWithCorrect1()
@@ -71,7 +64,7 @@ public sealed class ExerciseDayRowsTests : IDisposable
     [Fact]
     public void AddAttempt_ExistingRowOfDay_AddsToStoredCounts()
     {
-        SmartRows.InsertExerciseDay(_database.Connection, new ExerciseDayRow(_cat, "2026-12-23", 5, 1));
+        SmartRows.InsertExerciseDay(_store.Connection, new ExerciseDayRow(_cat, "2026-12-23", 5, 1));
 
         Rows().AddAttempt(_cat, Today, correct: false);
 
@@ -110,7 +103,7 @@ public sealed class ExerciseDayRowsTests : IDisposable
         Assert.Equal("2027-03-04", Assert.Single(Days()).Date);
     }
 
-    private ExerciseDayRows Rows() => new(_database.Connection);
+    private ExerciseDayRows Rows() => new(_store.Connection);
 
-    private IReadOnlyList<ExerciseDayRow> Days() => SmartRows.ExerciseDays(_database.Connection);
+    private IReadOnlyList<ExerciseDayRow> Days() => SmartRows.ExerciseDays(_store.Connection);
 }

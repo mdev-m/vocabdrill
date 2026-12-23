@@ -8,27 +8,16 @@ public sealed class SmartMenuBuilderTests : IDisposable
         new DateTimeOffset(2026, 12, 23, 14, 30, 5, TimeSpan.Zero),
         TimeZoneInfo.Utc);
 
-    private readonly TemporaryFolder _folder = new();
-
-    private readonly SmartDatabase _database;
+    private readonly TemporaryDatabase _store = new(Clock);
 
     private int _nextFileId;
 
-    public SmartMenuBuilderTests()
-    {
-        _database = Assert.IsType<DatabaseOpen.Opened>(SmartDatabase.Open(_folder.Path, Clock)).Database;
-    }
-
-    public void Dispose()
-    {
-        _database.Dispose();
-        _folder.Dispose();
-    }
+    public void Dispose() => _store.Dispose();
 
     [Fact]
     public void Build_NoVocabularies_ReturnsNoEntries()
     {
-        var menu = SmartMenuBuilder.Build(_database);
+        var menu = SmartMenuBuilder.Build(_store.Database);
 
         Assert.Empty(menu.Entries);
     }
@@ -39,7 +28,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         Synced("numbers.txt", null);
         Synced("greetings.txt", null);
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(["1 greetings", "2 numbers"], entries);
     }
@@ -51,7 +40,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         Synced("French/food.txt", french);
         Synced("numbers.txt", null);
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(["1 numbers", "== 1. French ==", "2 food"], entries);
     }
@@ -65,7 +54,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         Synced("French/food.txt", french);
         Synced("greetings.txt", null);
 
-        var numbers = SmartMenuBuilder.Build(_database).Entries.OfType<SmartMenuEntry.Vocabulary>().Select(row => row.Number);
+        var numbers = SmartMenuBuilder.Build(_store.Database).Entries.OfType<SmartMenuEntry.Vocabulary>().Select(row => row.Number);
 
         Assert.Equal([1, 2, 3], numbers);
     }
@@ -76,7 +65,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         Synced("food.txt", null);
         Synced("food and drink.txt", null);
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(["1 food and drink", "2 food"], entries);
     }
@@ -88,7 +77,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         Synced("French/grammar/adverbs/often.txt", french);
         Synced("French/grammar/zoo.txt", french);
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(["== 1. French ==", "1 zoo", "2 often"], entries);
     }
@@ -101,7 +90,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         Synced("French/grammar/irregular verbs.txt", french);
         Synced("French/verbs.txt", french);
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(["== 1. French ==", "1 verbs", "2 irregular verbs", "3 food"], entries);
     }
@@ -115,7 +104,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         Synced("French  z/zoo.txt", frenchZ);
         Synced("French  verbs/regular.txt", frenchVerbs);
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(["== 1. French verbs ==", "1 regular", "2 irregular", "== 2. French  z ==", "3 zoo"], entries);
     }
@@ -129,7 +118,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         Synced("French/food.txt", french);
         Synced("French/basics/greetings.txt", french);
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(["== 1. French ==", "1 food", "2 verbs", "3 greetings", "4 irregular verbs"], entries);
     }
@@ -142,7 +131,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         Synced("Travel/hotel.txt", travel);
         Synced("French/food.txt", french);
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(["== 1. French ==", "1 food", "== 2. Travel ==", "2 hotel"], entries);
     }
@@ -154,7 +143,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         Synced("French/Verbs.txt", french);
         Synced("French/food.txt", french);
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(["== 1. French ==", "1 food", "2 Verbs"], entries);
     }
@@ -166,7 +155,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         Synced("French/verbs.txt", french);
         Synced("French/Verbs.txt", french);
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(["== 1. French ==", "1 Verbs", "2 verbs"], entries);
     }
@@ -178,7 +167,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         Synced("French/fruit.txt", french);
         Synced("French/élève.txt", french);
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(["== 1. French ==", "1 élève", "2 fruit"], entries);
     }
@@ -189,7 +178,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         Synced("food.txt", null, isArchived: true);
         Synced("greetings.txt", null);
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(["1 greetings"], entries);
     }
@@ -200,7 +189,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         Synced("food.txt", null, isMissing: true);
         Synced("greetings.txt", null);
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(["1 greetings"], entries);
     }
@@ -214,7 +203,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         Synced("French/verbs.txt", french, isMissing: true);
         Synced("Travel/hotel.txt", travel);
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(["== 1. Travel ==", "1 hotel"], entries);
     }
@@ -225,7 +214,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         Category("French");
         Synced("greetings.txt", null);
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(["1 greetings"], entries);
     }
@@ -240,7 +229,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         Synced("French/verbs.txt", french);
         Synced("Travel/hotel.txt", travel);
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(["1 greetings", "== 1. French ==", "== 2. Travel ==", "2 hotel"], entries);
     }
@@ -251,7 +240,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         var french = Category("French", isCollapsed: true);
         Synced("French/food.txt", french);
 
-        var entries = SmartMenuBuilder.Build(_database).Entries;
+        var entries = SmartMenuBuilder.Build(_store.Database).Entries;
 
         Assert.Equal([new SmartMenuEntry.Category(1, french, "French", false, true)], entries);
     }
@@ -262,7 +251,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         var french = Category("French");
         Synced("French/food.txt", french);
 
-        var category = Assert.IsType<SmartMenuEntry.Category>(SmartMenuBuilder.Build(_database).Entries[0]);
+        var category = Assert.IsType<SmartMenuEntry.Category>(SmartMenuBuilder.Build(_store.Database).Entries[0]);
 
         Assert.Equal(new SmartMenuEntry.Category(1, french, "French", false, false), category);
     }
@@ -275,7 +264,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         Exercise(food, 2, "summer", "été");
         Day(Exercise(food, 3, "dog", "chien", isRemoved: true), "2026-12-22", 0, 4);
 
-        var entries = SmartMenuBuilder.Build(_database).Entries;
+        var entries = SmartMenuBuilder.Build(_store.Database).Entries;
 
         Assert.Equal(
             [new SmartMenuEntry.Vocabulary(1, food, "food", false, new VocabularySummary(2, 0.375, new DateOnly(2026, 12, 20)))],
@@ -288,7 +277,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         var food = Synced("food.txt", null);
         Exercise(food, 1, "cat", "chat", isRemoved: true);
 
-        var entries = SmartMenuBuilder.Build(_database).Entries;
+        var entries = SmartMenuBuilder.Build(_store.Database).Entries;
 
         Assert.Equal([new SmartMenuEntry.Vocabulary(1, food, "food", false, new VocabularySummary(0, 0d, null))], entries);
     }
@@ -296,13 +285,13 @@ public sealed class SmartMenuBuilderTests : IDisposable
     [Fact]
     public void Build_CombinedCategory_ComesLastAfterOrdinaryCategoriesWithNextNumber()
     {
-        var combinedCategory = SmartRows.InsertCombinedCategory(_database.Connection, isCollapsed: false);
+        var combinedCategory = SmartRows.InsertCombinedCategory(_store.Connection, isCollapsed: false);
         var french = Category("French");
         var food = Synced("French/food.txt", french);
         Synced("greetings.txt", null);
         Combined(combinedCategory, "food Combined 1", Exercise(food, 1, "cat", "chat"));
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(["1 greetings", "== 1. French ==", "2 food", "== 2. Combined ==", "3 food Combined 1"], entries);
     }
@@ -310,11 +299,11 @@ public sealed class SmartMenuBuilderTests : IDisposable
     [Fact]
     public void Build_CombinedCategory_ReturnsCategoryNamedCombinedAndMarkedCombined()
     {
-        var combinedCategory = SmartRows.InsertCombinedCategory(_database.Connection, isCollapsed: false);
+        var combinedCategory = SmartRows.InsertCombinedCategory(_store.Connection, isCollapsed: false);
         var food = Synced("food.txt", null, isArchived: true);
         Combined(combinedCategory, "food Combined 1", Exercise(food, 1, "cat", "chat"));
 
-        var category = Assert.IsType<SmartMenuEntry.Category>(SmartMenuBuilder.Build(_database).Entries[0]);
+        var category = Assert.IsType<SmartMenuEntry.Category>(SmartMenuBuilder.Build(_store.Database).Entries[0]);
 
         Assert.Equal(new SmartMenuEntry.Category(1, combinedCategory, "Combined", true, false), category);
     }
@@ -322,12 +311,12 @@ public sealed class SmartMenuBuilderTests : IDisposable
     [Fact]
     public void Build_FolderNamedCombined_IsAnOrdinaryCategoryBeforeTheCombinedCategory()
     {
-        var combinedCategory = SmartRows.InsertCombinedCategory(_database.Connection, isCollapsed: false);
+        var combinedCategory = SmartRows.InsertCombinedCategory(_store.Connection, isCollapsed: false);
         var folder = Category("Combined");
         var food = Synced("Combined/food.txt", folder);
         Combined(combinedCategory, "food Combined 1", Exercise(food, 1, "cat", "chat"));
 
-        var categories = SmartMenuBuilder.Build(_database).Entries.OfType<SmartMenuEntry.Category>();
+        var categories = SmartMenuBuilder.Build(_store.Database).Entries.OfType<SmartMenuEntry.Category>();
 
         Assert.Equal(
             [
@@ -340,11 +329,11 @@ public sealed class SmartMenuBuilderTests : IDisposable
     [Fact]
     public void Build_CollapsedCombinedCategory_ShowsSeparatorWithoutRows()
     {
-        var combinedCategory = SmartRows.InsertCombinedCategory(_database.Connection);
+        var combinedCategory = SmartRows.InsertCombinedCategory(_store.Connection);
         var food = Synced("food.txt", null);
         Combined(combinedCategory, "food Combined 1", Exercise(food, 1, "cat", "chat"));
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(["1 food", "== 1. Combined =="], entries);
     }
@@ -352,7 +341,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
     [Fact]
     public void Build_CombinedVocabularies_AreOrderedByName()
     {
-        var combinedCategory = SmartRows.InsertCombinedCategory(_database.Connection, isCollapsed: false);
+        var combinedCategory = SmartRows.InsertCombinedCategory(_store.Connection, isCollapsed: false);
         var food = Synced("food.txt", null, isArchived: true);
         var cat = Exercise(food, 1, "cat", "chat");
         Combined(combinedCategory, "food Combined 2", cat);
@@ -361,7 +350,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         Combined(combinedCategory, "food and verbs Combined 1", cat);
         Combined(combinedCategory, "Verbs Combined 1", cat);
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(
             [
@@ -378,7 +367,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
     [Fact]
     public void Build_CombinedVocabulary_TakesWordsRateAndLastPracticedFromItsLiveExercises()
     {
-        var combinedCategory = SmartRows.InsertCombinedCategory(_database.Connection, isCollapsed: false);
+        var combinedCategory = SmartRows.InsertCombinedCategory(_store.Connection, isCollapsed: false);
         var food = Synced("food.txt", null, isArchived: true);
         var cat = Exercise(food, 1, "cat", "chat");
         var summer = Exercise(food, 2, "summer", "été");
@@ -387,7 +376,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
         Day(dog, "2026-12-22", 1, 0);
         var combined = Combined(combinedCategory, "food Combined 1", cat, summer, dog);
 
-        var row = Assert.IsType<SmartMenuEntry.Vocabulary>(SmartMenuBuilder.Build(_database).Entries[1]);
+        var row = Assert.IsType<SmartMenuEntry.Vocabulary>(SmartMenuBuilder.Build(_store.Database).Entries[1]);
 
         Assert.Equal(
             new SmartMenuEntry.Vocabulary(1, combined, "food Combined 1", true, new VocabularySummary(2, 0.25, new DateOnly(2026, 12, 21))),
@@ -397,12 +386,12 @@ public sealed class SmartMenuBuilderTests : IDisposable
     [Fact]
     public void Build_CombinedVocabularyWithOnlyRemovedExercises_IsHidden()
     {
-        var combinedCategory = SmartRows.InsertCombinedCategory(_database.Connection, isCollapsed: false);
+        var combinedCategory = SmartRows.InsertCombinedCategory(_store.Connection, isCollapsed: false);
         var food = Synced("food.txt", null, isArchived: true);
         Combined(combinedCategory, "food Combined 1", Exercise(food, 1, "cat", "chat"));
         Combined(combinedCategory, "food Combined 2", Exercise(food, 2, "summer", "été", isRemoved: true));
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(["== 1. Combined ==", "1 food Combined 1"], entries);
     }
@@ -410,13 +399,13 @@ public sealed class SmartMenuBuilderTests : IDisposable
     [Fact]
     public void Build_CombinedVocabularyWithOnlyExercisesOfMissingVocabularies_IsHidden()
     {
-        var combinedCategory = SmartRows.InsertCombinedCategory(_database.Connection, isCollapsed: false);
+        var combinedCategory = SmartRows.InsertCombinedCategory(_store.Connection, isCollapsed: false);
         var food = Synced("food.txt", null, isArchived: true);
         var verbs = Synced("verbs.txt", null, isMissing: true);
         Combined(combinedCategory, "food Combined 1", Exercise(food, 1, "cat", "chat"));
         Combined(combinedCategory, "verbs Combined 1", Exercise(verbs, 1, "to eat", "manger"));
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(["== 1. Combined ==", "1 food Combined 1"], entries);
     }
@@ -424,13 +413,13 @@ public sealed class SmartMenuBuilderTests : IDisposable
     [Fact]
     public void Build_ArchivedCombinedVocabulary_IsHidden()
     {
-        var combinedCategory = SmartRows.InsertCombinedCategory(_database.Connection, isCollapsed: false);
+        var combinedCategory = SmartRows.InsertCombinedCategory(_store.Connection, isCollapsed: false);
         var food = Synced("food.txt", null, isArchived: true);
         var cat = Exercise(food, 1, "cat", "chat");
         Combined(combinedCategory, "food Combined 1", cat);
         Combined(combinedCategory, "food Combined 2", isArchived: true, cat);
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(["== 1. Combined ==", "1 food Combined 1"], entries);
     }
@@ -438,13 +427,13 @@ public sealed class SmartMenuBuilderTests : IDisposable
     [Fact]
     public void Build_CombinedCategoryWithoutShownVocabularies_IsHidden()
     {
-        var combinedCategory = SmartRows.InsertCombinedCategory(_database.Connection, isCollapsed: false);
+        var combinedCategory = SmartRows.InsertCombinedCategory(_store.Connection, isCollapsed: false);
         var food = Synced("food.txt", null);
         var cat = Exercise(food, 1, "cat", "chat");
         Combined(combinedCategory, "food Combined 1", isArchived: true, cat);
         Combined(combinedCategory, "food Combined 2", Exercise(food, 2, "summer", "été", isRemoved: true));
 
-        var entries = Describe(SmartMenuBuilder.Build(_database));
+        var entries = Describe(SmartMenuBuilder.Build(_store.Database));
 
         Assert.Equal(["1 food"], entries);
     }
@@ -458,13 +447,13 @@ public sealed class SmartMenuBuilderTests : IDisposable
         })];
 
     private long Category(string name, bool isCollapsed = false) =>
-        SmartRows.InsertCategory(_database.Connection, name, isCollapsed);
+        SmartRows.InsertCategory(_store.Connection, name, isCollapsed);
 
     private long Synced(string path, long? categoryId, bool isArchived = false, bool isMissing = false)
     {
         _nextFileId++;
         return SmartRows.InsertSyncedVocabularyAt(
-            _database.Connection,
+            _store.Connection,
             $"7f3a9c{_nextFileId:x2}",
             path,
             categoryId,
@@ -473,20 +462,20 @@ public sealed class SmartMenuBuilderTests : IDisposable
     }
 
     private long Exercise(long vocabularyId, long position, string original, string translation, bool isRemoved = false) =>
-        SmartRows.InsertExercise(_database.Connection, vocabularyId, position, original, translation, isRemoved);
+        SmartRows.InsertExercise(_store.Connection, vocabularyId, position, original, translation, isRemoved);
 
     private void Day(long exerciseId, string date, long correct, long wrong) =>
-        SmartRows.InsertExerciseDay(_database.Connection, new ExerciseDayRow(exerciseId, date, correct, wrong));
+        SmartRows.InsertExerciseDay(_store.Connection, new ExerciseDayRow(exerciseId, date, correct, wrong));
 
     private long Combined(long categoryId, string name, params long[] exerciseIds) =>
         Combined(categoryId, name, false, exerciseIds);
 
     private long Combined(long categoryId, string name, bool isArchived, params long[] exerciseIds)
     {
-        var combined = SmartRows.InsertCombinedVocabulary(_database.Connection, name, categoryId, isArchived);
+        var combined = SmartRows.InsertCombinedVocabulary(_store.Connection, name, categoryId, isArchived);
         for (var index = 0; index < exerciseIds.Length; index++)
         {
-            SmartRows.InsertCombinedExercise(_database.Connection, combined, exerciseIds[index], index + 1);
+            SmartRows.InsertCombinedExercise(_store.Connection, combined, exerciseIds[index], index + 1);
         }
 
         return combined;

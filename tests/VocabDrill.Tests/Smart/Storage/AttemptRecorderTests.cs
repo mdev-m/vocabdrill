@@ -6,9 +6,7 @@ public sealed class AttemptRecorderTests : IDisposable
 {
     private readonly ManualTimeProvider _clock = new();
 
-    private readonly TemporaryFolder _folder = new();
-
-    private readonly SmartDatabase _database;
+    private readonly TemporaryDatabase _store;
 
     private readonly PracticeItem _cat;
 
@@ -17,23 +15,13 @@ public sealed class AttemptRecorderTests : IDisposable
     public AttemptRecorderTests()
     {
         _clock.SetWallClock(new DateTimeOffset(2026, 12, 23, 14, 30, 5, TimeSpan.Zero));
-        _database = Assert.IsType<DatabaseOpen.Opened>(SmartDatabase.Open(_folder.Path, _clock)).Database;
-        var food = SmartRows.InsertSyncedVocabulary(_database.Connection, "7f3a9c2e", "food");
-        _cat = new PracticeItem(
-            SmartRows.InsertExercise(_database.Connection, food, 1, "cat", "chat"),
-            new Exercise("cat", "chat"),
-            SpokenSide.Translation);
-        _summer = new PracticeItem(
-            SmartRows.InsertExercise(_database.Connection, food, 2, "summer", "été"),
-            new Exercise("summer", "été"),
-            SpokenSide.Translation);
+        _store = new TemporaryDatabase(_clock);
+        var food = SmartRows.InsertSyncedVocabulary(_store.Connection, "7f3a9c2e", "food");
+        _cat = Item(food, 1, "cat", "chat");
+        _summer = Item(food, 2, "summer", "été");
     }
 
-    public void Dispose()
-    {
-        _database.Dispose();
-        _folder.Dispose();
-    }
+    public void Dispose() => _store.Dispose();
 
     [Theory]
     [InlineData(true, 1, 0)]
@@ -60,11 +48,8 @@ public sealed class AttemptRecorderTests : IDisposable
     [Fact]
     public void Record_TwoExercisesWithSameText_AddsAttemptOfTheAnsweredOne()
     {
-        var seasons = SmartRows.InsertSyncedVocabulary(_database.Connection, "0b1c2d3e", "seasons");
-        var otherCat = new PracticeItem(
-            SmartRows.InsertExercise(_database.Connection, seasons, 1, "cat", "chat"),
-            new Exercise("cat", "chat"),
-            SpokenSide.Translation);
+        var seasons = SmartRows.InsertSyncedVocabulary(_store.Connection, "0b1c2d3e", "seasons");
+        var otherCat = Item(seasons, 1, "cat", "chat");
         var recorder = Recorder(_cat, otherCat);
 
         recorder.Record(otherCat.Exercise, correct: true);
@@ -116,7 +101,7 @@ public sealed class AttemptRecorderTests : IDisposable
     {
         var recorder = Recorder(_cat, _summer);
 
-        using (DatabaseLock.Hold(_database.Connection))
+        using (DatabaseLock.Hold(_store.Connection))
         {
             recorder.Record(_cat.Exercise, correct: true);
         }
@@ -128,7 +113,7 @@ public sealed class AttemptRecorderTests : IDisposable
     public void Record_AfterLockReleased_AddsLaterAnswer()
     {
         var recorder = Recorder(_cat, _summer);
-        using (DatabaseLock.Hold(_database.Connection))
+        using (DatabaseLock.Hold(_store.Connection))
         {
             recorder.Record(_cat.Exercise, correct: true);
         }
@@ -138,7 +123,13 @@ public sealed class AttemptRecorderTests : IDisposable
         Assert.Equal([new ExerciseDayRow(_cat.Id, "2026-12-23", 0, 1)], Days());
     }
 
-    private AttemptRecorder Recorder(params PracticeItem[] items) => new(_database.Connection, _clock, items);
+    private AttemptRecorder Recorder(params PracticeItem[] items) => new(_store.Connection, _clock, items);
 
-    private IReadOnlyList<ExerciseDayRow> Days() => SmartRows.ExerciseDays(_database.Connection);
+    private PracticeItem Item(long vocabularyId, long position, string original, string translation) =>
+        new(
+            SmartRows.InsertExercise(_store.Connection, vocabularyId, position, original, translation),
+            new Exercise(original, translation),
+            SpokenSide.Translation);
+
+    private IReadOnlyList<ExerciseDayRow> Days() => SmartRows.ExerciseDays(_store.Connection);
 }

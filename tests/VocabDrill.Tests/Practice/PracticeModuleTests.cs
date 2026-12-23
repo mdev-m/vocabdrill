@@ -1962,11 +1962,7 @@ public sealed class PracticeModuleTests
     [InlineData("", false)]
     public void Run_Answer_ReportsExerciseAndWhetherCorrect(string answer, bool correct)
     {
-        var cat = Cat();
-        var terminal = new ScriptedTerminal().Type(answer).Press(Keys.Enter).Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [cat, Dog()], 2, new ScriptedRandom(2, 0, 1));
-
-        module.Run();
+        var cat = RunCatAnswerThenQuit(answer);
 
         var (exercise, reported) = Assert.Single(_answers);
         Assert.Same(cat, exercise);
@@ -1979,10 +1975,7 @@ public sealed class PracticeModuleTests
     [InlineData("", "The correct answer is: chat")]
     public void Run_Answer_ReportsRightAfterResultLine(string answer, string resultLine)
     {
-        var terminal = new ScriptedTerminal().Type(answer).Press(Keys.Enter).Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 0, 1));
-
-        module.Run();
+        RunCatAnswerThenQuit(answer);
 
         Assert.Equal(
             Clear + "Cat\n" + TranslationPrompt + answer + "\n" + resultLine + "\n\n",
@@ -1992,10 +1985,7 @@ public sealed class PracticeModuleTests
     [Fact]
     public void Run_WhitespaceOnlyAnswer_ReportsWrong()
     {
-        var terminal = new ScriptedTerminal().Type("   ").Press(Keys.Enter).Press(Keys.Escape, Keys.Char('y'));
-        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 0, 1));
-
-        module.Run();
+        RunCatAnswerThenQuit("   ");
 
         Assert.False(Assert.Single(_answers).Correct);
     }
@@ -2131,6 +2121,14 @@ public sealed class PracticeModuleTests
         _spoken.Add(translation);
         _outputsAtSpeak.Add(terminal.Output);
     };
+
+    private Exercise RunCatAnswerThenQuit(string answer)
+    {
+        var cat = Cat();
+        var terminal = new ScriptedTerminal().Type(answer).Press(Keys.Enter).Press(Keys.Escape, Keys.Char('y'));
+        Create(terminal, [cat, Dog()], 2, new ScriptedRandom(2, 0, 1)).Run();
+        return cat;
+    }
 
     private Action Advance(int seconds) => () => _clock.Advance(TimeSpan.FromSeconds(seconds));
 

@@ -8,9 +8,9 @@ internal sealed class CategoryRows(SqliteConnection connection, SqliteTransactio
     private const string Rename = "UPDATE Category SET Name = $name WHERE Id = $id";
     private const string Insert = "INSERT INTO Category (Name, IsCombined, IsCollapsed) VALUES ($name, 0, 0) RETURNING Id";
 
-    private List<CategoryRow>? rows;
+    private List<CategoryRow>? _rows;
 
-    private List<CategoryRow> Rows => rows ??= SqliteCommands.Query(
+    private List<CategoryRow> Rows => _rows ??= SqliteCommands.Query(
         connection,
         SelectOrdinary,
         transaction,

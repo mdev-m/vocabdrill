@@ -22,4 +22,7 @@ internal static class SmartStatistics
             checked(StatisticsModule.TotalSeconds(records) + sessions.Sum(day => day.Seconds)),
             today);
     }
+
+    internal static IReadOnlyList<DayPractice> PracticeDays(SmartDatabase database, IReadOnlyList<StatisticsRecord> records) =>
+        throw new NotImplementedException();
 }

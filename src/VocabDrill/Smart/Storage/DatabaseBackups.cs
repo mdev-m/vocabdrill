@@ -4,13 +4,13 @@ namespace VocabDrill;
 
 internal static class DatabaseBackups
 {
-    private const string Prefix = "vocabdrill-";
-    private const string Extension = ".db";
+    private const string Prefix = DatabaseFileNames.BackupPrefix;
+    private const string Extension = DatabaseFileNames.Extension;
     private const string TemporaryExtension = ".tmp";
     private const string DateFormat = "yyyy-MM-dd";
     private const int KeptBackups = 5;
 
-    internal static IEnumerable<string> NewestFirst(string folder) =>
+    internal static IReadOnlyList<string> NewestFirst(string folder) =>
         Directory.Exists(folder)
             ? Directory.GetFiles(folder, $"{Prefix}*{Extension}")
                 .Select(path => (Path: path, Date: DateInName(path)))
@@ -40,8 +40,8 @@ internal static class DatabaseBackups
         var temporary = target + TemporaryExtension;
         try
         {
-            using (var source = SqliteCommands.Open(databasePath))
-            using (var destination = SqliteCommands.Open(temporary))
+            using (var source = SqliteConnections.Open(databasePath))
+            using (var destination = SqliteConnections.Open(temporary))
             {
                 source.BackupDatabase(destination);
             }

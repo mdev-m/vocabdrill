@@ -20,6 +20,12 @@ public sealed class ContentSyncTests : IDisposable
 
     private const string FoodWithoutId = "cat\tchat\nsummer\tété\n";
 
+    private const string CatAndDog = "cat\tchat\ndog\tchien\n";
+
+    private const string SummerPair = "summer\tété\nsummer\tl'été\n";
+
+    private const string SummerPairSwapped = "summer\tl'été\nsummer\tété\n";
+
     private static readonly byte[] NotUtf8 = [0x23, 0x20, 0xE9, 0x74, 0xE9, 0x0A];
 
     private static readonly FixedTimeProvider Clock = new(
@@ -985,12 +991,9 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_FirstLineDeleted_MovesNextExerciseToPosition1()
     {
-        WriteFood("cat\tchat\ndog\tchien\n");
-        Sync();
-        var dog = Assert.Single(Exercises(), exercise => exercise.Original == "dog").Id;
+        var (_, dog) = SyncCatAndDog();
 
-        WriteFood("dog\tchien\n");
-        Sync();
+        SyncWithoutCat();
 
         Assert.Equal(1, ExerciseWithId(dog).Position);
     }
@@ -998,12 +1001,9 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_FirstLineDeleted_MarksExerciseRemoved()
     {
-        WriteFood("cat\tchat\ndog\tchien\n");
-        Sync();
-        var cat = Assert.Single(Exercises(), exercise => exercise.Original == "cat").Id;
+        var (cat, _) = SyncCatAndDog();
 
-        WriteFood("dog\tchien\n");
-        Sync();
+        SyncWithoutCat();
 
         Assert.True(ExerciseWithId(cat).IsRemoved);
     }
@@ -1011,15 +1011,12 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_LineDeleted_KeepsAttemptsOfRemovedExercise()
     {
-        WriteFood("cat\tchat\ndog\tchien\n");
-        Sync();
-        var day = new ExerciseDayRow(Assert.Single(Exercises(), exercise => exercise.Original == "cat").Id, "2026-12-22", 3, 1);
-        SmartRows.InsertExerciseDay(_database.Connection, day);
+        var (cat, _) = SyncCatAndDog();
+        var days = InsertDays(new ExerciseDayRow(cat, "2026-12-22", 3, 1));
 
-        WriteFood("dog\tchien\n");
-        Sync();
+        SyncWithoutCat();
 
-        Assert.Equal([day], SmartRows.ExerciseDays(_database.Connection));
+        Assert.Equal(days, ExerciseDays());
     }
 
     [Fact]
@@ -1027,7 +1024,7 @@ public sealed class ContentSyncTests : IDisposable
     {
         var cat = SyncCatAndDogThenDeleteCat();
 
-        WriteFood("cat\tchat\ndog\tchien\n");
+        WriteFood(CatAndDog);
         Sync();
 
         Assert.Equal((1L, false), (ExerciseWithId(cat).Position, ExerciseWithId(cat).IsRemoved));
@@ -1038,7 +1035,7 @@ public sealed class ContentSyncTests : IDisposable
     {
         SyncCatAndDogThenDeleteCat();
 
-        WriteFood("cat\tchat\ndog\tchien\n");
+        WriteFood(CatAndDog);
         Sync();
 
         Assert.Equal(2, Exercises().Count);
@@ -1047,27 +1044,22 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_RemovedLineRestored_KeepsAttempts()
     {
-        WriteFood("cat\tchat\ndog\tchien\n");
-        Sync();
-        var day = new ExerciseDayRow(Assert.Single(Exercises(), exercise => exercise.Original == "cat").Id, "2026-12-22", 3, 1);
-        SmartRows.InsertExerciseDay(_database.Connection, day);
-        WriteFood("dog\tchien\n");
+        var (cat, _) = SyncCatAndDog();
+        var days = InsertDays(new ExerciseDayRow(cat, "2026-12-22", 3, 1));
+        SyncWithoutCat();
+
+        WriteFood(CatAndDog);
         Sync();
 
-        WriteFood("cat\tchat\ndog\tchien\n");
-        Sync();
-
-        Assert.Equal([day], SmartRows.ExerciseDays(_database.Connection));
+        Assert.Equal(days, ExerciseDays());
     }
 
     [Fact]
     public void Run_DuplicateOriginalsUnchanged_KeepExercisesInOrder()
     {
-        WriteFood("summer\tété\nsummer\tl'été\n");
-        Sync();
-        var (first, second) = TwoExerciseIds();
+        var (first, second) = SyncSummerPair();
 
-        WriteFood("summer\tété\nsummer\tl'été\n");
+        WriteFood(SummerPair);
         Sync();
 
         Assert.Equal(
@@ -1078,11 +1070,9 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_DuplicateOriginalsSwapped_MatchesUnchangedExercisesFirst()
     {
-        WriteFood("summer\tété\nsummer\tl'été\n");
-        Sync();
-        var (first, second) = TwoExerciseIds();
+        var (first, second) = SyncSummerPair();
 
-        WriteFood("summer\tl'été\nsummer\tété\n");
+        WriteFood(SummerPairSwapped);
         Sync();
 
         Assert.Equal(
@@ -1118,25 +1108,19 @@ public sealed class ContentSyncTests : IDisposable
     public void Run_RemovedAndLiveExerciseWithSameOriginalAtSamePosition_KeepsAttempts()
     {
         var (removed, live) = SyncSummerPairThenDeleteEte();
-        ExerciseDayRow[] days = [new(removed, "2026-12-21", 2, 1), new(live, "2026-12-22", 4, 0)];
-        foreach (var day in days)
-        {
-            SmartRows.InsertExerciseDay(_database.Connection, day);
-        }
+        var days = InsertDays(new(removed, "2026-12-21", 2, 1), new(live, "2026-12-22", 4, 0));
 
         WriteFood("summer\ten été\n");
         Sync();
 
-        Assert.Equal(days, SmartRows.ExerciseDays(_database.Connection));
+        Assert.Equal(days, ExerciseDays());
     }
 
     [Fact]
     public void Run_LiveExercisesWithSameOriginalAfterSwap_MatchesExerciseAtPosition1()
     {
-        WriteFood("summer\tété\nsummer\tl'été\n");
-        Sync();
-        var (first, second) = TwoExerciseIds();
-        WriteFood("summer\tl'été\nsummer\tété\n");
+        var (first, second) = SyncSummerPair();
+        WriteFood(SummerPairSwapped);
         Sync();
 
         WriteFood("summer\ten été\n");
@@ -1300,14 +1284,9 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_ExerciseMovedToOtherFile_AddsNewExerciseThere()
     {
-        WriteFood("cat\tchat\nsummer\tété\n");
-        CreateContentFile("French/verbs.txt", VerbsWithId);
-        Sync();
-        var cat = Assert.Single(Exercises(), exercise => exercise.Original == "cat").Id;
+        var cat = SyncFoodAndVerbs();
 
-        WriteFood("summer\tété\n");
-        CreateContentFile("French/verbs.txt", VerbsWithId + "cat\tchat\n");
-        Sync();
+        SyncWithCatMovedToVerbs();
 
         var verbs = Assert.Single(Vocabularies(), vocabulary => vocabulary.FileId == VerbsId).Id;
         var moved = Assert.Single(Exercises(), exercise => exercise.VocabularyId == verbs && exercise.Original == "cat");
@@ -1318,14 +1297,9 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_ExerciseMovedToOtherFile_MarksExerciseRemovedInOldFile()
     {
-        WriteFood("cat\tchat\nsummer\tété\n");
-        CreateContentFile("French/verbs.txt", VerbsWithId);
-        Sync();
-        var cat = Assert.Single(Exercises(), exercise => exercise.Original == "cat").Id;
+        var cat = SyncFoodAndVerbs();
 
-        WriteFood("summer\tété\n");
-        CreateContentFile("French/verbs.txt", VerbsWithId + "cat\tchat\n");
-        Sync();
+        SyncWithCatMovedToVerbs();
 
         Assert.True(ExerciseWithId(cat).IsRemoved);
     }
@@ -1389,6 +1363,20 @@ public sealed class ContentSyncTests : IDisposable
     private List<(long Id, long Position, string Original, string Translation, bool IsRemoved)> ExerciseRowsWithIds() =>
         [.. Exercises().Select(exercise => (exercise.Id, exercise.Position, exercise.Original, exercise.Translation, exercise.IsRemoved))];
 
+    private long ExerciseIdOf(string original) => Assert.Single(Exercises(), exercise => exercise.Original == original).Id;
+
+    private IReadOnlyList<ExerciseDayRow> ExerciseDays() => SmartRows.ExerciseDays(_database.Connection);
+
+    private ExerciseDayRow[] InsertDays(params ExerciseDayRow[] days)
+    {
+        foreach (var day in days)
+        {
+            SmartRows.InsertExerciseDay(_database.Connection, day);
+        }
+
+        return days;
+    }
+
     private (long First, long Second) TwoExerciseIds()
     {
         var ids = Exercises().Select(exercise => exercise.Id).ToList();
@@ -1403,24 +1391,54 @@ public sealed class ContentSyncTests : IDisposable
         return Assert.Single(Exercises()).Id;
     }
 
-    private long SyncCatAndDogThenDeleteCat()
+    private (long Cat, long Dog) SyncCatAndDog()
     {
-        WriteFood("cat\tchat\ndog\tchien\n");
+        WriteFood(CatAndDog);
         Sync();
-        var cat = Assert.Single(Exercises(), exercise => exercise.Original == "cat").Id;
+        return (ExerciseIdOf("cat"), ExerciseIdOf("dog"));
+    }
+
+    private void SyncWithoutCat()
+    {
         WriteFood("dog\tchien\n");
         Sync();
+    }
+
+    private long SyncCatAndDogThenDeleteCat()
+    {
+        var (cat, _) = SyncCatAndDog();
+        SyncWithoutCat();
         return cat;
+    }
+
+    private (long First, long Second) SyncSummerPair()
+    {
+        WriteFood(SummerPair);
+        Sync();
+        return TwoExerciseIds();
     }
 
     private (long Removed, long Live) SyncSummerPairThenDeleteEte()
     {
-        WriteFood("summer\tété\nsummer\tl'été\n");
-        Sync();
-        var (first, second) = TwoExerciseIds();
+        var (first, second) = SyncSummerPair();
         WriteFood("summer\tl'été\n");
         Sync();
         return (first, second);
+    }
+
+    private long SyncFoodAndVerbs()
+    {
+        WriteFood(FoodWithoutId);
+        CreateContentFile("French/verbs.txt", VerbsWithId);
+        Sync();
+        return ExerciseIdOf("cat");
+    }
+
+    private void SyncWithCatMovedToVerbs()
+    {
+        WriteFood("summer\tété\n");
+        CreateContentFile("French/verbs.txt", VerbsWithId + "cat\tchat\n");
+        Sync();
     }
 
     private string WriteFood(string lines) => CreateContentFile("French/food.txt", FoodHeader + lines);

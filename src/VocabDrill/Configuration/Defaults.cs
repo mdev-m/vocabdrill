@@ -2,7 +2,12 @@ namespace VocabDrill;
 
 internal static class Defaults
 {
-    internal static Config DefaultConfig { get; } = new(5, 3, "Dark", "en_US", "", AutoPlay: false, PlayAtStart: true, DisplayVocabularyOnStart: true, AutoTips: false);
+    internal static Config DefaultConfig { get; } = new(5, 3, "Dark", "en_US", "", AutoPlay: false, PlayAtStart: true, DisplayVocabularyOnStart: true, AutoTips: false)
+    {
+        Mode = AppMode.Smart,
+        SessionWordsAmount = 20,
+        SuccessRateForSuccess = 80,
+    };
 
     internal const string ConfigText =
         "{\n" +
@@ -14,7 +19,10 @@ internal static class Defaults
         "  \"AutoPlay\": false,\n" +
         "  \"PlayAtStart\": true,\n" +
         "  \"DisplayVocabularyOnStart\": true,\n" +
-        "  \"AutoTips\": false\n" +
+        "  \"AutoTips\": false,\n" +
+        "  \"Mode\": \"Smart\",\n" +
+        "  \"SessionWordsAmount\": 20,\n" +
+        "  \"SuccessRateForSuccess\": 80\n" +
         "}\n";
 
     internal static Theme Dark { get; } = new("#1E1E1E", "#FFFFFF", "#4EC94E", "#F14C4C", "#FFD700");

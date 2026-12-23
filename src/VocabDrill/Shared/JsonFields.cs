@@ -61,6 +61,13 @@ internal static class JsonFields
             && value <= maximum;
     }
 
+    internal static bool TryGetOptionalInt32InRange(JsonElement element, string name, int minimum, int maximum, int valueWhenMissing, out int value)
+    {
+        value = valueWhenMissing;
+        return !element.TryGetProperty(name, out _)
+            || TryGetInt32InRange(element, name, minimum, maximum, out value);
+    }
+
     internal static bool TryGetInt64InRange(JsonElement element, string name, long minimum, long maximum, out long value)
     {
         value = 0;

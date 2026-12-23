@@ -18,6 +18,8 @@ public sealed class ContentSyncTests : IDisposable
 
     private const string FoodWithoutId = "cat\tchat\nsummer\tété\n";
 
+    private static readonly byte[] NotUtf8 = [0x23, 0x20, 0xE9, 0x74, 0xE9, 0x0A];
+
     private static readonly FixedTimeProvider Clock = new(
         new DateTimeOffset(2026, 12, 23, 14, 30, 5, TimeSpan.Zero),
         TimeZoneInfo.Utc);
@@ -296,7 +298,7 @@ public sealed class ContentSyncTests : IDisposable
         var path = CreateContentFile("French/food.txt", FoodWithId);
         Sync();
 
-        File.WriteAllBytes(path, [0x23, 0x20, 0xE9, 0x74, 0xE9, 0x0A]);
+        File.WriteAllBytes(path, NotUtf8);
         Sync();
 
         Assert.False(Assert.Single(Vocabularies()).IsMissing);
@@ -313,6 +315,95 @@ public sealed class ContentSyncTests : IDisposable
         Sync();
 
         Assert.False(Assert.Single(Vocabularies()).IsMissing);
+    }
+
+    [Fact]
+    public void Run_UnreadableFileWithArchiveCopy_KeepsVocabularyAtItsPath()
+    {
+        var path = CreateContentFile("French/food.txt", FoodWithId);
+        Sync();
+        CreateContentFile("Archive/food.txt", FoodWithId);
+
+        File.WriteAllBytes(path, NotUtf8);
+        Sync();
+
+        var vocabulary = Assert.Single(Vocabularies());
+        Assert.Equal("French/food.txt", vocabulary.Path);
+        Assert.False(vocabulary.IsArchived);
+        Assert.False(vocabulary.IsMissing);
+    }
+
+    [Fact]
+    public void Run_UnreadableFileWithArchiveCopy_LeavesArchiveFileBytesUnchanged()
+    {
+        var path = CreateContentFile("French/food.txt", FoodWithId);
+        Sync();
+        var archived = CreateContentFile("Archive/food.txt", FoodWithId);
+
+        File.WriteAllBytes(path, NotUtf8);
+        Sync(NewId);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(FoodWithId), File.ReadAllBytes(archived));
+    }
+
+    [Fact]
+    public void Run_SyncedFileRenamedAndNoLongerUtf8_MarksVocabularyMissing()
+    {
+        CreateContentFile("French/food.txt", FoodWithId);
+        Sync();
+
+        MoveContentFile("French/food.txt", "French/meals.txt");
+        File.WriteAllBytes(Path.Combine(_folder.Path, "content", "French", "meals.txt"), NotUtf8);
+        Sync();
+
+        Assert.True(Assert.Single(Vocabularies()).IsMissing);
+    }
+
+    [Fact]
+    public void Run_ArchivedFileNoLongerUtf8_KeepsVocabularyNotMissing()
+    {
+        var path = CreateContentFile("Archive/food.txt", FoodWithId);
+        Sync();
+
+        File.WriteAllBytes(path, NotUtf8);
+        Sync();
+
+        Assert.False(Assert.Single(Vocabularies()).IsMissing);
+    }
+
+    [Fact]
+    public void Run_TwoArchiveFilesWithSameId_CreateOneVocabulary()
+    {
+        CreateContentFile("Archive/food.txt", FoodWithId);
+        CreateContentFile("Archive/2024/food.txt", FoodWithId);
+
+        Sync(NewId);
+
+        Assert.Equal(FoodId, Assert.Single(Vocabularies()).FileId);
+    }
+
+    [Fact]
+    public void Run_TwoArchiveFilesWithSameId_LeaveBytesUnchanged()
+    {
+        var first = CreateContentFile("Archive/food.txt", FoodWithId);
+        var second = CreateContentFile("Archive/2024/food.txt", FoodWithId);
+
+        Sync(NewId);
+
+        Assert.Equal(Encoding.UTF8.GetBytes(FoodWithId), File.ReadAllBytes(first));
+        Assert.Equal(Encoding.UTF8.GetBytes(FoodWithId), File.ReadAllBytes(second));
+    }
+
+    [Fact]
+    public void Run_ArchivedFileInFolderWithOtherSpelling_KeepsCategoryName()
+    {
+        CreateContentFile("french/food.txt", FoodWithId);
+        Sync();
+
+        MoveContentFile("french/food.txt", "Archive/French/food.txt");
+        Sync();
+
+        Assert.Equal("french", Assert.Single(Categories()).Name);
     }
 
     [Fact]

@@ -127,4 +127,25 @@ public sealed class DatabaseSchemaTests : IDisposable
         Assert.Empty(SqliteFile.Tables(_connection));
         Assert.Equal(3, SqliteFile.UserVersion(_connection));
     }
+
+    [Fact]
+    public void Migrate_DatabaseOfNegativeVersion_ReturnsFailed()
+    {
+        SqliteFile.Execute(_connection, "PRAGMA user_version = -1");
+
+        var result = DatabaseSchema.Migrate(_connection, [CreateWord, InsertSummer]);
+
+        Assert.Equal(MigrationResult.Failed, result);
+    }
+
+    [Fact]
+    public void Migrate_DatabaseOfNegativeVersion_RunsNoMigration()
+    {
+        SqliteFile.Execute(_connection, "PRAGMA user_version = -1");
+
+        DatabaseSchema.Migrate(_connection, [CreateWord, InsertSummer]);
+
+        Assert.Empty(SqliteFile.Tables(_connection));
+        Assert.Equal(-1, SqliteFile.UserVersion(_connection));
+    }
 }

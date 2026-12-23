@@ -1,18 +1,17 @@
-using System.Globalization;
 using Microsoft.Data.Sqlite;
 
 namespace VocabDrill;
 
 internal sealed class VocabularySummaryRows(SqliteConnection connection)
 {
-    private const string LiveExercise = """
+    private const string WithLiveExercise = $"""
         WITH LiveExercise AS (
             SELECT Exercise.Id, Exercise.VocabularyId FROM Exercise
-            JOIN Vocabulary Owner ON Owner.Id = Exercise.VocabularyId
-            WHERE Exercise.IsRemoved = 0 AND Owner.IsMissing = 0
+            {LiveExerciseFilter.JoinOwner}
+            WHERE {LiveExerciseFilter.Condition}
         )
         """;
-    private const string SelectLiveMembership = LiveExercise + """
+    private const string SelectLiveMembership = WithLiveExercise + """
         ,
         Membership AS (
             SELECT VocabularyId, Id AS ExerciseId FROM LiveExercise
@@ -23,7 +22,7 @@ internal sealed class VocabularySummaryRows(SqliteConnection connection)
         SELECT Vocabulary.Id, Membership.ExerciseId FROM Vocabulary
         LEFT JOIN Membership ON Membership.VocabularyId = Vocabulary.Id
         """;
-    private const string SelectLiveDaysNewestFirst = LiveExercise + """
+    private const string SelectLiveDaysNewestFirst = WithLiveExercise + """
         SELECT ExerciseDay.ExerciseId, ExerciseDay.Date, ExerciseDay.Correct, ExerciseDay.Wrong FROM ExerciseDay
         JOIN LiveExercise ON LiveExercise.Id = ExerciseDay.ExerciseId
         ORDER BY ExerciseDay.ExerciseId DESC, ExerciseDay.Date DESC
@@ -42,41 +41,33 @@ internal sealed class VocabularySummaryRows(SqliteConnection connection)
                 group => group.Key,
                 group => Summary(group
                     .Where(row => row.ExerciseId is not null)
-                    .Select(row => histories.GetValueOrDefault(row.ExerciseId!.Value, ExerciseHistory.Unpracticed))
+                    .Select(row => histories.GetValueOrDefault(row.ExerciseId!.Value) ?? new ExerciseDayHistory())
                     .ToList()));
     }
 
-    private Dictionary<long, ExerciseHistory> LoadHistories()
+    private Dictionary<long, ExerciseDayHistory> LoadHistories()
     {
-        var days = new Dictionary<long, (SuccessRates.NewestFirstDays Days, DateOnly LastPracticed)>();
-        SuccessRates.NewestFirstDays? current = null;
-        var currentId = 0L;
+        var histories = new Dictionary<long, ExerciseDayHistory>();
         SqliteCommands.ForEachRow(
             connection,
             SelectLiveDaysNewestFirst,
             reader =>
             {
                 var exerciseId = reader.GetInt64(0);
-                if (current is null || exerciseId != currentId)
+                if (!histories.TryGetValue(exerciseId, out var history))
                 {
-                    current = new SuccessRates.NewestFirstDays();
-                    currentId = exerciseId;
-                    days[exerciseId] = (current, DateOnly.ParseExact(reader.GetString(1), IsoDate.Format, CultureInfo.InvariantCulture));
+                    history = new ExerciseDayHistory();
+                    histories[exerciseId] = history;
                 }
 
-                current.Add(reader.GetInt32(2), reader.GetInt32(3));
+                history.Add(reader.GetString(1), reader.GetInt32(2), reader.GetInt32(3));
             });
-        return days.ToDictionary(pair => pair.Key, pair => new ExerciseHistory(pair.Value.Days.Rate, pair.Value.LastPracticed));
+        return histories;
     }
 
-    private static VocabularySummary Summary(List<ExerciseHistory> exercises) =>
+    private static VocabularySummary Summary(List<ExerciseDayHistory> exercises) =>
         new(
             exercises.Count,
             SuccessRates.VocabularyRate(exercises.Select(exercise => exercise.Rate)),
             exercises.Max(exercise => exercise.LastPracticed));
-
-    private sealed record ExerciseHistory(double Rate, DateOnly? LastPracticed)
-    {
-        internal static ExerciseHistory Unpracticed { get; } = new(0d, null);
-    }
 }

@@ -18,9 +18,7 @@ internal sealed class VocabularyRows(SqliteConnection connection, SqliteTransact
         "UPDATE Vocabulary SET Notes = $notes, Size = $size, Modified = $modified, ReadFailed = 0 WHERE Id = $id";
     private const string UpdateReadFailed = "UPDATE Vocabulary SET ReadFailed = 1 WHERE Id = $id";
     private const string MarkSyncedMissing = "UPDATE Vocabulary SET IsMissing = 1 WHERE IsCombined = 0";
-    private const string MarkPathFound = """
-        UPDATE Vocabulary SET IsMissing = 0, ReadFailed = 1 WHERE IsCombined = 0 AND Path = $path RETURNING FileId
-        """;
+    private const string UpdateFound = "UPDATE Vocabulary SET IsMissing = 0 WHERE Id = $id";
 
     internal Dictionary<string, StoredVocabulary> LoadByFileId() =>
         SqliteCommands.Query(
@@ -80,6 +78,6 @@ internal sealed class VocabularyRows(SqliteConnection connection, SqliteTransact
 
     internal void MarkAllSyncedMissing() => SqliteCommands.Execute(connection, MarkSyncedMissing, transaction);
 
-    internal string? MarkFoundAt(string path) =>
-        SqliteCommands.Scalar(connection, MarkPathFound, transaction, new SqliteParameter("$path", path)) as string;
+    internal void MarkFound(long id) =>
+        SqliteCommands.Execute(connection, UpdateFound, transaction, new SqliteParameter("$id", id));
 }

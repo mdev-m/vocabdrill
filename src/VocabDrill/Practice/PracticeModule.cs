@@ -30,8 +30,7 @@ internal sealed class PracticeModule
         PracticeColors colors,
         Func<Exercise, Action?> sound,
         PracticeOptions options,
-        Action<long, bool> record,
-        Action<Exercise, bool>? answered = null)
+        PracticeCallbacks callbacks)
     {
         _notes = notes;
         _timer = new PracticeTimer(timeProvider);
@@ -42,8 +41,8 @@ internal sealed class PracticeModule
         _sound = sound;
         _vocabulary = options.DisplayVocabularyOnStart ? VocabularyTable.Text(exercises) : null;
         _options = options;
-        _record = record;
-        _answered = answered;
+        _record = callbacks.Saved;
+        _answered = callbacks.Answered;
     }
 
     public void Run()

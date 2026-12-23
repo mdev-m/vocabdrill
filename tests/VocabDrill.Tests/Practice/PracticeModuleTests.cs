@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using VocabDrill.Tests.Support;
 
 namespace VocabDrill.Tests;
@@ -27,6 +28,8 @@ public sealed class PracticeModuleTests
     private const string DogWrongAnswer = "Dog\n<M>Enter the translation:<T> shien\n<E>Wrong.<T> The correct answer is: chien\n\n";
 
     private static readonly PracticeColors Colors = new("<T>", "<S>", "<E>", "<N>", "<M>");
+
+    private static readonly TimeSpan CallbackTimeout = TimeSpan.FromSeconds(10);
 
     private readonly ManualTimeProvider _clock = new();
     private readonly List<(long Seconds, bool Completed)> _records = [];
@@ -644,6 +647,43 @@ public sealed class PracticeModuleTests
         module.Interrupt();
 
         Assert.Equal([(9L, true)], _records);
+    }
+
+    [Fact]
+    public async Task Interrupt_WhileAnsweredCallbackRuns_SavesOnlyAfterCallbackReturns()
+    {
+        using var answering = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        var events = new ConcurrentQueue<string>();
+        var terminal = new ScriptedTerminal().Type("chat").Press(Keys.Enter).Press(Keys.Escape, Keys.Char('y'));
+        var module = new PracticeModule(
+            terminal,
+            [Cat(), Dog()],
+            string.Empty,
+            1,
+            new UnusedRandom(),
+            _clock,
+            Colors,
+            _ => null,
+            new PracticeOptions(false, true, false, false, false),
+            new PracticeCallbacks(
+                (_, _) => events.Enqueue("saved"),
+                (_, _) =>
+                {
+                    answering.Set();
+                    release.Wait(CallbackTimeout);
+                    events.Enqueue("answered");
+                }));
+        var run = Task.Run(module.Run);
+        Assert.True(answering.Wait(CallbackTimeout));
+
+        var interrupt = Task.Run(module.Interrupt);
+        var firstDone = await Task.WhenAny(interrupt, Task.Delay(TimeSpan.FromMilliseconds(500)));
+        release.Set();
+        await Task.WhenAll(run, interrupt).WaitAsync(CallbackTimeout);
+
+        Assert.NotSame(interrupt, firstDone);
+        Assert.Equal(["answered", "saved"], events);
     }
 
     [Fact]
@@ -2163,15 +2203,16 @@ public sealed class PracticeModuleTests
             Colors,
             new ExerciseSound(fileExists ?? (_ => false), _player, speak, spokenSide).For,
             new PracticeOptions(autoPlay, playAtStart, displayVocabularyOnStart, autoTips, shuffle),
-            (seconds, completed) =>
-            {
-                _records.Add((seconds, completed));
-                _outputsAtRecord.Add(terminal.Output);
-            },
-            (exercise, correct) =>
-            {
-                _answers.Add((exercise, correct));
-                _outputsAtAnswer.Add(terminal.Output);
-            });
+            new PracticeCallbacks(
+                (seconds, completed) =>
+                {
+                    _records.Add((seconds, completed));
+                    _outputsAtRecord.Add(terminal.Output);
+                },
+                (exercise, correct) =>
+                {
+                    _answers.Add((exercise, correct));
+                    _outputsAtAnswer.Add(terminal.Output);
+                }));
     }
 }

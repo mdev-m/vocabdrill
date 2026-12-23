@@ -69,14 +69,20 @@ internal static class StatisticsModule
         Write(path, records);
     }
 
-    internal static PracticeTotals Totals(IReadOnlyList<StatisticsRecord> records, DateOnly today)
+    internal static PracticeTotals Totals(IReadOnlyList<StatisticsRecord> records, DateOnly today) =>
+        Totals(
+            records.SelectMany(DaysOf).Select(day => new DayPractice(day.Key, day.Value)),
+            records.Sum(record => record.TotalPracticeSeconds),
+            today);
+
+    internal static PracticeTotals Totals(IEnumerable<DayPractice> days, long totalSeconds, DateOnly today)
     {
-        var days = records.SelectMany(DaysOf).ToList();
+        var dated = days.ToList();
         var weekStart = WeekStart(today);
         return new(
-            days.Where(day => day.Key == today).Sum(day => day.Value),
-            days.Where(day => WeekStart(day.Key) == weekStart).Sum(day => day.Value),
-            records.Sum(record => record.TotalPracticeSeconds));
+            dated.Where(day => day.Date == today).Sum(day => day.Seconds),
+            dated.Where(day => WeekStart(day.Date) == weekStart).Sum(day => day.Seconds),
+            totalSeconds);
     }
 
     internal static IReadOnlyList<DayPractice> PracticeDays(IReadOnlyList<StatisticsRecord> records) =>

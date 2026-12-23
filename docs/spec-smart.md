@@ -166,7 +166,7 @@ A vocabulary whose file was not found is missing: hidden from the menu, its exer
 ## S5. Success rate
 
 - The success rate of an exercise is `Correct / (Correct + Wrong)` over its last 30 dates in `ExerciseDay` (the 30 newest days on which it was practiced). An exercise without attempts has 0 %.
-- The success rate of a vocabulary is the mean success rate of its live exercises.
+- The success rate of a vocabulary is the mean success rate of its live exercises; a vocabulary without live exercises has 0 %.
 - On screen a rate is a whole percent, rounded down (`79.6` → `79%`); comparisons use the exact value.
 - Every answer in Smart mode adds 1 to `Correct` or `Wrong` of the exercise for today's local date right after the result line is printed. An answer after midnight counts for the new date.
 

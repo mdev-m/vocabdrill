@@ -9,14 +9,14 @@ internal sealed class FileMenuScreen(MenuServices services, MenuChrome chrome, C
 
     protected override IEnumerable<MenuLine> Draw(int page)
     {
-        var statistics = StatisticsModule.Load(Services.AppFolder, Services.TimeProvider);
+        var statistics = LoadStatistics();
         var files = MenuBuilder.Scan(Services.AppFolder);
         _rows = MenuBuilder.BuildRows(files, statistics, () => FileIdentity.NewId(Services.Random));
         return MenuLayout.Render(
             _rows,
             page,
             config.FileCompletionsForSuccess,
-            StatisticsModule.Totals(statistics, Services.TimeProvider.LocalToday()),
+            PracticeTotals(statistics),
             Chrome.MenuMessages());
     }
 
@@ -39,15 +39,8 @@ internal sealed class FileMenuScreen(MenuServices services, MenuChrome chrome, C
         }
     }
 
-    private void ShowStatistics()
-    {
-        var records = StatisticsModule.Load(Services.AppFolder, Services.TimeProvider);
-        StatisticsScreenLoop.Run(
-            Terminal,
-            StatisticsModule.PracticeDays(records),
-            StatisticsModule.Totals(records, Services.TimeProvider.LocalToday()).TotalSeconds);
-        Redraw(0);
-    }
+    protected override PracticeLog PracticeLog(IReadOnlyList<StatisticsRecord> records) =>
+        StatisticsModule.Log(records);
 
     private void OpenFile(MenuRow row)
     {

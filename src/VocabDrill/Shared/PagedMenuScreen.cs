@@ -52,6 +52,21 @@ internal abstract class PagedMenuScreen(MenuServices services, MenuChrome chrome
 
     protected abstract void Select(string input);
 
+    protected abstract PracticeLog PracticeLog(IReadOnlyList<StatisticsRecord> records);
+
+    protected IReadOnlyList<StatisticsRecord> LoadStatistics() =>
+        StatisticsModule.Load(Services.AppFolder, Services.TimeProvider);
+
+    protected PracticeTotals PracticeTotals(IReadOnlyList<StatisticsRecord> records) =>
+        PracticeLog(records).Totals(Services.TimeProvider.LocalToday());
+
+    protected void ShowStatistics()
+    {
+        var log = PracticeLog(LoadStatistics());
+        StatisticsScreenLoop.Run(Terminal, log.PracticeDays(), log.TotalSeconds);
+        Redraw(0);
+    }
+
     protected abstract IEnumerable<MenuLine> Draw(int page);
 
     protected void Redraw(int page)

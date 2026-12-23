@@ -69,40 +69,23 @@ internal static class StatisticsModule
         Write(path, records);
     }
 
+    internal static PracticeLog Log(IReadOnlyList<StatisticsRecord> records) =>
+        new([.. Days(records)], TotalSeconds(records));
+
     internal static PracticeTotals Totals(IReadOnlyList<StatisticsRecord> records, DateOnly today) =>
-        Totals(Days(records), TotalSeconds(records), today);
-
-    internal static IEnumerable<DayPractice> Days(IReadOnlyList<StatisticsRecord> records) =>
-        records.SelectMany(DaysOf).Select(day => new DayPractice(day.Key, day.Value));
-
-    internal static long TotalSeconds(IReadOnlyList<StatisticsRecord> records) =>
-        records.Sum(record => record.TotalPracticeSeconds);
-
-    internal static PracticeTotals Totals(IEnumerable<DayPractice> days, long totalSeconds, DateOnly today)
-    {
-        var dated = days.ToList();
-        var weekStart = WeekStart(today);
-        return new(
-            dated.Where(day => day.Date == today).Sum(day => day.Seconds),
-            dated.Where(day => WeekStart(day.Date) == weekStart).Sum(day => day.Seconds),
-            totalSeconds);
-    }
+        Log(records).Totals(today);
 
     internal static IReadOnlyList<DayPractice> PracticeDays(IReadOnlyList<StatisticsRecord> records) =>
-        SumByDate(Days(records));
+        Log(records).PracticeDays();
 
-    internal static IReadOnlyList<DayPractice> SumByDate(IEnumerable<DayPractice> days) =>
-        [.. days
-            .GroupBy(day => day.Date, day => day.Seconds)
-            .Select(group => new DayPractice(group.Key, group.Sum()))
-            .Where(day => day.Seconds > 0)
-            .OrderByDescending(day => day.Date)];
+    private static IEnumerable<DayPractice> Days(IReadOnlyList<StatisticsRecord> records) =>
+        records.SelectMany(DaysOf).Select(day => new DayPractice(day.Key, day.Value));
+
+    private static long TotalSeconds(IReadOnlyList<StatisticsRecord> records) =>
+        records.Sum(record => record.TotalPracticeSeconds);
 
     private static IReadOnlyDictionary<DateOnly, long> DaysOf(StatisticsRecord record) =>
         record.Days ?? ReadOnlyDictionary<DateOnly, long>.Empty;
-
-    private static DateOnly WeekStart(DateOnly date) =>
-        date.AddDays(-(((int)date.DayOfWeek - (int)DayOfWeek.Monday + 7) % 7));
 
     private static StoredStatistics Read(string path)
     {

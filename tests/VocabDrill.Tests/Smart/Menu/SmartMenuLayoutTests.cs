@@ -38,6 +38,7 @@ public sealed class SmartMenuLayoutTests
     [InlineData(0.796, "1      cat                                        2      79%")]
     [InlineData(0.8, "1      cat                                        2      80%")]
     [InlineData(0.9999, "1      cat                                        2      99%")]
+    [InlineData(0.7999999999999999, "1      cat                                        2      80%")]
     [InlineData(1.0, "1      cat                                        2      100%")]
     public void RowLine_Rate_ShowsWholePercentRoundedDown(double rate, string expected)
     {
@@ -176,6 +177,8 @@ public sealed class SmartMenuLayoutTests
     [InlineData(1.0, 100, true)]
     [InlineData(0.9999, 100, false)]
     [InlineData(0.0, 1, false)]
+    [InlineData(0.7999999999999999, 80, true)]
+    [InlineData(0.39999999999999997, 40, true)]
     public void Render_RateAroundThreshold_MarksRowSuccessOnlyAtOrAboveThreshold(
         double rate, int successRateForSuccess, bool expected)
     {
@@ -521,6 +524,67 @@ public sealed class SmartMenuLayoutTests
             lines);
     }
 
+    [Fact]
+    public void Render_CollapsedCategoryAfterHundredFiftiethVocabulary_ShowsSeparatorAfterRowHundredFiftyOnSecondPage()
+    {
+        var lines = SmartMenuLayout.Render(CollapsedCategoryOnSecondPage(), 1, DefaultSuccessRate, NoPractice, []);
+
+        AssertTexts(
+            [
+                "150    lesson 150                                 10     0%",
+                "================================== 1. FRENCH ===================================",
+                "================================== 2. TRAVEL ===================================",
+                "151    lesson 151                                 10     0%",
+            ],
+            [.. lines.Skip(53).Take(4)]);
+    }
+
+    [Fact]
+    public void Render_CollapsedCategoryAfterHundredFiftiethVocabulary_IsNotShownOnFirstPage()
+    {
+        var lines = SmartMenuLayout.Render(CollapsedCategoryOnSecondPage(), 0, DefaultSuccessRate, NoPractice, []);
+
+        AssertTexts(
+            [
+                "100    lesson 100                                 10     0%",
+                "1–100 of 160. Press → for the next page.",
+            ],
+            [.. lines.Skip(103).Take(2)]);
+    }
+
+    [Fact]
+    public void Render_ExpandedCategoryStartingAtHundredFirstVocabulary_IsNotShownOnFirstPage()
+    {
+        var menu = new SmartMenu(
+        [
+            .. Lessons(100),
+            Category(1, "French"),
+            .. Lessons(101, 102),
+        ]);
+
+        var lines = SmartMenuLayout.Render(menu, 0, DefaultSuccessRate, NoPractice, []);
+
+        AssertTexts(
+            [
+                "100    lesson 100                                 10     0%",
+                "1–100 of 102. Press → for the next page.",
+            ],
+            [.. lines.Skip(103).Take(2)]);
+    }
+
+    [Fact]
+    public void Render_CollapsedCategoryFirstWithMoreThanHundredVocabulariesAfter_ShowsSeparatorFirstOnFirstPage()
+    {
+        var lines = SmartMenuLayout.Render(CollapsedCategoryFirst(), 0, DefaultSuccessRate, NoPractice, []);
+
+        AssertTexts(
+            [
+                "================================== 1. FRENCH ===================================",
+                "1      lesson 1                                   10     0%",
+            ],
+            [.. lines.Skip(4).Take(2)]);
+    }
+
     private static void AssertTexts(string[] expected, IReadOnlyList<MenuLine> lines) =>
         Assert.Equal(expected, lines.Select(line => line.Text), StringComparer.Ordinal);
 
@@ -541,6 +605,22 @@ public sealed class SmartMenuLayoutTests
             Category(1, "French", isCollapsed: true),
             Category(2, "Travel"),
             .. Lessons(101, 101),
+        ]);
+
+    private static SmartMenu CollapsedCategoryOnSecondPage() =>
+        new(
+        [
+            .. Lessons(150),
+            Category(1, "French", isCollapsed: true),
+            Category(2, "Travel"),
+            .. Lessons(151, 160),
+        ]);
+
+    private static SmartMenu CollapsedCategoryFirst() =>
+        new(
+        [
+            Category(1, "French", isCollapsed: true),
+            .. Lessons(101),
         ]);
 
     private static IEnumerable<SmartMenuEntry> Lessons(int count) => Lessons(1, count);

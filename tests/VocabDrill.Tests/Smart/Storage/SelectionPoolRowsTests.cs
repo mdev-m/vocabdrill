@@ -1,4 +1,3 @@
-using System.Globalization;
 using Microsoft.Data.Sqlite;
 using VocabDrill.Tests.Support;
 
@@ -17,7 +16,7 @@ public sealed class SelectionPoolRowsTests : IDisposable
     [Fact]
     public void Load_NoExercises_ReturnsEmpty()
     {
-        Food();
+        SmartRows.InsertFood(Connection);
 
         var pool = Load();
 
@@ -27,8 +26,8 @@ public sealed class SelectionPoolRowsTests : IDisposable
     [Fact]
     public void Load_LiveExercisesOfTwoSyncedVocabularies_ReturnsOneCandidatePerExerciseInIdOrder()
     {
-        var food = Food();
-        var seasons = Seasons();
+        var food = SmartRows.InsertFood(Connection);
+        var seasons = SmartRows.InsertSeasons(Connection);
         var summer = SmartRows.InsertExercise(Connection, seasons, 1, "summer", "été");
         var dog = SmartRows.InsertExercise(Connection, food, 2, "dog", "chien");
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
@@ -41,7 +40,7 @@ public sealed class SelectionPoolRowsTests : IDisposable
     [Fact]
     public void Load_RemovedExercise_IsExcluded()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         SmartRows.InsertExercise(Connection, food, 1, "dog", "chien", isRemoved: true);
         var cat = SmartRows.InsertExercise(Connection, food, 2, "cat", "chat");
 
@@ -53,8 +52,8 @@ public sealed class SelectionPoolRowsTests : IDisposable
     [Fact]
     public void Load_ExerciseOfMissingVocabulary_IsExcluded()
     {
-        var food = Food();
-        var seasons = Seasons(isMissing: true);
+        var food = SmartRows.InsertFood(Connection);
+        var seasons = SmartRows.InsertSeasons(Connection, isMissing: true);
         SmartRows.InsertExercise(Connection, seasons, 1, "summer", "été");
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
 
@@ -66,8 +65,8 @@ public sealed class SelectionPoolRowsTests : IDisposable
     [Fact]
     public void Load_ExerciseOfArchivedVocabulary_IsExcluded()
     {
-        var food = Food();
-        var seasons = Seasons(isArchived: true);
+        var food = SmartRows.InsertFood(Connection);
+        var seasons = SmartRows.InsertSeasons(Connection, isArchived: true);
         SmartRows.InsertExercise(Connection, seasons, 1, "summer", "été");
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
 
@@ -79,7 +78,7 @@ public sealed class SelectionPoolRowsTests : IDisposable
     [Fact]
     public void Load_ExerciseOfOtherType_IsExcluded()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         SmartRows.InsertExercise(Connection, food, 1, "dog", "chien", exerciseType: "Writing");
         var cat = SmartRows.InsertExercise(Connection, food, 2, "cat", "chat");
 
@@ -91,7 +90,7 @@ public sealed class SelectionPoolRowsTests : IDisposable
     [Fact]
     public void Load_OtherTypeRequested_ReturnsOnlyExercisesOfThatType()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
         var dog = SmartRows.InsertExercise(Connection, food, 2, "dog", "chien", exerciseType: "Writing");
 
@@ -103,7 +102,7 @@ public sealed class SelectionPoolRowsTests : IDisposable
     [Fact]
     public void Load_ExerciseReferredToByCombinedVocabularies_AppearsOnce()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
         var dog = SmartRows.InsertExercise(Connection, food, 2, "dog", "chien");
         var first = SmartRows.InsertCombinedVocabulary(Connection, "Combined 1");
@@ -120,8 +119,8 @@ public sealed class SelectionPoolRowsTests : IDisposable
     [Fact]
     public void Load_ExerciseOfArchivedVocabularyReferredToByCombinedVocabulary_IsExcluded()
     {
-        var food = Food();
-        var seasons = Seasons(isArchived: true);
+        var food = SmartRows.InsertFood(Connection);
+        var seasons = SmartRows.InsertSeasons(Connection, isArchived: true);
         var summer = SmartRows.InsertExercise(Connection, seasons, 1, "summer", "été");
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
         var combined = SmartRows.InsertCombinedVocabulary(Connection, "Combined 1");
@@ -135,7 +134,7 @@ public sealed class SelectionPoolRowsTests : IDisposable
     [Fact]
     public void Load_Exercise_ReturnsOriginalTranslationTipAndRecording()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         SmartRows.InsertExercise(
             Connection,
             food,
@@ -156,7 +155,7 @@ public sealed class SelectionPoolRowsTests : IDisposable
     [Fact]
     public void Load_ExerciseSpokenOnOriginalSide_ReturnsSpokenSideOriginal()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         SmartRows.InsertExercise(Connection, food, 1, "cat", "chat", spokenSide: "original");
 
         var item = Assert.Single(Load()).Item;
@@ -167,7 +166,7 @@ public sealed class SelectionPoolRowsTests : IDisposable
     [Fact]
     public void Load_ExerciseSpokenOnTranslationSide_ReturnsSpokenSideTranslation()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         SmartRows.InsertExercise(Connection, food, 1, "cat", "chat", spokenSide: "translation");
 
         var item = Assert.Single(Load()).Item;
@@ -178,7 +177,7 @@ public sealed class SelectionPoolRowsTests : IDisposable
     [Fact]
     public void Load_NeverPracticedExercise_ReturnsRateZeroNoAttemptsAndNoLastDate()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
 
         var candidate = Assert.Single(Load());
@@ -191,8 +190,8 @@ public sealed class SelectionPoolRowsTests : IDisposable
     [Fact]
     public void Load_OneDateFiveCorrectOneWrong_ReturnsRateFiveSixths()
     {
-        var food = Food();
-        Day(SmartRows.InsertExercise(Connection, food, 1, "cat", "chat"), "2026-12-20", 5, 1);
+        var food = SmartRows.InsertFood(Connection);
+        SmartRows.InsertDay(Connection, SmartRows.InsertExercise(Connection, food, 1, "cat", "chat"), "2026-12-20", 5, 1);
 
         var candidate = Assert.Single(Load());
 
@@ -202,8 +201,8 @@ public sealed class SelectionPoolRowsTests : IDisposable
     [Fact]
     public void Load_OneDateOnlyWrong_ReturnsRateZeroWithAttempts()
     {
-        var food = Food();
-        Day(SmartRows.InsertExercise(Connection, food, 1, "cat", "chat"), "2026-12-20", 0, 5);
+        var food = SmartRows.InsertFood(Connection);
+        SmartRows.InsertDay(Connection, SmartRows.InsertExercise(Connection, food, 1, "cat", "chat"), "2026-12-20", 0, 5);
 
         var candidate = Assert.Single(Load());
 
@@ -214,7 +213,7 @@ public sealed class SelectionPoolRowsTests : IDisposable
     [Fact]
     public void Load_ThirtyOneDates_RateUsesOnlyThirtyNewestDates()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         ThirtyOneDates(SmartRows.InsertExercise(Connection, food, 1, "cat", "chat"));
 
         var candidate = Assert.Single(Load());
@@ -225,7 +224,7 @@ public sealed class SelectionPoolRowsTests : IDisposable
     [Fact]
     public void Load_ThirtyOneDates_AttemptsCountAllDates()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         ThirtyOneDates(SmartRows.InsertExercise(Connection, food, 1, "cat", "chat"));
 
         var candidate = Assert.Single(Load());
@@ -236,10 +235,10 @@ public sealed class SelectionPoolRowsTests : IDisposable
     [Fact]
     public void Load_SeveralDates_SumsCorrectAndWrongIntoAttempts()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
-        Day(cat, "2026-12-01", 2, 1);
-        Day(cat, "2026-12-15", 3, 4);
+        SmartRows.InsertDay(Connection, cat, "2026-12-01", 2, 1);
+        SmartRows.InsertDay(Connection, cat, "2026-12-15", 3, 4);
 
         var candidate = Assert.Single(Load());
 
@@ -249,11 +248,11 @@ public sealed class SelectionPoolRowsTests : IDisposable
     [Fact]
     public void Load_SeveralDates_ReturnsNewestDateAsLastPracticed()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
-        Day(cat, "2026-12-15", 1, 0);
-        Day(cat, "2026-12-21", 0, 1);
-        Day(cat, "2026-11-30", 1, 1);
+        SmartRows.InsertDay(Connection, cat, "2026-12-15", 1, 0);
+        SmartRows.InsertDay(Connection, cat, "2026-12-21", 0, 1);
+        SmartRows.InsertDay(Connection, cat, "2026-11-30", 1, 1);
 
         var candidate = Assert.Single(Load());
 
@@ -263,13 +262,13 @@ public sealed class SelectionPoolRowsTests : IDisposable
     [Fact]
     public void Load_TwoExercises_KeepsEachHistoryApart()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
         var dog = SmartRows.InsertExercise(Connection, food, 2, "dog", "chien");
         SmartRows.InsertExercise(Connection, food, 3, "summer", "été");
-        Day(cat, "2026-12-10", 3, 1);
-        Day(dog, "2026-12-20", 1, 1);
-        Day(dog, "2026-12-21", 0, 2);
+        SmartRows.InsertDay(Connection, cat, "2026-12-10", 3, 1);
+        SmartRows.InsertDay(Connection, dog, "2026-12-20", 1, 1);
+        SmartRows.InsertDay(Connection, dog, "2026-12-21", 0, 2);
 
         var pool = Load();
 
@@ -283,10 +282,10 @@ public sealed class SelectionPoolRowsTests : IDisposable
     [Fact]
     public void Load_DaysOfRemovedExercise_AreNotReturned()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         var dog = SmartRows.InsertExercise(Connection, food, 1, "dog", "chien", isRemoved: true);
         var cat = SmartRows.InsertExercise(Connection, food, 2, "cat", "chat");
-        Day(dog, "2026-12-20", 4, 0);
+        SmartRows.InsertDay(Connection, dog, "2026-12-20", 4, 0);
 
         var candidate = Assert.Single(Load());
 
@@ -300,22 +299,14 @@ public sealed class SelectionPoolRowsTests : IDisposable
 
     private IReadOnlyList<SelectionCandidate> Load() => Rows().Load("Translation");
 
-    private long Food() => SmartRows.InsertSyncedVocabulary(Connection, "7f3a9c2e", "food");
-
-    private long Seasons(bool isArchived = false, bool isMissing = false) =>
-        SmartRows.InsertSyncedVocabulary(Connection, "0b1c2d3e", "seasons", isArchived, isMissing);
-
-    private void Day(long exerciseId, string date, long correct, long wrong) =>
-        SmartRows.InsertExerciseDay(Connection, new ExerciseDayRow(exerciseId, date, correct, wrong));
-
     private void ThirtyOneDates(long exerciseId)
     {
         var newest = new DateOnly(2026, 12, 20);
         for (var day = 0; day < 30; day++)
         {
-            Day(exerciseId, newest.AddDays(-day).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), 1, 0);
+            SmartRows.InsertDay(Connection, exerciseId, newest.AddDays(-day), 1, 0);
         }
 
-        Day(exerciseId, newest.AddDays(-30).ToString("yyyy-MM-dd", CultureInfo.InvariantCulture), 0, 50);
+        SmartRows.InsertDay(Connection, exerciseId, newest.AddDays(-30), 0, 50);
     }
 }

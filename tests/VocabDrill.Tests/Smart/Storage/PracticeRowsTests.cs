@@ -16,7 +16,7 @@ public sealed class PracticeRowsTests : IDisposable
     [Fact]
     public void Load_SyncedVocabulary_ReturnsLiveExercisesInPositionOrder()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         var summer = SmartRows.InsertExercise(Connection, food, 2, "summer", "été");
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
 
@@ -29,7 +29,7 @@ public sealed class PracticeRowsTests : IDisposable
     [Fact]
     public void Load_SyncedVocabulary_SkipsRemovedExercises()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         SmartRows.InsertExercise(Connection, food, 1, "dog", "chien", isRemoved: true);
         var cat = SmartRows.InsertExercise(Connection, food, 2, "cat", "chat");
 
@@ -41,8 +41,8 @@ public sealed class PracticeRowsTests : IDisposable
     [Fact]
     public void Load_SyncedVocabulary_SkipsExercisesOfOtherVocabularies()
     {
-        var food = Food();
-        var seasons = Seasons();
+        var food = SmartRows.InsertFood(Connection);
+        var seasons = SmartRows.InsertSeasons(Connection);
         SmartRows.InsertExercise(Connection, seasons, 1, "summer", "été");
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
 
@@ -54,7 +54,7 @@ public sealed class PracticeRowsTests : IDisposable
     [Fact]
     public void Load_SyncedVocabularyReferredToByCombinedVocabulary_ReturnsEachOwnExerciseOnce()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
         var dog = SmartRows.InsertExercise(Connection, food, 2, "dog", "chien");
         var combined = SmartRows.InsertCombinedVocabulary(Connection, "Combined 1");
@@ -69,7 +69,7 @@ public sealed class PracticeRowsTests : IDisposable
     [Fact]
     public void Load_MissingSyncedVocabulary_ReturnsNoExercises()
     {
-        var food = Food(isMissing: true);
+        var food = SmartRows.InsertFood(Connection, isMissing: true);
         SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
 
         var items = Rows().Load(food).Items;
@@ -80,7 +80,7 @@ public sealed class PracticeRowsTests : IDisposable
     [Fact]
     public void Load_Exercise_ReturnsOriginalTranslationTipAndRecording()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         SmartRows.InsertExercise(
             Connection,
             food,
@@ -101,7 +101,7 @@ public sealed class PracticeRowsTests : IDisposable
     [Fact]
     public void Load_ExerciseWithDecomposedAccent_ReturnsTextAsStored()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         SmartRows.InsertExercise(Connection, food, 1, "summer", "e\u0301te\u0301");
 
         var exercise = Assert.Single(Rows().Load(food).Items).Exercise;
@@ -112,7 +112,7 @@ public sealed class PracticeRowsTests : IDisposable
     [Fact]
     public void Load_ExerciseSpokenOnOriginalSide_ReturnsSpokenSideOriginal()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         SmartRows.InsertExercise(Connection, food, 1, "cat", "chat", spokenSide: "original");
 
         var item = Assert.Single(Rows().Load(food).Items);
@@ -123,7 +123,7 @@ public sealed class PracticeRowsTests : IDisposable
     [Fact]
     public void Load_ExerciseSpokenOnTranslationSide_ReturnsSpokenSideTranslation()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         SmartRows.InsertExercise(Connection, food, 1, "cat", "chat", spokenSide: "translation");
 
         var item = Assert.Single(Rows().Load(food).Items);
@@ -134,7 +134,7 @@ public sealed class PracticeRowsTests : IDisposable
     [Fact]
     public void Load_SyncedVocabulary_ReturnsItsNotes()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         SmartRows.SetNotes(Connection, food, "Les noms des animaux\n\nUn chat, une chatte.");
         SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
 
@@ -146,8 +146,8 @@ public sealed class PracticeRowsTests : IDisposable
     [Fact]
     public void Load_CombinedVocabulary_ReturnsExercisesInItsOwnPositionOrder()
     {
-        var food = Food();
-        var seasons = Seasons();
+        var food = SmartRows.InsertFood(Connection);
+        var seasons = SmartRows.InsertSeasons(Connection);
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
         var dog = SmartRows.InsertExercise(Connection, food, 2, "dog", "chien");
         var summer = SmartRows.InsertExercise(Connection, seasons, 1, "summer", "été");
@@ -165,8 +165,8 @@ public sealed class PracticeRowsTests : IDisposable
     [Fact]
     public void Load_CombinedVocabulary_SkipsMembersOfOtherCombinedVocabularies()
     {
-        var food = Food();
-        var seasons = Seasons();
+        var food = SmartRows.InsertFood(Connection);
+        var seasons = SmartRows.InsertSeasons(Connection);
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
         var dog = SmartRows.InsertExercise(Connection, food, 2, "dog", "chien");
         var summer = SmartRows.InsertExercise(Connection, seasons, 1, "summer", "été");
@@ -184,7 +184,7 @@ public sealed class PracticeRowsTests : IDisposable
     [Fact]
     public void Load_CombinedVocabulary_SkipsRemovedExercises()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
         var dog = SmartRows.InsertExercise(Connection, food, 2, "dog", "chien", isRemoved: true);
         var combined = SmartRows.InsertCombinedVocabulary(Connection, "food Combined 1");
@@ -199,8 +199,8 @@ public sealed class PracticeRowsTests : IDisposable
     [Fact]
     public void Load_CombinedVocabulary_SkipsExercisesOfMissingVocabularies()
     {
-        var food = Food();
-        var seasons = Seasons(isMissing: true);
+        var food = SmartRows.InsertFood(Connection);
+        var seasons = SmartRows.InsertSeasons(Connection, isMissing: true);
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
         var summer = SmartRows.InsertExercise(Connection, seasons, 1, "summer", "été");
         var combined = SmartRows.InsertCombinedVocabulary(Connection, "Combined 1");
@@ -215,8 +215,8 @@ public sealed class PracticeRowsTests : IDisposable
     [Fact]
     public void Load_CombinedVocabulary_KeepsExercisesOfArchivedVocabularies()
     {
-        var food = Food();
-        var seasons = Seasons(isArchived: true);
+        var food = SmartRows.InsertFood(Connection);
+        var seasons = SmartRows.InsertSeasons(Connection, isArchived: true);
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
         var summer = SmartRows.InsertExercise(Connection, seasons, 1, "summer", "été");
         var combined = SmartRows.InsertCombinedVocabulary(Connection, "Combined 1");
@@ -231,8 +231,8 @@ public sealed class PracticeRowsTests : IDisposable
     [Fact]
     public void Load_CombinedVocabulary_ReturnsTipRecordingAndSpokenSideOfEachExercise()
     {
-        var food = Food();
-        var seasons = Seasons();
+        var food = SmartRows.InsertFood(Connection);
+        var seasons = SmartRows.InsertSeasons(Connection);
         var cat = SmartRows.InsertExercise(
             Connection, food, 1, "cat", "chat", tip: "Un chat noir", recording: "content/French/food/cat.wav", spokenSide: "original");
         var summer = SmartRows.InsertExercise(Connection, seasons, 1, "summer", "été");
@@ -250,7 +250,7 @@ public sealed class PracticeRowsTests : IDisposable
     [Fact]
     public void Load_CombinedVocabulary_ReturnsEmptyNotes()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(Connection);
         SmartRows.SetNotes(Connection, food, "Les noms des animaux");
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
         var combined = SmartRows.InsertCombinedVocabulary(Connection, "food Combined 1");
@@ -264,9 +264,4 @@ public sealed class PracticeRowsTests : IDisposable
     private SqliteConnection Connection => _store.Connection;
 
     private PracticeRows Rows() => new(Connection);
-
-    private long Food(bool isMissing = false) => SmartRows.InsertSyncedVocabulary(Connection, "7f3a9c2e", "food", isMissing: isMissing);
-
-    private long Seasons(bool isArchived = false, bool isMissing = false) =>
-        SmartRows.InsertSyncedVocabulary(Connection, "0b1c2d3e", "seasons", isArchived, isMissing);
 }

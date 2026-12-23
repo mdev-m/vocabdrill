@@ -166,12 +166,9 @@ public sealed class ExerciseSelectorTests
     {
         SelectionCandidate[] pool = [New(1), New(2), New(3)];
 
-        var firsts = Enumerable.Range(0, Seeds)
-            .Select(seed => ExerciseSelector.Select(pool, SelectionCriterion.NewOnly, 20, SuccessRateForSuccess, new Random(seed))[0].Id)
-            .Distinct()
-            .Order();
+        var firsts = Outcomes(pool, SelectionCriterion.NewOnly, ids => ids[..1]);
 
-        Assert.Equal([1L, 2L, 3L], firsts);
+        Assert.Equal(["1", "2", "3"], firsts);
     }
 
     [Fact]
@@ -243,10 +240,7 @@ public sealed class ExerciseSelectorTests
             Practiced(3, 0.85, Date(1, 1), attempts: 1),
         ];
 
-        var orders = Enumerable.Range(0, Seeds)
-            .Select(seed => string.Join(",", Ids(ExerciseSelector.Select(pool, (SelectionCriterion)criterion, 20, SuccessRateForSuccess, new Random(seed)))))
-            .Distinct()
-            .Order(StringComparer.Ordinal);
+        var orders = Outcomes(pool, (SelectionCriterion)criterion, ids => ids);
 
         Assert.Equal(["3,1,2", "3,2,1"], orders);
     }
@@ -318,10 +312,7 @@ public sealed class ExerciseSelectorTests
             Candidate(2, "chat", 0.5, 4, Date(12, 1)),
         ];
 
-        var takens = Enumerable.Range(0, Seeds)
-            .Select(seed => string.Join(",", Ids(ExerciseSelector.Select(pool, SelectionCriterion.Weakest, 20, SuccessRateForSuccess, new Random(seed)))))
-            .Distinct()
-            .Order(StringComparer.Ordinal);
+        var takens = Outcomes(pool, SelectionCriterion.Weakest, ids => ids);
 
         Assert.Equal(["1", "2"], takens);
     }
@@ -345,10 +336,7 @@ public sealed class ExerciseSelectorTests
     {
         var pool = RecommendedPool();
 
-        var knownPairs = Enumerable.Range(0, Seeds)
-            .Select(seed => string.Join(",", Ids(ExerciseSelector.Select(pool, SelectionCriterion.Recommended, 20, SuccessRateForSuccess, new Random(seed)))[16..18].Order()))
-            .Distinct()
-            .Order(StringComparer.Ordinal);
+        var knownPairs = Outcomes(pool, SelectionCriterion.Recommended, ids => ids[16..18].Order());
 
         Assert.Equal(["19,20", "19,21", "20,21"], knownPairs);
     }
@@ -371,12 +359,9 @@ public sealed class ExerciseSelectorTests
             New(11),
         ];
 
-        var lasts = Enumerable.Range(0, Seeds)
-            .Select(seed => ExerciseSelector.Select(pool, SelectionCriterion.Recommended, 10, 0, new Random(seed))[9].Id)
-            .Distinct()
-            .Order();
+        var lasts = Outcomes(pool, SelectionCriterion.Recommended, ids => ids[9..], wordCount: 10, successRateForSuccess: 0);
 
-        Assert.Equal([8L, 9L, 10L, 11L], lasts);
+        Assert.Equal(["10", "11", "8", "9"], lasts);
     }
 
     [Fact]
@@ -489,6 +474,17 @@ public sealed class ExerciseSelectorTests
 
     private static IReadOnlyList<PracticeItem> Select(SelectionCriterion criterion, int wordCount, params SelectionCandidate[] pool) =>
         ExerciseSelector.Select(pool, criterion, wordCount, SuccessRateForSuccess, new Random(0));
+
+    private static IEnumerable<string> Outcomes(
+        SelectionCandidate[] pool,
+        SelectionCriterion criterion,
+        Func<long[], IEnumerable<long>> outcome,
+        int wordCount = 20,
+        int successRateForSuccess = SuccessRateForSuccess) =>
+        Enumerable.Range(0, Seeds)
+            .Select(seed => string.Join(",", outcome(Ids(ExerciseSelector.Select(pool, criterion, wordCount, successRateForSuccess, new Random(seed))))))
+            .Distinct()
+            .Order(StringComparer.Ordinal);
 
     private static SelectionCandidate Practiced(long id, double rate, DateOnly lastPracticed, int attempts = 4) =>
         Candidate(id, Words[id - 1].Translation, rate, attempts, lastPracticed);

@@ -23,7 +23,7 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_VocabularyWithoutExercises_ReturnsZeroWordsRateZeroAndNoDate()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(_store.Connection);
 
         var summary = Load()[food];
 
@@ -33,7 +33,7 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_TwoLiveExercises_CountsTwoWords()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(_store.Connection);
         Exercise(food, 1, "cat", "chat");
         Exercise(food, 2, "summer", "été");
 
@@ -45,7 +45,7 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_RemovedExercise_IsNotCountedInWords()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(_store.Connection);
         Exercise(food, 1, "cat", "chat");
         Exercise(food, 2, "summer", "été", isRemoved: true);
 
@@ -57,7 +57,7 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_LiveExercisesWithoutAttempts_ReturnsRateZeroAndNoDate()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(_store.Connection);
         Exercise(food, 1, "cat", "chat");
 
         var summary = Load()[food];
@@ -68,10 +68,10 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_ThreeExercisesWithRatesOneHalfAndZero_ReturnsMeanOneHalf()
     {
-        var food = Food();
-        Day(Exercise(food, 1, "cat", "chat"), "2026-12-20", 3, 0);
-        Day(Exercise(food, 2, "dog", "chien"), "2026-12-20", 1, 1);
-        Day(Exercise(food, 3, "summer", "été"), "2026-12-20", 0, 5);
+        var food = SmartRows.InsertFood(_store.Connection);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 1, "cat", "chat"), "2026-12-20", 3, 0);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 2, "dog", "chien"), "2026-12-20", 1, 1);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 3, "summer", "été"), "2026-12-20", 0, 5);
 
         var summary = Load()[food];
 
@@ -81,8 +81,8 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_OneDateWithCorrect5AndWrong1_ReturnsFiveSixths()
     {
-        var food = Food();
-        Day(Exercise(food, 1, "cat", "chat"), "2026-12-20", 5, 1);
+        var food = SmartRows.InsertFood(_store.Connection);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 1, "cat", "chat"), "2026-12-20", 5, 1);
 
         var summary = Load()[food];
 
@@ -92,8 +92,8 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_LiveExerciseWithoutAttempts_CountsAsZeroInMean()
     {
-        var food = Food();
-        Day(Exercise(food, 1, "cat", "chat"), "2026-12-20", 1, 0);
+        var food = SmartRows.InsertFood(_store.Connection);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 1, "cat", "chat"), "2026-12-20", 1, 0);
         Exercise(food, 2, "summer", "été");
 
         var summary = Load()[food];
@@ -104,10 +104,10 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_TwoDatesOfOneExercise_DividesCorrectByAllAttempts()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(_store.Connection);
         var cat = Exercise(food, 1, "cat", "chat");
-        Day(cat, "2026-12-20", 1, 0);
-        Day(cat, "2026-12-21", 1, 3);
+        SmartRows.InsertDay(_store.Connection, cat, "2026-12-20", 1, 0);
+        SmartRows.InsertDay(_store.Connection, cat, "2026-12-21", 1, 3);
 
         var summary = Load()[food];
 
@@ -117,12 +117,12 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_31DatesWithWrongOldest_CountsOnly30NewestDates()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(_store.Connection);
         var cat = Exercise(food, 1, "cat", "chat");
-        Day(cat, "2026-10-31", 0, 50);
+        SmartRows.InsertDay(_store.Connection, cat, "2026-10-31", 0, 50);
         for (var day = 1; day <= 30; day++)
         {
-            Day(cat, $"2026-11-{day:00}", 1, 0);
+            SmartRows.InsertDay(_store.Connection, cat, $"2026-11-{day:00}", 1, 0);
         }
 
         var summary = Load()[food];
@@ -133,12 +133,12 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_30DatesWithWrongOldest_CountsOldestDate()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(_store.Connection);
         var cat = Exercise(food, 1, "cat", "chat");
-        Day(cat, "2026-10-31", 0, 1);
+        SmartRows.InsertDay(_store.Connection, cat, "2026-10-31", 0, 1);
         for (var day = 1; day <= 29; day++)
         {
-            Day(cat, $"2026-11-{day:00}", 1, 0);
+            SmartRows.InsertDay(_store.Connection, cat, $"2026-11-{day:00}", 1, 0);
         }
 
         var summary = Load()[food];
@@ -149,9 +149,9 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_RemovedExerciseWithWrongAttempts_IsNotCountedInRate()
     {
-        var food = Food();
-        Day(Exercise(food, 1, "cat", "chat"), "2026-12-20", 1, 0);
-        Day(Exercise(food, 2, "summer", "été", isRemoved: true), "2026-12-20", 0, 1);
+        var food = SmartRows.InsertFood(_store.Connection);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 1, "cat", "chat"), "2026-12-20", 1, 0);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 2, "summer", "été", isRemoved: true), "2026-12-20", 0, 1);
 
         var summary = Load()[food];
 
@@ -161,11 +161,11 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_ExercisesPracticedOnSeveralDates_ReturnsNewestDate()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(_store.Connection);
         var cat = Exercise(food, 1, "cat", "chat");
-        Day(cat, "2026-11-30", 1, 0);
-        Day(cat, "2026-12-20", 1, 0);
-        Day(Exercise(food, 2, "summer", "été"), "2026-12-22", 0, 1);
+        SmartRows.InsertDay(_store.Connection, cat, "2026-11-30", 1, 0);
+        SmartRows.InsertDay(_store.Connection, cat, "2026-12-20", 1, 0);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 2, "summer", "été"), "2026-12-22", 0, 1);
 
         var summary = Load()[food];
 
@@ -175,9 +175,9 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_RemovedExercisePracticedLater_IsNotUsedForLastPracticed()
     {
-        var food = Food();
-        Day(Exercise(food, 1, "cat", "chat"), "2026-12-20", 1, 0);
-        Day(Exercise(food, 2, "summer", "été", isRemoved: true), "2026-12-22", 1, 0);
+        var food = SmartRows.InsertFood(_store.Connection);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 1, "cat", "chat"), "2026-12-20", 1, 0);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 2, "summer", "été", isRemoved: true), "2026-12-22", 1, 0);
 
         var summary = Load()[food];
 
@@ -187,9 +187,9 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_OnlyRemovedExercisePracticed_ReturnsNoDate()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(_store.Connection);
         Exercise(food, 1, "cat", "chat");
-        Day(Exercise(food, 2, "summer", "été", isRemoved: true), "2026-12-22", 1, 0);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 2, "summer", "été", isRemoved: true), "2026-12-22", 1, 0);
 
         var summary = Load()[food];
 
@@ -200,7 +200,7 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     public void Load_MissingVocabulary_CountsNoWords()
     {
         var food = SmartRows.InsertSyncedVocabulary(_store.Connection, "7f3a9c2e", "food", isMissing: true);
-        Day(Exercise(food, 1, "cat", "chat"), "2026-12-20", 1, 0);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 1, "cat", "chat"), "2026-12-20", 1, 0);
 
         var summary = Load()[food];
 
@@ -210,10 +210,10 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_TwoVocabularies_KeepsTheirExercisesApart()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(_store.Connection);
         var verbs = SmartRows.InsertSyncedVocabulary(_store.Connection, "c1d2e3f4", "verbs");
-        Day(Exercise(food, 1, "cat", "chat"), "2026-12-20", 1, 0);
-        Day(Exercise(verbs, 1, "to eat", "manger"), "2026-12-22", 0, 1);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 1, "cat", "chat"), "2026-12-20", 1, 0);
+        SmartRows.InsertDay(_store.Connection, Exercise(verbs, 1, "to eat", "manger"), "2026-12-22", 0, 1);
         Exercise(verbs, 2, "to drink", "boire");
 
         var summaries = Load();
@@ -226,7 +226,7 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_CombinedVocabulary_CountsReferencedExercises()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(_store.Connection);
         var cat = Exercise(food, 1, "cat", "chat");
         Exercise(food, 2, "dog", "chien");
         var summer = Exercise(food, 3, "summer", "été");
@@ -240,10 +240,10 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_CombinedVocabulary_RatesOnlyReferencedExercises()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(_store.Connection);
         var cat = Exercise(food, 1, "cat", "chat");
-        Day(cat, "2026-12-20", 1, 0);
-        Day(Exercise(food, 2, "dog", "chien"), "2026-12-20", 0, 1);
+        SmartRows.InsertDay(_store.Connection, cat, "2026-12-20", 1, 0);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 2, "dog", "chien"), "2026-12-20", 0, 1);
         var summer = Exercise(food, 3, "summer", "été");
         var combined = Combined(cat, summer);
 
@@ -255,10 +255,10 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_CombinedVocabulary_ReturnsNewestDateOfReferencedExercises()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(_store.Connection);
         var cat = Exercise(food, 1, "cat", "chat");
-        Day(cat, "2026-12-20", 1, 0);
-        Day(Exercise(food, 2, "dog", "chien"), "2026-12-22", 1, 0);
+        SmartRows.InsertDay(_store.Connection, cat, "2026-12-20", 1, 0);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 2, "dog", "chien"), "2026-12-22", 1, 0);
         var combined = Combined(cat);
 
         var summary = Load()[combined];
@@ -269,11 +269,11 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_CombinedVocabularyWithRemovedExercise_SkipsRemovedExercise()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(_store.Connection);
         var cat = Exercise(food, 1, "cat", "chat");
-        Day(cat, "2026-12-20", 1, 0);
+        SmartRows.InsertDay(_store.Connection, cat, "2026-12-20", 1, 0);
         var summer = Exercise(food, 2, "summer", "été", isRemoved: true);
-        Day(summer, "2026-12-22", 0, 1);
+        SmartRows.InsertDay(_store.Connection, summer, "2026-12-22", 0, 1);
         var combined = Combined(cat, summer);
 
         var summary = Load()[combined];
@@ -284,12 +284,12 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_CombinedVocabularyWithExerciseOfMissingVocabulary_SkipsThatExercise()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(_store.Connection);
         var verbs = SmartRows.InsertSyncedVocabulary(_store.Connection, "c1d2e3f4", "verbs", isMissing: true);
         var cat = Exercise(food, 1, "cat", "chat");
-        Day(cat, "2026-12-20", 1, 0);
+        SmartRows.InsertDay(_store.Connection, cat, "2026-12-20", 1, 0);
         var toEat = Exercise(verbs, 1, "to eat", "manger");
-        Day(toEat, "2026-12-22", 0, 1);
+        SmartRows.InsertDay(_store.Connection, toEat, "2026-12-22", 0, 1);
         var combined = Combined(cat, toEat);
 
         var summary = Load()[combined];
@@ -302,7 +302,7 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     {
         var verbs = SmartRows.InsertSyncedVocabulary(_store.Connection, "c1d2e3f4", "verbs", isArchived: true);
         var toEat = Exercise(verbs, 1, "to eat", "manger");
-        Day(toEat, "2026-12-22", 0, 1);
+        SmartRows.InsertDay(_store.Connection, toEat, "2026-12-22", 0, 1);
         var combined = Combined(toEat);
 
         var summary = Load()[combined];
@@ -313,9 +313,9 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_CombinedVocabularyWithoutLiveExercises_ReturnsZeroWordsRateZeroAndNoDate()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(_store.Connection);
         var summer = Exercise(food, 1, "summer", "été", isRemoved: true);
-        Day(summer, "2026-12-22", 1, 0);
+        SmartRows.InsertDay(_store.Connection, summer, "2026-12-22", 1, 0);
         var combined = Combined(summer);
 
         var summary = Load()[combined];
@@ -326,7 +326,7 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_ExerciseReferencedByCombinedVocabulary_StaysCountedOnceInItsVocabulary()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(_store.Connection);
         var cat = Exercise(food, 1, "cat", "chat");
         Exercise(food, 2, "summer", "été");
         Combined(cat);
@@ -340,7 +340,7 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     public void Load_ArchivedVocabulary_ReturnsItsSummary()
     {
         var food = SmartRows.InsertSyncedVocabulary(_store.Connection, "7f3a9c2e", "food", isArchived: true);
-        Day(Exercise(food, 1, "cat", "chat"), "2026-12-20", 1, 0);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 1, "cat", "chat"), "2026-12-20", 1, 0);
         Exercise(food, 2, "summer", "été");
 
         var summary = Load()[food];
@@ -351,9 +351,9 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     [Fact]
     public void Load_ExerciseReferencedByTwoCombinedVocabularies_CountsInBoth()
     {
-        var food = Food();
+        var food = SmartRows.InsertFood(_store.Connection);
         var cat = Exercise(food, 1, "cat", "chat");
-        Day(cat, "2026-12-20", 1, 0);
+        SmartRows.InsertDay(_store.Connection, cat, "2026-12-20", 1, 0);
         var summer = Exercise(food, 2, "summer", "été");
         var first = Combined("food Combined 1", cat, summer);
         var second = Combined("food Combined 2", cat);
@@ -367,13 +367,8 @@ public sealed class VocabularySummaryRowsTests : IDisposable
 
     private IReadOnlyDictionary<long, VocabularySummary> Load() => new VocabularySummaryRows(_store.Connection).Load();
 
-    private long Food() => SmartRows.InsertSyncedVocabulary(_store.Connection, "7f3a9c2e", "food");
-
     private long Exercise(long vocabularyId, long position, string original, string translation, bool isRemoved = false) =>
         SmartRows.InsertExercise(_store.Connection, vocabularyId, position, original, translation, isRemoved);
-
-    private void Day(long exerciseId, string date, long correct, long wrong) =>
-        SmartRows.InsertExerciseDay(_store.Connection, new ExerciseDayRow(exerciseId, date, correct, wrong));
 
     private long Combined(params long[] exerciseIds) => Combined("food Combined 1", exerciseIds);
 

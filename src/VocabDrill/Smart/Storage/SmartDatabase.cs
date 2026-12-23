@@ -1,11 +1,9 @@
-using System.Globalization;
 using Microsoft.Data.Sqlite;
 
 namespace VocabDrill;
 
 internal sealed class SmartDatabase : IDisposable
 {
-    private const string DatabaseFileName = "vocabdrill.db";
     private const string BackupsFolder = "backups";
     private const string InMemory = ":memory:";
 
@@ -18,7 +16,7 @@ internal sealed class SmartDatabase : IDisposable
 
     internal static DatabaseOpen Open(string appFolder, TimeProvider timeProvider)
     {
-        var connection = OpenFile(appFolder, timeProvider) ?? SqliteCommands.Open(InMemory);
+        var connection = OpenFile(appFolder, timeProvider) ?? SqliteConnections.Open(InMemory);
 
         if (DatabaseSchema.Migrate(connection, DatabaseSchema.Migrations) == MigrationResult.NewerSchema)
         {
@@ -36,17 +34,16 @@ internal sealed class SmartDatabase : IDisposable
         try
         {
             var dataFolder = Directory.CreateDirectory(Path.Combine(appFolder, AppPaths.DataFolder)).FullName;
-            var path = Path.Combine(dataFolder, DatabaseFileName);
+            var path = Path.Combine(dataFolder, DatabaseFileNames.Database);
             var backupsFolder = Path.Combine(dataFolder, BackupsFolder);
-            var check = File.Exists(path) ? SqliteCommands.Check(path) : DatabaseCheck.Valid;
-            if (check == DatabaseCheck.Unavailable)
-            {
-                return null;
-            }
 
-            if (check == DatabaseCheck.Invalid)
+            switch (CheckExisting(path))
             {
-                Recover(path, backupsFolder, timeProvider);
+                case DatabaseCheck.Unavailable:
+                    return null;
+                case DatabaseCheck.Invalid:
+                    Recover(path, backupsFolder, timeProvider);
+                    break;
             }
 
             if (File.Exists(path))
@@ -54,22 +51,23 @@ internal sealed class SmartDatabase : IDisposable
                 BackUp(path, backupsFolder, timeProvider);
             }
 
-            return SqliteCommands.Open(path);
+            return SqliteConnections.Open(path);
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SqliteException)
+        catch (Exception exception) when (IsStorageFailure(exception))
         {
             return null;
         }
     }
 
+    private static DatabaseCheck CheckExisting(string path) =>
+        File.Exists(path) ? DatabaseIntegrity.Check(path) : DatabaseCheck.Valid;
+
     private static void Recover(string path, string backupsFolder, TimeProvider timeProvider)
     {
-        var corruptedName = string.Create(
-            CultureInfo.InvariantCulture,
-            $"vocabdrill.corrupted-{timeProvider.GetLocalNow():yyyy-MM-dd-HHmmss}.db");
-        File.Move(path, Path.Combine(Path.GetDirectoryName(path)!, corruptedName));
+        var corrupted = Path.Combine(Path.GetDirectoryName(path)!, DatabaseFileNames.Corrupted(timeProvider.GetLocalNow()));
+        File.Move(path, corrupted);
         var backup = DatabaseBackups.NewestFirst(backupsFolder)
-            .FirstOrDefault(candidate => SqliteCommands.Check(candidate) == DatabaseCheck.Valid);
+            .FirstOrDefault(candidate => DatabaseIntegrity.Check(candidate) == DatabaseCheck.Valid);
         if (backup is not null)
         {
             File.Copy(backup, path);
@@ -82,8 +80,11 @@ internal sealed class SmartDatabase : IDisposable
         {
             DatabaseBackups.Write(path, backupsFolder, DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime));
         }
-        catch (Exception exception) when (exception is IOException or UnauthorizedAccessException or SqliteException)
+        catch (Exception exception) when (IsStorageFailure(exception))
         {
         }
     }
+
+    private static bool IsStorageFailure(Exception exception) =>
+        exception is IOException or UnauthorizedAccessException or SqliteException;
 }

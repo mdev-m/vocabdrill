@@ -312,6 +312,131 @@ public sealed class AppSmartPracticeTests : IDisposable
         Assert.Equal([new ExerciseDayRow(ExerciseId("cat"), Today, 1, 0)], StoredExerciseDays());
     }
 
+    [Theory]
+    [InlineData("")]
+    [InlineData("cat")]
+    public void Run_ModeSmartVocabularyWithoutLiveExercises_PrintsNoWordsToPracticeAndPromptsAgain(string line)
+    {
+        WriteSmartConfig();
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", line);
+        _terminal.Type("1").Press(Keys.Enter).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.EndsWith(
+            SmartPrompt + "1\nNo words to practice.\n" + SmartPrompt + QuitAnswered + ExitSequence,
+            _terminal.Output,
+            StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("cat")]
+    public void Run_ModeSmartVocabularyWithoutLiveExercises_AddsNoSession(string line)
+    {
+        WriteSmartConfig();
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", line);
+        _terminal.Type("1").Press(Keys.Enter).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Empty(StoredSessions());
+    }
+
+    [Fact]
+    public void Run_ModeSmartRepetitionsTwo_AddsAttemptForEveryAnswer()
+    {
+        WriteSmartConfig();
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _terminal.Type("1").Press(Keys.Enter).Type("2").Press(Keys.Enter, Keys.Char('n'))
+            .Answer("chat", "chat").Press(Keys.Char('x')).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Equal([new ExerciseDayRow(ExerciseId("cat"), Today, 2, 0)], StoredExerciseDays());
+    }
+
+    [Fact]
+    public void HandleSignal_AtReturnToMenuAfterSmartFinish_KeepsOneSession()
+    {
+        WriteSmartConfig();
+        AddAnimals();
+        var app = CreateApp();
+        StartPractice("1")
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(7)))
+            .Answer("chat", "chien")
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(5)))
+            .Do(app.HandleSignal)
+            .Press(Keys.Char('x'))
+            .QuitMenu();
+
+        app.Run();
+
+        Assert.Equal([new SessionRow("2026-07-14T09:00:07", 7, "Translation", VocabularyId("animals"))], StoredSessions());
+    }
+
+    [Fact]
+    public void HandleSignal_AtSmartMenuPrompt_AddsNoSession()
+    {
+        WriteSmartConfig();
+        AddAnimals();
+        var app = CreateApp();
+        _terminal.Do(app.HandleSignal).QuitMenu();
+
+        app.Run();
+
+        Assert.Empty(StoredSessions());
+    }
+
+    [Fact]
+    public void HandleSignal_AtSmartMenuPrompt_WritesExitSequence()
+    {
+        WriteSmartConfig();
+        AddAnimals();
+        var app = CreateApp();
+        var outputAtSignal = string.Empty;
+        _terminal.Do(() =>
+        {
+            app.HandleSignal();
+            outputAtSignal = _terminal.Output;
+        }).QuitMenu();
+
+        app.Run();
+
+        Assert.EndsWith(SmartPrompt + ExitSequence, outputAtSignal, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void HandleSignal_AtSmartRepetitionsPrompt_AddsNoSession()
+    {
+        WriteSmartConfig();
+        AddAnimals();
+        var app = CreateApp();
+        _terminal.Type("1").Press(Keys.Enter).Do(app.HandleSignal).Press(Keys.Escape).QuitMenu();
+
+        app.Run();
+
+        Assert.Empty(StoredSessions());
+    }
+
+    [Fact]
+    public void HandleSignal_AtSmartRepetitionsPrompt_WritesExitSequence()
+    {
+        WriteSmartConfig();
+        AddAnimals();
+        var app = CreateApp();
+        var outputAtSignal = string.Empty;
+        _terminal.Type("1").Press(Keys.Enter).Do(() =>
+        {
+            app.HandleSignal();
+            outputAtSignal = _terminal.Output;
+        }).Press(Keys.Escape).QuitMenu();
+
+        app.Run();
+
+        Assert.EndsWith(RepetitionsPrompt + ExitSequence, outputAtSignal, StringComparison.Ordinal);
+    }
+
     private static string Correct(string original, string translation) =>
         original + "\n" + TranslationPrompt + translation + "\n" + SuccessColor + "Great!" + TextColor + "\n\n";
 

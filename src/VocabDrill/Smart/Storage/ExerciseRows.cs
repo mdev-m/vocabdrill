@@ -5,7 +5,7 @@ namespace VocabDrill;
 internal sealed class ExerciseRows(SqliteConnection connection, SqliteTransaction transaction)
 {
     private const string SelectByVocabulary = """
-        SELECT Id, Original, Translation FROM Exercise WHERE VocabularyId = $vocabularyId ORDER BY Position, Id
+        SELECT Id, Original, Translation FROM Exercise WHERE VocabularyId = $vocabularyId ORDER BY IsRemoved, Position, Id
         """;
     private const string Insert = """
         INSERT INTO Exercise (VocabularyId, Position, Original, Translation, Tip, Recording, SpokenSide, ExerciseType, Metadata, IsRemoved)

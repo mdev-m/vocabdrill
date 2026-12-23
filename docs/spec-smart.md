@@ -151,11 +151,12 @@ Every time the smart menu is shown (S6), before it is drawn, the database is syn
 
 The exercises of the file, in file order, are matched to the exercises of the vocabulary (removed ones included), in `Position` order:
 
-1. An exercise with the same `Original` (§5.6) that is not matched yet.
-2. Otherwise an exercise with the same `Translation` (§5.6) that is not matched yet.
-3. Otherwise a new exercise.
+1. An exercise with the same `Original` and the same `Translation` (§5.6) that is not matched yet.
+2. Otherwise an exercise with the same `Original` (§5.6) that is not matched yet.
+3. Otherwise an exercise with the same `Translation` (§5.6) that is not matched yet.
+4. Otherwise a new exercise.
 
-All lines are matched by step 1 first, then the remaining lines by step 2. A matched exercise takes the line's `Original`, `Translation`, tip, recording, spoken side, and position, and is no longer removed. An exercise left unmatched becomes removed: it is not shown, not selected, and not counted, and its attempts are kept. An exercise that moves to another file is a new exercise there.
+All lines are matched by step 1 first, then the remaining lines by step 2, then by step 3. A matched exercise takes the line's `Original`, `Translation`, tip, recording, spoken side, and position, and is no longer removed. An exercise left unmatched becomes removed: it is not shown, not selected, and not counted, and its attempts are kept. An exercise that moves to another file is a new exercise there.
 
 ### S4.5 Missing files
 
@@ -404,6 +405,7 @@ The practice loop of §10 (PracticeModule) is shared by both modes; Smart mode p
 | 1 `cat` / `chat`, 2 `dog` / `chien` | `dog⇥chien` | exercise 2 at position 1; exercise 1 removed |
 | 1 `cat` / `chat` (removed) | `cat⇥chat` | exercise 1 live again, with its attempts |
 | 1 `summer` / `été`, 2 `summer` / `l'été` | `summer⇥été`, `summer⇥l'été` | exercises 1 and 2 in that order |
+| 1 `summer` / `été`, 2 `summer` / `l'été` | `summer⇥l'été`, `summer⇥été` | exercise 2 at position 1, exercise 1 at position 2 |
 | — | file `content/French/food.txt` with a broken line 3, already synced | old exercises kept; `French/food.txt: Invalid file structure on line 3. Each line must be: original<Tab>translation.` above the menu |
 | `food` in `French/` | file moved to `content/Archive/food.txt` | archived; category stays FRENCH |
 

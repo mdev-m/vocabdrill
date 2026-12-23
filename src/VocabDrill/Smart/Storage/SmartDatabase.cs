@@ -14,7 +14,7 @@ internal sealed class SmartDatabase : IDisposable
 
     internal SqliteConnection Connection { get; }
 
-    internal static DatabaseOpen Open(string appFolder)
+    internal static DatabaseOpen Open(string appFolder, TimeProvider timeProvider)
     {
         var dataFolder = Directory.CreateDirectory(Path.Combine(appFolder, AppPaths.DataFolder));
         var connectionString = new SqliteConnectionStringBuilder

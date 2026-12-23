@@ -31,14 +31,14 @@ internal static class ContentSync
             {
                 var known = stored.GetValueOrDefault(found.Id);
                 var vocabularyId = Sync(file, found.Id, known?.Id, vocabularies, categories);
-                var stamp = FileStamp.Of(file.FullPath);
+                var stamp = FileStamps.Of(file.FullPath);
                 if (IsUnchanged(known, file, stamp))
                 {
                     continue;
                 }
 
                 var result = FileReader.Read(file.FullPath);
-                if (result is ReadResult.Exercises read)
+                if (result is ReadResult.Exercises read && stamp is not null)
                 {
                     vocabularies.SetContent(vocabularyId, read.Notes, stamp);
                     exercises.Run(vocabularyId, read);
@@ -55,7 +55,7 @@ internal static class ContentSync
         return errors;
     }
 
-    private static bool IsUnchanged(StoredVocabulary? known, SyncedFile file, FileStamp stamp) =>
+    private static bool IsUnchanged(StoredVocabulary? known, SyncedFile file, FileStamp? stamp) =>
         known is not null && !known.ReadFailed && known.Path == file.Path && known.Stamp == stamp;
 
     private static SyncError Error(SyncedFile file, ReadResult result) => new(file.Path, Messages.ReadFailure(result));

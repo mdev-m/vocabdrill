@@ -4,7 +4,7 @@ Single-user console application for macOS and Windows for memorizing foreign wor
 
 ## Sources of truth
 
-- `docs/spec.md` — behavior, messages (§16), examples (§17), modules (§15). The single source of truth for code and tests. When the spec is silent or ambiguous, ask the user; do not invent behavior.
+- `docs/spec.md` — behavior, messages (§16), examples (§17), modules (§15); `docs/spec-smart.md` — Smart mode (S1–S17), which extends it. The single source of truth for code and tests. When the spec is silent or ambiguous, ask the user; do not invent behavior.
 - `docs/decisions.md` — decisions and their reasons.
 - Spec edits are pointwise and only for critical issues. Keep the existing style and structure; no large rewrites.
 - `internal-notes/` is private and git-ignored. Never quote it in committed files, commits, or PRs.
@@ -25,7 +25,7 @@ tests/e2e/pty-scenarios.sh publish/vocabdrill        # end-to-end scenarios in a
 
 ## Layout
 
-- `src/VocabDrill` — the application (assembly `vocabdrill`, namespace `VocabDrill`). `InternalsVisibleTo` the test project. `Program.cs` and `App.cs` at the root; one folder per spec §15 module (`Configuration`, `Themes`, `Content` for FileReader and FileIdentity, `Menu`, `Input`, `Practice`, `Voice`, `Statistics`) holding the module and its types; `Shared` for types used by several modules. Every file keeps the single namespace `VocabDrill`.
+- `src/VocabDrill` — the application (assembly `vocabdrill`, namespace `VocabDrill`). `InternalsVisibleTo` the test project. `Program.cs` and `App.cs` at the root; one folder per spec §15 module (`Configuration`, `Themes`, `Content` for FileReader and FileIdentity, `Menu`, `Input`, `Practice`, `Voice`, `Statistics`) holding the module and its types; `Shared` for types used by several modules; `Smart/` for the Smart mode modules (spec-smart S15), one subfolder per area (`Storage`, `Sync`, `Menu`, `Selection`, `Combined`, `Statistics`). Every file keeps the single namespace `VocabDrill`.
 - `tests/VocabDrill.Tests` — xUnit tests, `<Module>Tests.cs`, in the same folders as `src` (`App` for App and Program tests); shared helpers in `Support/`.
 - `tests/e2e` — scenarios that drive the published binary in a pseudo-terminal (`script`) and the install script on a packaged archive; run in the CI job `Publish osx-arm64` and in the release workflow.
 - `examples/` — demo word lists and the demo config (`TargetLanguage: fr_FR`) shipped in the release archive; English → French A1, every noun with `un`/`une`.
@@ -43,7 +43,7 @@ tests/e2e/pty-scenarios.sh publish/vocabdrill        # end-to-end scenarios in a
 - File system, clock (`TimeProvider`), random, console, and process launch are injected abstractions (decision 31).
 - Comparisons follow spec §5.6 (trim + collapse whitespace, NFC, `OrdinalIgnoreCase`). Sorting is culture-invariant.
 - User-facing strings are exactly the texts of spec §16.
-- No new NuGet packages without the user's approval.
+- No new NuGet packages without the user's approval. Approved: `System.Speech`, `Microsoft.Data.Sqlite`.
 
 ## TDD workflow
 

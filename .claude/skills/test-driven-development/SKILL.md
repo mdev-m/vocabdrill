@@ -16,7 +16,7 @@ Write the test first. Watch it fail. Write minimal code to pass.
 
 **Violating the letter of the rules is violating the spirit of the rules.**
 
-In vocabdrill the behavior to test comes from `docs/spec.md`. Every test traces to a spec section or a row of §17 Examples. When the spec is silent or ambiguous, stop and ask the user — do not invent behavior.
+In vocabdrill the behavior to test comes from `docs/spec.md` and, for Smart mode, `docs/spec-smart.md`. Every test traces to a spec section or a row of §17 Examples. When the spec is silent or ambiguous, stop and ask the user — do not invent behavior.
 
 ## When to Use
 

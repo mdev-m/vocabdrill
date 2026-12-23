@@ -55,7 +55,7 @@ The executable resolves every path from its own location. The executable require
 3. Recreate missing or invalid built-in theme files (§7.3). Load and validate the configured theme (§7). Apply the theme: fill the screen with the background color.
 4. Ensure the terminal is at least 80 columns wide (§8).
 5. Resolve the voice (§12).
-6. Show the menu (§9).
+6. Show the menu (§9). With `Mode` `Smart` or `Both`, step 6 follows [spec-smart.md](spec-smart.md) S2.
 
 ## 5. Content files
 

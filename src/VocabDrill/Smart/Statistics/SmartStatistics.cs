@@ -17,11 +17,9 @@ internal static class SmartStatistics
             reader => new DayPractice(
                 DateOnly.ParseExact(reader.GetString(0), IsoDate.Format, CultureInfo.InvariantCulture),
                 reader.GetInt64(1)));
-        var fromRecords = StatisticsModule.Totals(records, today);
-        var fromSessions = StatisticsModule.Totals(sessions, sessions.Sum(day => day.Seconds), today);
-        return new(
-            fromRecords.TodaySeconds + fromSessions.TodaySeconds,
-            fromRecords.WeekSeconds + fromSessions.WeekSeconds,
-            fromRecords.TotalSeconds + fromSessions.TotalSeconds);
+        return StatisticsModule.Totals(
+            StatisticsModule.Days(records).Concat(sessions),
+            checked(StatisticsModule.TotalSeconds(records) + sessions.Sum(day => day.Seconds)),
+            today);
     }
 }

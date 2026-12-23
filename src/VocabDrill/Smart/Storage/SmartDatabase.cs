@@ -78,7 +78,7 @@ internal sealed class SmartDatabase : IDisposable
     {
         try
         {
-            DatabaseBackups.Write(path, backupsFolder, DateOnly.FromDateTime(timeProvider.GetLocalNow().DateTime));
+            DatabaseBackups.Write(path, backupsFolder, timeProvider.LocalToday());
         }
         catch (Exception exception) when (IsStorageFailure(exception))
         {

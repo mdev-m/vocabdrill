@@ -78,6 +78,8 @@ internal static class Messages
     internal static string VoiceUnavailable(string voice) =>
         Format("Voice is unavailable: no voice found for {0}.", voice);
 
+    internal static string SyncFileError(string path, string message) => throw new NotImplementedException();
+
     private static string Format(string template, params object[] values) =>
         string.Format(CultureInfo.InvariantCulture, template, values);
 }

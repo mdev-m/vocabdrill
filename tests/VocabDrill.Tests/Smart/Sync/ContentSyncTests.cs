@@ -26,6 +26,13 @@ public sealed class ContentSyncTests : IDisposable
 
     private const string SummerPairSwapped = "summer\tl'été\nsummer\tété\n";
 
+    private const string BrokenLine3 = "cat\tchat\nbroken\n";
+
+    private const string InvalidStructureOnLine3 =
+        "Invalid file structure on line 3. Each line must be: original<Tab>translation.";
+
+    private static readonly DateTime FirstWrite = new(2026, 12, 20, 9, 15, 0, DateTimeKind.Utc);
+
     private static readonly byte[] NotUtf8 = [0x23, 0x20, 0xE9, 0x74, 0xE9, 0x0A];
 
     private static readonly FixedTimeProvider Clock = new(
@@ -1343,6 +1350,398 @@ public sealed class ContentSyncTests : IDisposable
         Assert.Equal([(1L, "cat", "chat", false), (2L, "summer", "été", false)], ExerciseLines());
     }
 
+    [Fact]
+    public void Run_NewFile_StoresSizeInBytes()
+    {
+        CreateContentFile("French/food.txt", FoodWithId);
+
+        Sync();
+
+        Assert.Equal(48L, Assert.Single(Vocabularies()).Size);
+    }
+
+    [Fact]
+    public void Run_NewFileWithoutId_StoresSizeIncludingInsertedIdLine()
+    {
+        CreateContentFile("French/food.txt", FoodWithoutId);
+
+        Sync(FoodId);
+
+        Assert.Equal(48L, Assert.Single(Vocabularies()).Size);
+    }
+
+    [Fact]
+    public void Run_NewFile_StoresLastWriteTimeInUtcTicks()
+    {
+        var path = CreateContentFile("French/food.txt", FoodWithId);
+        File.SetLastWriteTimeUtc(path, FirstWrite);
+
+        Sync();
+
+        Assert.Equal(FirstWrite.Ticks, Assert.Single(Vocabularies()).Modified);
+    }
+
+    [Fact]
+    public void Run_NewFileWithoutId_StoresWriteTimeAfterIdLineInserted()
+    {
+        var path = CreateContentFile("French/food.txt", FoodWithoutId);
+        File.SetLastWriteTimeUtc(path, FirstWrite);
+
+        Sync(FoodId);
+
+        Assert.Equal(File.GetLastWriteTimeUtc(path).Ticks, Assert.Single(Vocabularies()).Modified);
+    }
+
+    [Fact]
+    public void Run_FileEdited_StoresNewSize()
+    {
+        WriteFood(CatAndDog);
+        Sync();
+
+        WriteFood("cat\tchat\n");
+        Sync();
+
+        Assert.Equal(35L, Assert.Single(Vocabularies()).Size);
+    }
+
+    [Fact]
+    public void Run_FileEdited_StoresNewWriteTime()
+    {
+        var path = WriteFood(CatAndDog);
+        File.SetLastWriteTimeUtc(path, FirstWrite);
+        Sync();
+
+        WriteFood("cat\tchat\n");
+        Sync();
+
+        Assert.Equal(FirstWrite.AddSeconds(1).Ticks, Assert.Single(Vocabularies()).Modified);
+    }
+
+    [Fact]
+    public void Run_FileRewrittenWithSameSizeAndWriteTime_KeepsExercises()
+    {
+        var path = WriteFood(CatAndDog);
+        Sync();
+
+        RewriteFoodKeepingWriteTime(path, "cat\tchat\ndog\tchiot\n");
+        Sync();
+
+        Assert.Equal([(1L, "cat", "chat", false), (2L, "dog", "chien", false)], ExerciseLines());
+    }
+
+    [Fact]
+    public void Run_FileRewrittenWithSameSizeAndWriteTime_KeepsVocabularyNotes()
+    {
+        var path = WriteFood("----\nun chat\n----\ncat\tchat\n");
+        Sync();
+
+        RewriteFoodKeepingWriteTime(path, "----\nle chat\n----\ncat\tchat\n");
+        Sync();
+
+        Assert.Equal("un chat", Assert.Single(Vocabularies()).Notes);
+    }
+
+    [Fact]
+    public void Run_FileRewrittenWithSameSizeAndOtherWriteTime_UpdatesExercises()
+    {
+        WriteFood(CatAndDog);
+        Sync();
+
+        WriteFood("cat\tchat\ndog\tchiot\n");
+        Sync();
+
+        Assert.Equal([(1L, "cat", "chat", false), (2L, "dog", "chiot", false)], ExerciseLines());
+    }
+
+    [Fact]
+    public void Run_FileMovedAndRewrittenWithSameSizeAndWriteTime_UpdatesExercises()
+    {
+        var path = WriteFood(CatAndDog);
+        Sync();
+
+        RewriteFoodKeepingWriteTime(path, "cat\tchat\ndog\tchiot\n");
+        MoveContentFile("French/food.txt", "French/meals.txt");
+        Sync();
+
+        Assert.Equal([(1L, "cat", "chat", false), (2L, "dog", "chiot", false)], ExerciseLines());
+    }
+
+    [Theory]
+    [InlineData("cat\tchat\nbroken\n", "Invalid file structure on line 3. Each line must be: original<Tab>translation.")]
+    [InlineData("", "The file is empty.")]
+    [InlineData("cat\tchat\n----\nun animal\n", "Notes are not closed: \"----\" on line 3 has no closing \"----\".")]
+    public void Run_SyncedFileNoLongerValid_ReturnsErrorWithPathAndMessage(string lines, string message)
+    {
+        CreateContentFile("French/food.txt", FoodWithId);
+        Sync();
+
+        WriteFood(lines);
+        var error = Assert.Single(Sync());
+
+        Assert.Equal("French/food.txt", error.Path);
+        Assert.Equal(message, error.Message);
+    }
+
+    [Fact]
+    public void Run_SyncedFileNoLongerValid_SetsReadFailed()
+    {
+        CreateContentFile("French/food.txt", FoodWithId);
+        Sync();
+
+        WriteFood(BrokenLine3);
+        Sync();
+
+        Assert.True(Assert.Single(Vocabularies()).ReadFailed);
+    }
+
+    [Fact]
+    public void Run_SyncedFileNoLongerValid_KeepsSize()
+    {
+        CreateContentFile("French/food.txt", FoodWithId);
+        Sync();
+
+        WriteFood(BrokenLine3);
+        Sync();
+
+        Assert.Equal(48L, Assert.Single(Vocabularies()).Size);
+    }
+
+    [Fact]
+    public void Run_SyncedFileNoLongerValid_KeepsWriteTime()
+    {
+        var path = CreateContentFile("French/food.txt", FoodWithId);
+        File.SetLastWriteTimeUtc(path, FirstWrite);
+        Sync();
+
+        WriteFood(BrokenLine3);
+        Sync();
+
+        Assert.Equal(FirstWrite.Ticks, Assert.Single(Vocabularies()).Modified);
+    }
+
+    [Fact]
+    public void Run_BrokenFileMovedIntoArchive_VocabularyFollowsFile()
+    {
+        CreateContentFile("French/food.txt", FoodWithId);
+        Sync();
+
+        WriteFood(BrokenLine3);
+        MoveContentFile("French/food.txt", "Archive/meals.txt");
+        Sync();
+
+        var vocabulary = Assert.Single(Vocabularies());
+        Assert.Equal("meals", vocabulary.Name);
+        Assert.Equal("Archive/meals.txt", vocabulary.Path);
+        Assert.True(vocabulary.IsArchived);
+    }
+
+    [Fact]
+    public void Run_BrokenFileMovedToOtherCategory_LinksVocabularyToNewCategory()
+    {
+        CreateContentFile("French/food.txt", FoodWithId);
+        Sync();
+
+        WriteFood(BrokenLine3);
+        MoveContentFile("French/food.txt", "Verbs/food.txt");
+        Sync();
+
+        var verbs = Assert.Single(Categories(), category => category.Name == "Verbs");
+        Assert.Equal(verbs.Id, Assert.Single(Vocabularies()).CategoryId);
+    }
+
+    [Fact]
+    public void Run_BrokenFileMovedIntoArchive_ReportsArchivePath()
+    {
+        CreateContentFile("French/food.txt", FoodWithId);
+        Sync();
+
+        WriteFood(BrokenLine3);
+        MoveContentFile("French/food.txt", "Archive/meals.txt");
+        var error = Assert.Single(Sync());
+
+        Assert.Equal("Archive/meals.txt", error.Path);
+    }
+
+    [Fact]
+    public void Run_FailedFileWithStoredSizeAndWriteTime_ReportsErrorAgain()
+    {
+        var path = WriteFood(CatAndDog);
+        Sync();
+        var stored = File.GetLastWriteTimeUtc(path);
+        WriteFood("cat\tchat\ndog chien\n");
+        Sync();
+
+        File.SetLastWriteTimeUtc(path, stored);
+        var error = Assert.Single(Sync());
+
+        Assert.Equal(InvalidStructureOnLine3, error.Message);
+    }
+
+    [Fact]
+    public void Run_FailedFileFixedWithStoredSizeAndWriteTime_UpdatesExercises()
+    {
+        var path = WriteFood(CatAndDog);
+        Sync();
+        var stored = File.GetLastWriteTimeUtc(path);
+        WriteFood("cat\tchat\ndog chien\n");
+        Sync();
+
+        WriteFood("cat\tchat\ndog\tchiot\n");
+        File.SetLastWriteTimeUtc(path, stored);
+        Sync();
+
+        Assert.Equal([(1L, "cat", "chat", false), (2L, "dog", "chiot", false)], ExerciseLines());
+    }
+
+    [Fact]
+    public void Run_FailedFileFixed_ClearsReadFailed()
+    {
+        CreateContentFile("French/food.txt", FoodWithId);
+        Sync();
+        WriteFood(BrokenLine3);
+        Sync();
+
+        WriteFood(CatAndDog);
+        Sync();
+
+        Assert.False(Assert.Single(Vocabularies()).ReadFailed);
+    }
+
+    [Fact]
+    public void Run_FailedFileFixed_StoresNewSize()
+    {
+        CreateContentFile("French/food.txt", FoodWithId);
+        Sync();
+        WriteFood(BrokenLine3);
+        Sync();
+
+        WriteFood(CatAndDog);
+        Sync();
+
+        Assert.Equal(45L, Assert.Single(Vocabularies()).Size);
+    }
+
+    [Fact]
+    public void Run_FailedFileFixed_ReturnsNoErrors()
+    {
+        CreateContentFile("French/food.txt", FoodWithId);
+        Sync();
+        WriteFood(BrokenLine3);
+        Sync();
+
+        WriteFood(CatAndDog);
+        var errors = Sync();
+
+        Assert.Empty(errors);
+    }
+
+    [Fact]
+    public void Run_NewFileWithBrokenLine_CreatesVocabulary()
+    {
+        WriteFood(BrokenLine3);
+
+        Sync();
+
+        Assert.Equal(FoodId, Assert.Single(Vocabularies()).FileId);
+    }
+
+    [Fact]
+    public void Run_NewFileWithBrokenLine_CreatesNoExercises()
+    {
+        WriteFood(BrokenLine3);
+
+        Sync();
+
+        Assert.Empty(Exercises());
+    }
+
+    [Fact]
+    public void Run_NewFileWithBrokenLine_SetsReadFailed()
+    {
+        WriteFood(BrokenLine3);
+
+        Sync();
+
+        Assert.True(Assert.Single(Vocabularies()).ReadFailed);
+    }
+
+    [Fact]
+    public void Run_SyncedFileNoLongerUtf8_ReturnsEncodingError()
+    {
+        var path = CreateContentFile("French/food.txt", FoodWithId);
+        Sync();
+
+        File.WriteAllBytes(path, NotUtf8);
+        var error = Assert.Single(Sync());
+
+        Assert.Equal("French/food.txt", error.Path);
+        Assert.Equal("The file must be UTF-8 encoded.", error.Message);
+    }
+
+    [Fact]
+    public void Run_SyncedFileNoLongerUtf8_SetsReadFailed()
+    {
+        var path = CreateContentFile("French/food.txt", FoodWithId);
+        Sync();
+
+        File.WriteAllBytes(path, NotUtf8);
+        Sync();
+
+        Assert.True(Assert.Single(Vocabularies()).ReadFailed);
+    }
+
+    [Fact]
+    public void Run_SyncedFileNoLongerUtf8_KeepsSize()
+    {
+        var path = CreateContentFile("French/food.txt", FoodWithId);
+        Sync();
+
+        File.WriteAllBytes(path, NotUtf8);
+        Sync();
+
+        Assert.Equal(48L, Assert.Single(Vocabularies()).Size);
+    }
+
+    [Fact]
+    public void Run_NewFileNotUtf8_ReturnsEncodingError()
+    {
+        File.WriteAllBytes(CreateContentFile("French/food.txt", ""), NotUtf8);
+
+        var error = Assert.Single(Sync());
+
+        Assert.Equal("French/food.txt", error.Path);
+        Assert.Equal("The file must be UTF-8 encoded.", error.Message);
+    }
+
+    [Fact]
+    [UnsupportedOSPlatform("windows")]
+    public void Run_SyncedFileNoLongerReadable_ReturnsPermissionDeniedError()
+    {
+        var path = CreateContentFile("French/food.txt", FoodWithId);
+        Sync();
+
+        File.SetUnixFileMode(path, UnixFileMode.UserWrite);
+        var error = Assert.Single(Sync());
+
+        Assert.Equal("French/food.txt", error.Path);
+        Assert.Equal("Cannot read the file: permission denied.", error.Message);
+    }
+
+    [Fact]
+    public void Run_SeveralFailedFiles_ReturnsErrorsInScanOrder()
+    {
+        CreateContentFile("Archive/old.txt", "# vocabdrill-id: a1b2c3d4\n");
+        WriteFood(BrokenLine3);
+        File.WriteAllBytes(CreateContentFile("French/drinks.txt", ""), NotUtf8);
+        CreateContentFile("verbs.txt", VerbsWithId + "broken\n");
+
+        var errors = Sync();
+
+        Assert.Equal(
+            ["verbs.txt", "French/drinks.txt", "French/food.txt", "Archive/old.txt"],
+            errors.Select(error => error.Path).ToList());
+    }
+
     private IReadOnlyList<SyncError> Sync(params string[] newIds) =>
         ContentSync.Run(_database, _folder.Path, new ScriptedIds(newIds).Next);
 
@@ -1439,6 +1838,13 @@ public sealed class ContentSyncTests : IDisposable
         WriteFood("summer\tété\n");
         CreateContentFile("French/verbs.txt", VerbsWithId + "cat\tchat\n");
         Sync();
+    }
+
+    private void RewriteFoodKeepingWriteTime(string path, string lines)
+    {
+        var written = File.GetLastWriteTimeUtc(path);
+        WriteFood(lines);
+        File.SetLastWriteTimeUtc(path, written);
     }
 
     private string WriteFood(string lines) => CreateContentFile("French/food.txt", FoodHeader + lines);

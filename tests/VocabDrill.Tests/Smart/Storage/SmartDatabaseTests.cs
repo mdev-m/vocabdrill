@@ -690,6 +690,31 @@ public sealed class SmartDatabaseTests : IDisposable
     }
 
     [Fact]
+    public void Open_TodaysBackupNameTakenByFolder_LeavesNoTemporaryBackup()
+    {
+        CreateWordDatabase();
+        Directory.CreateDirectory(Path.Combine(BackupsFolder, TodaysBackup));
+
+        OpenDatabase().Dispose();
+
+        Assert.False(File.Exists(Path.Combine(BackupsFolder, TodaysTemporaryBackup)));
+    }
+
+    [Fact]
+    public void Open_TodaysBackupNameTakenByFolder_KeepsRowsInDatabaseFile()
+    {
+        CreateWordDatabase();
+        Directory.CreateDirectory(Path.Combine(BackupsFolder, TodaysBackup));
+
+        using (var database = OpenDatabase())
+        {
+            SqliteFile.Execute(database.Connection, InsertCategory);
+        }
+
+        Assert.Equal(["Français"], CategoryNamesInDatabaseFile());
+    }
+
+    [Fact]
     public void Open_TextDatabaseWithOnlyLeftoverTemporaryBackup_StartsEmptyDatabaseWithSmartTables()
     {
         CreateTextDatabase();

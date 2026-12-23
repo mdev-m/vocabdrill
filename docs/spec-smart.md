@@ -205,7 +205,8 @@ Enter a vocabulary name or number:
 | Success | 7 | Success rate of the vocabulary (S5) |
 | Last practiced | 14 | The newest date in `ExerciseDay` of its live exercises; empty when none |
 
-- The separator of a category holds `{n}. {NAME}`, where `{n}` numbers the shown categories from 1 in menu order; otherwise it is the separator of §9.2. The combined category is named `COMBINED`.
+- The separator of a category holds `{n}. {NAME}`, where `{n}` numbers the shown categories from 1 in menu order; otherwise it is the separator of §9.2, with the whole `{n}. {NAME}` cut as the name is there. The combined category is named `COMBINED`.
+- Pages split by vocabulary number (§9.3). The separator of a collapsed category stays on the page of the vocabulary before it (page 1 when there is none).
 - A row is drawn in the Success color when its success rate ≥ SuccessRateForSuccess.
 - No vocabularies: the list area shows `No vocabularies found. Add .txt files to the content folder.`
 - Today, week, and total practice time follow S12. Pages, F5 / Ctrl+R, and the other rules of §9.2, §9.3, and §9.5 hold.

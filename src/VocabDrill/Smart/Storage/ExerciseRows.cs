@@ -43,8 +43,6 @@ internal sealed class ExerciseRows(SqliteConnection connection, SqliteTransactio
     internal void MarkRemoved(long id) =>
         SqliteCommands.Execute(connection, MarkRemovedById, transaction, new SqliteParameter("$id", id));
 
-    private static string StoredName(SpokenSide side) => side == SpokenSide.Original ? "original" : "translation";
-
     private static SqliteParameter[] Parameters(ExerciseValues values) =>
     [
         new("$position", values.Position),
@@ -52,6 +50,6 @@ internal sealed class ExerciseRows(SqliteConnection connection, SqliteTransactio
         new("$translation", values.Translation),
         new("$tip", values.Tip),
         new("$recording", values.Recording),
-        new("$spokenSide", StoredName(values.SpokenSide)),
+        new("$spokenSide", StoredSpokenSide.Name(values.SpokenSide)),
     ];
 }

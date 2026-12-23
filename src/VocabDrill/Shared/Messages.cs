@@ -7,6 +7,10 @@ internal static class Messages
     internal const string Welcome = "WELCOME TO VOCABDRILL!";
     internal const string NoFiles = "No files found. Add .txt files to the content folder.";
     internal const string NoVocabularies = "No vocabularies found. Add .txt files to the content folder.";
+    internal const string VocabularyNotFound = "Vocabulary not found.";
+    internal const string CategoryNotFound = "Category not found.";
+    internal const string ArchiveOnlyCombined =
+        "Only a combined vocabulary can be archived here. Move a file to content/Archive to archive it.";
     internal const string MenuPrompt = "Enter a file name or number:";
     internal const string FileNotFound = "File not found.";
     internal const string ShufflePrompt = "Shuffle the words? (Y/n)";
@@ -62,6 +66,18 @@ internal static class Messages
     internal static string DuplicateNames(string name, IReadOnlyList<int> numbers) =>
         Format(
             "Several files are named \"{0}\": {1}. Enter the file number.",
+            name,
+            NumberList(numbers));
+
+    internal static string DuplicateVocabularies(string name, IReadOnlyList<int> numbers) =>
+        Format(
+            "Several vocabularies are named \"{0}\": {1}. Enter the vocabulary number.",
+            name,
+            NumberList(numbers));
+
+    internal static string DuplicateCategories(string name, IReadOnlyList<int> numbers) =>
+        Format(
+            "Several categories are named \"{0}\": {1}. Enter the category number.",
             name,
             NumberList(numbers));
 

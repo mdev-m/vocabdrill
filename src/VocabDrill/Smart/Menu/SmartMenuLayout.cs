@@ -10,7 +10,6 @@ internal static class SmartMenuLayout
     private const int WordsWidth = 5;
     private const int SuccessWidth = 7;
     private const int ColumnGap = 2;
-    private const double PercentScale = 100d;
     private static readonly Paging Pages = new(100);
 
     internal static int PageCount(SmartMenu menu) => Pages.PageCount(VocabularyCount(menu));
@@ -71,7 +70,7 @@ internal static class SmartMenuLayout
                             categoryShown = true;
                         }
 
-                        lines.Add(new MenuLine(RowLine(row), row.Summary.SuccessRate >= successRateForSuccess / PercentScale));
+                        lines.Add(new MenuLine(RowLine(row), SuccessRates.IsSuccess(row.Summary.SuccessRate, successRateForSuccess)));
                     }
 
                     break;

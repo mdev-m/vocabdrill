@@ -767,6 +767,19 @@ public sealed class ContentSyncTests : IDisposable
     }
 
     [Fact]
+    public void Run_TwoCombinedVocabularies_LeavesThemUntouched()
+    {
+        SmartRows.InsertCombinedVocabulary(_database.Connection, "cat + summer");
+        SmartRows.InsertCombinedVocabulary(_database.Connection, "dog + winter");
+        var combined = Vocabularies();
+        CreateContentFile("French/food.txt", FoodWithId);
+
+        Sync();
+
+        Assert.Equal(combined, [.. Vocabularies().Where(vocabulary => vocabulary.IsCombined)]);
+    }
+
+    [Fact]
     public void Run_NewFile_CreatesExercisesFromLinesInFileOrder()
     {
         CreateContentFile("French/food.txt", FoodWithId);
@@ -1351,6 +1364,29 @@ public sealed class ContentSyncTests : IDisposable
     }
 
     [Fact]
+    public void Run_SyncedFileNoLongerUtf8_KeepsVocabularyNotes()
+    {
+        var path = WriteFood("----\nla nourriture\n----\ncat\tchat\n");
+        Sync();
+
+        File.WriteAllBytes(path, NotUtf8);
+        Sync();
+
+        Assert.Equal("la nourriture", Assert.Single(Vocabularies()).Notes);
+    }
+
+    [Fact]
+    public void Run_SameIdInsideAndOutsideArchiveWithBrokenArchiveCopy_ReturnsNoErrors()
+    {
+        CreateContentFile("Archive/food.txt", FoodHeader + "broken\n");
+        CreateContentFile("French/food.txt", FoodWithId);
+
+        var errors = Sync();
+
+        Assert.Empty(errors);
+    }
+
+    [Fact]
     public void Run_NewFile_StoresSizeInBytes()
     {
         CreateContentFile("French/food.txt", FoodWithId);
@@ -1389,7 +1425,9 @@ public sealed class ContentSyncTests : IDisposable
 
         Sync(FoodId);
 
-        Assert.Equal(File.GetLastWriteTimeUtc(path).Ticks, Assert.Single(Vocabularies()).Modified);
+        var modified = Assert.Single(Vocabularies()).Modified;
+        Assert.NotEqual(FirstWrite.Ticks, modified);
+        Assert.Equal(File.GetLastWriteTimeUtc(path).Ticks, modified);
     }
 
     [Fact]

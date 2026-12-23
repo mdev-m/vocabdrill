@@ -24,6 +24,11 @@ new_app_folder() {
   echo "$folder"
 }
 
+write_simple_config() {
+  mkdir -p "$1/configuration"
+  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "en_US",\n  "Voice": "",\n  "Mode": "Simple"\n}\n' > "$1/configuration/config.json"
+}
+
 wait_for_text() {
   local file="$1" text="$2" tries=200
   until [[ -f "$file" ]] && grep -q "$text" "$file"; do
@@ -80,8 +85,7 @@ file_id() {
 }
 
 success_input() {
-  wait_for_text "$1/output.raw" "restore the default" || true; printf 'y'
-  sleep 1; printf 'winter\r'
+  wait_for_text "$1/output.raw" "Enter a file name or number:" || true; printf 'winter\r'
   sleep 0.5; printf 'seasons\r'
   sleep 0.5; printf '1\r'
   sleep 0.5; printf '\r'
@@ -97,12 +101,12 @@ success_input() {
 scenario_success() {
   local folder
   folder="$(new_app_folder success)"
+  write_simple_config "$folder"
   run_in_pty "$folder" success_input
 
   local menu_row
   menu_row="$(printf '%-7s%-55s%-7s' 1 seasons 1)"
   expect_lines_in_order "$folder/output.txt" \
-    'The config file is invalid\. Would you like to restore the default\? \(y/n\) y' \
     'WELCOME TO VOCABDRILL!' \
     'No\.    File name {46}Words  Completions' \
     '_{80}' \
@@ -143,9 +147,7 @@ scenario_success() {
   perl -0777 -ne 'exit(/Enter a file name or number: \r?\nQuit vocabdrill\? \(y\/n\) y\r?\n\e\[0m\e\[2J\e\[H/ ? 0 : 1)' "$folder/output.raw" \
     || fail "exit sequence after Esc and y at the menu"
 
-  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "en_US",\n  "Voice": "",\n  "AutoPlay": false,\n  "PlayAtStart": true,\n  "DisplayVocabularyOnStart": true,\n  "AutoTips": false,\n  "Mode": "Smart",\n  "SessionWordsAmount": 20,\n  "SuccessRateForSuccess": 80\n}\n' > "$work/expected-config.json"
-  cmp -s "$work/expected-config.json" "$folder/configuration/config.json" || fail "restored config.json"
-  [[ -f "$folder/configuration/themes/Dark.json" ]] || fail "Dark.json recreated"
+  [[ ! -e "$folder/.vocabdrill/vocabdrill.db" ]] || fail "Simple mode created the database"
 
   local id
   id="$(file_id "$folder")"
@@ -159,10 +161,44 @@ scenario_success() {
   echo "PASS: success flow"
 }
 
+restore_input() {
+  wait_for_text "$1/output.raw" "restore the default" || true; printf 'y'
+  wait_for_text "$1/output.raw" "Enter a vocabulary name or number:" || true; printf '\033'
+  wait_for_text "$1/output.raw" "Quit vocabdrill?" || true; printf 'y'
+  sleep 1
+}
+
+scenario_restore_default() {
+  local folder
+  folder="$(new_app_folder restore)"
+  run_in_pty "$folder" restore_input
+
+  expect_lines_in_order "$folder/output.txt" \
+    'The config file is invalid\. Would you like to restore the default\? \(y/n\) y' \
+    'WELCOME TO VOCABDRILL!' \
+    'No\.    Vocabulary {33}Words  Success  Last practiced' \
+    '_{80}' \
+    "$(printf '%-7s%-43s%-7s' 1 seasons 1)0%" \
+    'Today practice time: 0 minutes' \
+    'Week practice time: 0 minutes' \
+    'Total practice time: 0 minutes' \
+    'Enter a vocabulary name or number:' \
+    'Quit vocabdrill\? \(y/n\) y'
+
+  perl -0777 -ne 'exit(/Enter a vocabulary name or number: \r?\nQuit vocabdrill\? \(y\/n\) y\r?\n\e\[0m\e\[2J\e\[H/ ? 0 : 1)' "$folder/output.raw" \
+    || fail "exit sequence after Esc and y at the smart menu"
+
+  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "en_US",\n  "Voice": "",\n  "AutoPlay": false,\n  "PlayAtStart": true,\n  "DisplayVocabularyOnStart": true,\n  "AutoTips": false,\n  "Mode": "Smart",\n  "SessionWordsAmount": 20,\n  "SuccessRateForSuccess": 80\n}\n' > "$work/expected-config.json"
+  cmp -s "$work/expected-config.json" "$folder/configuration/config.json" || fail "restored config.json"
+  [[ -f "$folder/configuration/themes/Dark.json" ]] || fail "Dark.json recreated"
+  [[ -f "$folder/.vocabdrill/vocabdrill.db" ]] || fail "Smart mode created the database"
+  [[ -n "$(file_id "$folder")" ]] || fail "sync inserted the file ID as line 1"
+  echo "PASS: restored default config opens the smart menu"
+}
+
 sigterm_input() {
   local folder="$1"
-  wait_for_text "$folder/output.raw" "restore the default" || true; printf 'y'
-  sleep 1; printf 'seasons\r'
+  wait_for_text "$folder/output.raw" "Enter a file name or number:" || true; printf 'seasons\r'
   sleep 0.5; printf '3\r'
   sleep 0.5; printf '\r'
   sleep 2; printf 'ét'
@@ -173,6 +209,7 @@ sigterm_input() {
 scenario_sigterm() {
   local folder
   folder="$(new_app_folder sigterm)"
+  write_simple_config "$folder"
   run_in_pty "$folder" sigterm_input
 
   pgrep -f "^$folder/vocabdrill" > /dev/null && fail "process still running after SIGTERM"
@@ -206,7 +243,7 @@ scenario_autoplay_pause() {
   local folder
   folder="$(new_app_folder autoplay)"
   mkdir -p "$folder/configuration"
-  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "xx_XX",\n  "Voice": "",\n  "AutoPlay": true\n}\n' > "$folder/configuration/config.json"
+  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "xx_XX",\n  "Voice": "",\n  "AutoPlay": true,\n  "Mode": "Simple"\n}\n' > "$folder/configuration/config.json"
   run_in_pty "$folder" autoplay_pause_input
 
   expect_lines_in_order "$folder/output.txt" \
@@ -245,7 +282,7 @@ scenario_file_order() {
   folder="$(new_app_folder file-order)"
   printf 'summer\tété\nwinter\thiver\nspring\tprintemps\n' > "$folder/content/seasons.txt"
   mkdir -p "$folder/configuration"
-  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "fr_FR",\n  "Voice": "",\n  "DisplayVocabularyOnStart": false\n}\n' > "$folder/configuration/config.json"
+  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "fr_FR",\n  "Voice": "",\n  "DisplayVocabularyOnStart": false,\n  "Mode": "Simple"\n}\n' > "$folder/configuration/config.json"
   run_in_pty "$folder" file_order_input
 
   expect_lines_in_order "$folder/output.txt" \
@@ -267,8 +304,8 @@ scenario_file_order() {
   echo "PASS: file order after n at the shuffle question"
 }
 
-quit_input() {
-  wait_for_text "$1/output.raw" "Enter a file name or number:" || true; printf '\033'
+smart_quit_input() {
+  wait_for_text "$1/output.raw" "Enter a vocabulary name or number:" || true; printf '\033'
   sleep 0.5; printf 'y'
   sleep 1
 }
@@ -278,10 +315,11 @@ scenario_config_upgrade() {
   folder="$(new_app_folder upgrade)"
   mkdir -p "$folder/configuration"
   printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "fr_FR",\n  "Voice": ""\n}\n' > "$folder/configuration/config.json"
-  run_in_pty "$folder" quit_input
+  run_in_pty "$folder" smart_quit_input
 
   expect_lines_in_order "$folder/output.txt" \
     'WELCOME TO VOCABDRILL!' \
+    'Enter a vocabulary name or number:' \
     'Quit vocabdrill\? \(y/n\) y'
   grep -q 'The config file is invalid' "$folder/output.txt" && fail "1.0.0 config treated as invalid"
 
@@ -311,7 +349,7 @@ scenario_refresh() {
   local folder
   folder="$(new_app_folder refresh)"
   mkdir -p "$folder/configuration"
-  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "fr_FR",\n  "Voice": ""\n}\n' > "$folder/configuration/config.json"
+  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "fr_FR",\n  "Voice": "",\n  "Mode": "Simple"\n}\n' > "$folder/configuration/config.json"
   TERM=xterm-256color run_in_pty "$folder" refresh_input
 
   expect_lines_in_order "$folder/output.txt" \
@@ -351,7 +389,7 @@ scenario_statistics() {
   local folder
   folder="$(new_app_folder statistics)"
   mkdir -p "$folder/configuration" "$folder/.vocabdrill"
-  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "fr_FR",\n  "Voice": ""\n}\n' > "$folder/configuration/config.json"
+  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "fr_FR",\n  "Voice": "",\n  "Mode": "Simple"\n}\n' > "$folder/configuration/config.json"
   python3 -I -c '
 import datetime, json, sys
 days = {(datetime.date(2026, 11, 1) + datetime.timedelta(days=i)).isoformat(): 120 for i in range(31)}
@@ -382,6 +420,7 @@ json.dump([{"FileId": "7f3a9c2e", "FileCompletions": 2, "TotalPracticeSeconds": 
 }
 
 scenario_success
+scenario_restore_default
 scenario_statistics
 scenario_sigterm
 scenario_autoplay_pause

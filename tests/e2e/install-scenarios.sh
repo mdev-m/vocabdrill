@@ -28,8 +28,10 @@ menu_output() {
   local home="$1" command="$1/.local/bin/vocabdrill"
   ( sleep 30; pkill -KILL -f "^$command" ) > /dev/null 2>&1 &
   local watchdog=$!
-  ( wait_for_text "$home/menu.raw" "Enter a file name or number:" || true
-    printf '\033'; sleep 0.5; printf 'y'; sleep 1
+  ( wait_for_text "$home/menu.raw" "Enter a mode number:" || true
+    printf '1\r'
+    wait_for_text "$home/menu.raw" "Enter a file name or number:" || true
+    printf '\033'; sleep 0.5; printf '\033'; sleep 0.5; printf 'y'; sleep 1
   ) | script -q -F "$home/menu.raw" "$command" > /dev/null || true
   { kill "$watchdog" && wait "$watchdog"; } 2>/dev/null || true
   perl -pe 's/\e\[[0-9;]*[A-Za-z]//g; s/\r//g; s/[ \t]+$//' "$home/menu.raw"
@@ -53,6 +55,7 @@ scenario_fresh_install() {
   local menu
   menu="$(menu_output "$home")"
   grep -q "The config file is invalid" <<< "$menu" && fail "first run asked to restore the config"
+  grep -q "^Enter a mode number: 1$" <<< "$menu" || fail "demo config shows the mode screen"
   grep -q "^15     wild animals" <<< "$menu" || fail "menu lists the demo word lists"
   grep -q "NATURE" <<< "$menu" || fail "menu shows categories"
   echo "PASS: fresh install"

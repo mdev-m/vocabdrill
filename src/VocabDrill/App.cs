@@ -210,6 +210,11 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
     {
         var content = request.Content;
         var id = FileIdentity.ReadId(request.Row.File.Path) is IdResult.Found found ? found.Id : null;
+        RunPractice(new PracticeRequest(content.Items, content.Notes, request.Setup, _ => content.SpokenSide, new PracticeCallbacks(PracticeRecorder(id))));
+    }
+
+    private void RunPractice(PracticeRequest request)
+    {
         var colors = new PracticeColors(
             Foreground(Theme.Theme.Text),
             Foreground(Theme.Theme.Success),
@@ -219,8 +224,9 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
         Action<string>? speak = Voice is VoiceResolution.Available available
             ? text => VoiceModule.Speak(_speech, available.Voice, text)
             : null;
-        Func<Exercise, Action?> sound = new ExerciseSound(File.Exists, _audio, speak, content.SpokenSide).For;
-        var practice = new PracticeModule(_terminal, content.Items, content.Notes, request.Repetitions, _random, _timeProvider, colors, sound, new PracticeOptions(Config.AutoPlay, Config.PlayAtStart, Config.DisplayVocabularyOnStart, Config.AutoTips, request.Shuffle), new PracticeCallbacks(PracticeRecorder(id)));
+        Action? Sound(Exercise exercise) => new ExerciseSound(File.Exists, _audio, speak, request.SpokenSide(exercise)).For(exercise);
+        var options = new PracticeOptions(Config.AutoPlay, Config.PlayAtStart, Config.DisplayVocabularyOnStart, Config.AutoTips, request.Setup.Shuffle);
+        var practice = new PracticeModule(_terminal, request.Exercises, request.Notes, request.Setup.Repetitions, _random, _timeProvider, colors, Sound, options, request.Callbacks);
         Volatile.Write(ref _practice, practice);
         practice.Run();
         Volatile.Write(ref _practice, null);

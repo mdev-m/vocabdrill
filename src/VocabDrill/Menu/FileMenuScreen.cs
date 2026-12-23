@@ -51,39 +51,12 @@ internal sealed class FileMenuScreen(MenuServices services, MenuChrome chrome, C
             return;
         }
 
-        if (AskRepetitions() is not { } repetitions || AskShuffle() is not { } shuffle)
+        if (AskPracticeSetup(config.WordRepetitionsAmount) is not { } setup)
         {
-            Terminal.Write("\n");
             return;
         }
 
-        practice(new FilePractice(row, exercises, repetitions, shuffle));
+        practice(new FilePractice(row, exercises, setup));
         Redraw(0);
-    }
-
-    private int? AskRepetitions()
-    {
-        while (true)
-        {
-            Terminal.Write(Messages.RepetitionsPrompt(config.WordRepetitionsAmount) + " ");
-            if (InputReader.ReadLine(Terminal, menuPrompt: false, play: null) is not InputLine.Entered entered)
-            {
-                return null;
-            }
-
-            var repetitions = MenuBuilder.ParseRepetitions(entered.Text, config.WordRepetitionsAmount);
-            if (repetitions is not null)
-            {
-                return repetitions;
-            }
-
-            Terminal.WriteLine(Messages.InvalidRepetitions);
-        }
-    }
-
-    private bool? AskShuffle()
-    {
-        Terminal.Write(Messages.ShufflePrompt + " ");
-        return InputReader.ReadYesNoDefaultYes(Terminal);
     }
 }

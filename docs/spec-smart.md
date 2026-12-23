@@ -146,7 +146,7 @@ Every time the smart menu is shown (S6), before it is drawn, the database is syn
 - `IsArchived` — `true` while the file is inside `content/Archive/`, `false` otherwise.
 - `Notes` — the file notes.
 - `Size` is the file size in bytes; `Modified` is its last write time in UTC ticks.
-- When `Path`, `Size`, and `Modified` equal the stored values and `ReadFailed` is `false`, the file is not read again. Otherwise it is read (§5.3). On success the exercises are synced (S4.4) and the three values are stored; on any other result the notes, the exercises, `Size`, and `Modified` stay as they are (`Name`, `Path`, `CategoryId`, and `IsArchived` still follow the file), `ReadFailed` becomes `true`, and the smart menu shows `{path}: {message}` above the welcome line (one line per file, files outside `Archive/` in the order of §9.1, then files inside it), where `{path}` is the path relative to `content/` and `{message}` is the message of §5.3.
+- When `Path`, `Size`, and `Modified` equal the stored values and `ReadFailed` is `false`, the file is not read again. Otherwise it is read (§5.3). On success the exercises are synced (S4.4) and the three values are stored; on any other result the notes, the exercises, `Size`, and `Modified` stay as they are (`Name`, `Path`, `CategoryId`, and `IsArchived` still follow the file), `ReadFailed` becomes `true`, and the smart menu shows `{path}: {message}` above the welcome line, after the messages of §9.2 (one line per file, files outside `Archive/` in the order of §9.1, then files inside it), where `{path}` is the path relative to `content/` and `{message}` is the message of §5.3.
 
 ### S4.4 Exercises
 

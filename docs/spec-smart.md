@@ -221,7 +221,7 @@ The prompt `Enter a vocabulary name or number:` accepts the keys of §9.4. On En
    - `-c` — a new practice (S8).
    - `-t {category}` — collapse or expand a category. `{category}` is a category number of S6.2 or a category name (§5.6). One match: toggle it, then clear the screen and show the menu at its first page. Several categories with the name: `Several categories are named "{name}": {numbers}. Enter the category number.` No match: `Category not found.`
    - `-a {number}` — archive the combined vocabulary with that number; the screen is cleared and the menu shown at its first page. A number of a synced vocabulary: `Only a combined vocabulary can be archived here. Move a file to content/Archive to archive it.` Another value: `Vocabulary not found.` An archived combined vocabulary is not shown again in 2.0.
-   - A command and its argument are separated by one or more spaces.
+   - A command and its argument are separated by one or more spaces. A number argument is tried as a number before it is tried as a name; `{name}` is the trimmed argument. `-t` without an argument prints `Category not found.`; `-a` without one prints `Vocabulary not found.`
 3. A vocabulary name, as file names in §9.4 step 3, with the messages `Several vocabularies are named "{name}": {numbers}. Enter the vocabulary number.` and `Vocabulary not found.`
 
 A selected vocabulary is practiced as in S7.

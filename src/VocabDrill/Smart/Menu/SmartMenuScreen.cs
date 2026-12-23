@@ -50,12 +50,19 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
 
     private void Practice(long vocabularyId)
     {
+        var content = SmartPractice.Content(database, vocabularyId);
+        if (content.Items.Count == 0)
+        {
+            Terminal.WriteLine(Messages.NoWords);
+            return;
+        }
+
         if (AskPracticeSetup(config.WordRepetitionsAmount) is not { } setup)
         {
             return;
         }
 
-        practice(SmartPractice.Request(database, Services.TimeProvider, vocabularyId, setup));
+        practice(SmartPractice.Request(database, Services.TimeProvider, vocabularyId, content, setup));
         Redraw(0);
     }
 }

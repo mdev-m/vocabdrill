@@ -4,9 +4,14 @@ internal static class SmartPractice
 {
     private const string ExerciseType = "Translation";
 
-    internal static PracticeRequest Request(SmartDatabase database, TimeProvider timeProvider, long vocabularyId, PracticeSetup setup)
+    internal static PracticeRequest Request(SmartDatabase database, TimeProvider timeProvider, long vocabularyId, PracticeSetup setup) =>
+        Request(database, timeProvider, vocabularyId, Content(database, vocabularyId), setup);
+
+    internal static PracticeContent Content(SmartDatabase database, long vocabularyId) =>
+        new PracticeRows(database.Connection).Load(vocabularyId);
+
+    internal static PracticeRequest Request(SmartDatabase database, TimeProvider timeProvider, long vocabularyId, PracticeContent content, PracticeSetup setup)
     {
-        var content = new PracticeRows(database.Connection).Load(vocabularyId);
         var sides = content.Items.ToDictionary<PracticeItem, Exercise, SpokenSide>(item => item.Exercise, item => item.SpokenSide, ReferenceEqualityComparer.Instance);
         var attempts = new AttemptRecorder(database.Connection, timeProvider, content.Items);
         var sessions = new SessionRows(database.Connection);

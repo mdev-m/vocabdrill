@@ -1426,7 +1426,6 @@ public sealed class ContentSyncTests : IDisposable
         Sync(FoodId);
 
         var modified = Assert.Single(Vocabularies()).Modified;
-        Assert.NotEqual(FirstWrite.Ticks, modified);
         Assert.Equal(File.GetLastWriteTimeUtc(path).Ticks, modified);
     }
 

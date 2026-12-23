@@ -65,10 +65,9 @@ internal static class MenuBuilder
     internal static MenuSelection Resolve(IReadOnlyList<MenuRow> rows, string input)
     {
         var trimmed = input.Trim();
-        var number = MenuInput.ParseNumber(trimmed, rows.Count);
-        if (number is not null)
+        if (MenuInput.ByNumber(rows, row => row.Number, trimmed) is { } row)
         {
-            return new MenuSelection.Selected(rows.First(row => row.Number == number));
+            return new MenuSelection.Selected(row);
         }
 
         if (MenuInput.IsStatisticsCommand(trimmed))
@@ -76,12 +75,11 @@ internal static class MenuBuilder
             return new MenuSelection.Statistics();
         }
 
-        var matches = MenuInput.Named(rows, row => row.File.Name, trimmed);
-        return matches.Count switch
+        return MenuInput.Match(rows, row => row.File.Name, row => row.Number, trimmed) switch
         {
-            0 => new MenuSelection.NotFound(),
-            1 => new MenuSelection.Selected(matches[0]),
-            _ => new MenuSelection.SeveralNamed(trimmed, [.. matches.Select(row => row.Number).Order()]),
+            NameMatch<MenuRow>.One one => new MenuSelection.Selected(one.Item),
+            NameMatch<MenuRow>.Several several => new MenuSelection.SeveralNamed(trimmed, several.Numbers),
+            _ => new MenuSelection.NotFound(),
         };
     }
 

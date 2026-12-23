@@ -17,6 +17,18 @@ internal static class MenuInput
     internal static bool IsStatisticsCommand(string text) =>
         StatisticsCommands.Any(command => TextComparison.Matches(command, text));
 
-    internal static List<T> Named<T>(IEnumerable<T> items, Func<T, string> name, string text) =>
-        [.. items.Where(item => TextComparison.Matches(name(item), text))];
+    internal static T? ByNumber<T>(IReadOnlyList<T> items, Func<T, int> numberOf, string text)
+        where T : class =>
+        ParseNumber(text, items.Count) is { } number ? items.First(item => numberOf(item) == number) : null;
+
+    internal static NameMatch<T> Match<T>(IEnumerable<T> items, Func<T, string> nameOf, Func<T, int> numberOf, string text)
+    {
+        List<T> matches = [.. items.Where(item => TextComparison.Matches(nameOf(item), text))];
+        return matches.Count switch
+        {
+            0 => new NameMatch<T>.None(),
+            1 => new NameMatch<T>.One(matches[0]),
+            _ => new NameMatch<T>.Several([.. matches.Select(numberOf).Order()]),
+        };
+    }
 }

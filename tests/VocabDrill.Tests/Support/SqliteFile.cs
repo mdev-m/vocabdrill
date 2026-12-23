@@ -27,6 +27,9 @@ internal static class SqliteFile
 
     public static long UserVersion(SqliteConnection connection) => Scalar(connection, "PRAGMA user_version");
 
+    public static void SetUserVersion(SqliteConnection connection, long version) =>
+        Execute(connection, $"PRAGMA user_version = {version}");
+
     public static IReadOnlyList<string> Strings(SqliteConnection connection, string sql)
     {
         using var command = connection.CreateCommand();

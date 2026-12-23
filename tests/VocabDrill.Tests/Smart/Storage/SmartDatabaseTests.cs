@@ -171,8 +171,8 @@ public sealed class SmartDatabaseTests : IDisposable
     {
         _folder.CreateFolder(".vocabdrill");
         using var connection = SqliteFile.Open(DatabasePath);
-        SqliteFile.Execute(connection, "CREATE TABLE Word (Original TEXT, Translation TEXT)");
-        SqliteFile.Execute(connection, "INSERT INTO Word VALUES ('cat', 'chat')");
-        SqliteFile.Execute(connection, $"PRAGMA user_version = {version}");
+        SqliteFile.Execute(connection, WordTable.Create);
+        SqliteFile.Execute(connection, WordTable.InsertSummer);
+        SqliteFile.SetUserVersion(connection, version);
     }
 }

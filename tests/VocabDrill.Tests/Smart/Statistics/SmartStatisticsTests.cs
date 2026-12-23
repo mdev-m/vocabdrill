@@ -122,6 +122,16 @@ public sealed class SmartStatisticsTests : IDisposable
     }
 
     [Fact]
+    public void Totals_SessionAfterThisWeek_CountsForTotalOnly()
+    {
+        AddSession("2026-12-28T00:00:00", 120);
+
+        var totals = SmartStatistics.Totals(_database, [], Wednesday);
+
+        Assert.Equal(new PracticeTotals(0, 0, 120), totals);
+    }
+
+    [Fact]
     public void Totals_SessionsOfEarlierYears_CountForTotal()
     {
         AddSession("2024-03-04T10:00:00", 1000);
@@ -169,6 +179,28 @@ public sealed class SmartStatisticsTests : IDisposable
         var totals = SmartStatistics.Totals(_database, records, Wednesday);
 
         Assert.Equal(new PracticeTotals(1354, 1814, 2734), totals);
+    }
+
+    [Fact]
+    public void Totals_SessionAndStatisticsRecordOnSameDayOfThisWeek_AddsThemForThatDay()
+    {
+        AddSession("2026-12-22T09:00:00", 100);
+        StatisticsRecord[] records = [Record("7f3a9c2e", 300, ("2026-12-22", 300))];
+
+        var totals = SmartStatistics.Totals(_database, records, Wednesday);
+
+        Assert.Equal(new PracticeTotals(0, 400, 400), totals);
+    }
+
+    [Fact]
+    public void Totals_SessionAndStatisticsRecordToday_AddsThemForToday()
+    {
+        AddSession("2026-12-23T09:00:00", 100);
+        StatisticsRecord[] records = [Record("7f3a9c2e", 300, ("2026-12-23", 300))];
+
+        var totals = SmartStatistics.Totals(_database, records, Wednesday);
+
+        Assert.Equal(new PracticeTotals(400, 400, 400), totals);
     }
 
     private static StatisticsRecord Record(string fileId, long totalSeconds, params (string Date, long Seconds)[] days) =>

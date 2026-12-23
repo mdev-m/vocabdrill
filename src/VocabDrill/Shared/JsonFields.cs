@@ -39,6 +39,13 @@ internal static class JsonFields
         return true;
     }
 
+    internal static bool TryGetOptionalString(JsonElement element, string name, string valueWhenMissing, [NotNullWhen(true)] out string? value)
+    {
+        value = valueWhenMissing;
+        return !element.TryGetProperty(name, out _)
+            || TryGetString(element, name, out value);
+    }
+
     internal static bool TryGetOptionalBoolean(JsonElement element, string name, bool valueWhenMissing, out bool value)
     {
         value = valueWhenMissing;

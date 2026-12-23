@@ -12,6 +12,8 @@ public sealed class ContentSyncTests : IDisposable
 
     private const string NewId = "0b4d1e85";
 
+    private const string FoodHeader = "# vocabdrill-id: 7f3a9c2e\n";
+
     private const string FoodWithId = "# vocabdrill-id: 7f3a9c2e\ncat\tchat\nsummer\tété\n";
 
     private const string VerbsWithId = "# vocabdrill-id: c1d2e3f4\nto eat\tmanger\n";
@@ -687,16 +689,15 @@ public sealed class ContentSyncTests : IDisposable
     }
 
     [Fact]
-    public void Run_FileDeleted_KeepsExercisesOfVocabulary()
+    public void Run_FileDeleted_KeepsExercisesNotRemoved()
     {
         var path = CreateContentFile("French/food.txt", FoodWithId);
         Sync();
-        SmartRows.InsertExercise(_database.Connection, Assert.Single(Vocabularies()).Id, "cat", "chat");
 
         File.Delete(path);
         Sync();
 
-        Assert.Equal(1, SqliteFile.Scalar(_database.Connection, "SELECT COUNT(*) FROM Exercise"));
+        Assert.Equal([(1L, "cat", "chat", false), (2L, "summer", "été", false)], ExerciseLines());
     }
 
     [Fact]
@@ -752,6 +753,511 @@ public sealed class ContentSyncTests : IDisposable
         Assert.False(Assert.Single(Vocabularies(), vocabulary => vocabulary.IsCombined).IsMissing);
     }
 
+    [Fact]
+    public void Run_NewFile_CreatesExercisesFromLinesInFileOrder()
+    {
+        CreateContentFile("French/food.txt", FoodWithId);
+
+        Sync();
+
+        Assert.Equal([(1L, "cat", "chat", false), (2L, "summer", "été", false)], ExerciseLines());
+    }
+
+    [Fact]
+    public void Run_NewFile_LinksExercisesToVocabulary()
+    {
+        CreateContentFile("French/food.txt", FoodWithId);
+
+        Sync();
+
+        var vocabularyId = Assert.Single(Vocabularies()).Id;
+        Assert.Equal([vocabularyId, vocabularyId], Exercises().Select(exercise => exercise.VocabularyId));
+    }
+
+    [Fact]
+    public void Run_NewFile_StoresTranslationExerciseType()
+    {
+        CreateContentFile("French/food.txt", FoodWithId);
+
+        Sync();
+
+        Assert.Equal(["Translation", "Translation"], Exercises().Select(exercise => exercise.ExerciseType));
+    }
+
+    [Fact]
+    public void Run_NewFile_StoresEmptyMetadata()
+    {
+        CreateContentFile("French/food.txt", FoodWithId);
+
+        Sync();
+
+        Assert.Equal(["", ""], Exercises().Select(exercise => exercise.Metadata));
+    }
+
+    [Fact]
+    public void Run_NewFileWithNotesBelowExercise_StoresNotesAsTipOfThatExercise()
+    {
+        WriteFood("cat\tchat\n----\nun animal\n----\nsummer\tété\n");
+
+        Sync();
+
+        Assert.Equal(["un animal", ""], Exercises().Select(exercise => exercise.Tip));
+    }
+
+    [Fact]
+    public void Run_NewFileWithRecording_StoresRecordingPathRelativeToAppFolder()
+    {
+        CreateContentFile("French/cat/cat.txt", FoodHeader + "# vocabdrill-audio: cat.wav\ncat\tchat\nsummer\tété\n");
+
+        Sync();
+
+        Assert.Equal(["content/French/cat/cat.wav", ""], Exercises().Select(exercise => exercise.Recording));
+    }
+
+    [Fact]
+    public void Run_NewFileWithoutSpeakLine_StoresTranslationSpokenSide()
+    {
+        CreateContentFile("French/food.txt", FoodWithId);
+
+        Sync();
+
+        Assert.Equal(["translation", "translation"], Exercises().Select(exercise => exercise.SpokenSide));
+    }
+
+    [Fact]
+    public void Run_NewFileWithSpeakOriginal_StoresOriginalSpokenSide()
+    {
+        WriteFood("# vocabdrill-speak: original\ncat\tchat\nsummer\tété\n");
+
+        Sync();
+
+        Assert.Equal(["original", "original"], Exercises().Select(exercise => exercise.SpokenSide));
+    }
+
+    [Fact]
+    public void Run_NewFileWithFileNotes_StoresVocabularyNotes()
+    {
+        WriteFood("----\nla nourriture\n----\ncat\tchat\n");
+
+        Sync();
+
+        Assert.Equal("la nourriture", Assert.Single(Vocabularies()).Notes);
+    }
+
+    [Fact]
+    public void Run_FileNotesEdited_UpdatesVocabularyNotes()
+    {
+        WriteFood("----\nla nourriture\n----\ncat\tchat\n");
+        Sync();
+
+        WriteFood("----\nles repas\n----\ncat\tchat\n");
+        Sync();
+
+        Assert.Equal("les repas", Assert.Single(Vocabularies()).Notes);
+    }
+
+    [Fact]
+    public void Run_NewFileInArchive_CreatesExercises()
+    {
+        CreateContentFile("Archive/food.txt", FoodWithId);
+
+        Sync();
+
+        Assert.Equal([(1L, "cat", "chat", false), (2L, "summer", "été", false)], ExerciseLines());
+    }
+
+    [Fact]
+    public void Run_SameIdInsideAndOutsideArchive_TakesExercisesFromFileOutside()
+    {
+        CreateContentFile("French/food.txt", FoodHeader + "cat\tchat\n");
+        CreateContentFile("Archive/food.txt", FoodHeader + "dog\tchien\n");
+
+        Sync();
+
+        Assert.Equal([(1L, "cat", "chat", false)], ExerciseLines());
+    }
+
+    [Fact]
+    public void Run_ArchivedFileEdited_UpdatesExercises()
+    {
+        CreateContentFile("Archive/food.txt", FoodHeader + "cat\tchat\n");
+        Sync();
+        var id = Assert.Single(Exercises()).Id;
+
+        CreateContentFile("Archive/food.txt", FoodHeader + "cat\tun chat\n");
+        Sync();
+
+        Assert.Equal("un chat", ExerciseWithId(id).Translation);
+    }
+
+    [Fact]
+    public void Run_TwiceWithoutChanges_KeepsExercises()
+    {
+        CreateContentFile("French/food.txt", FoodWithId);
+        Sync();
+        var synced = Exercises();
+
+        Sync();
+
+        Assert.Equal(2, synced.Count);
+        Assert.Equal(synced, Exercises());
+    }
+
+    [Fact]
+    public void Run_TranslationEdited_KeepsExerciseWithNewTranslation()
+    {
+        var id = SyncSingleCat();
+
+        WriteFood("cat\tun chat\n");
+        Sync();
+
+        Assert.Equal([(id, 1L, "cat", "un chat", false)], ExerciseRowsWithIds());
+    }
+
+    [Fact]
+    public void Run_OriginalEdited_KeepsExerciseWithNewOriginal()
+    {
+        var id = SyncSingleCat();
+
+        WriteFood("a cat\tchat\n");
+        Sync();
+
+        Assert.Equal([(id, 1L, "a cat", "chat", false)], ExerciseRowsWithIds());
+    }
+
+    [Fact]
+    public void Run_BothSidesEdited_MarksOldExerciseRemoved()
+    {
+        var id = SyncSingleCat();
+
+        WriteFood("a cat\tun chat\n");
+        Sync();
+
+        Assert.True(ExerciseWithId(id).IsRemoved);
+    }
+
+    [Fact]
+    public void Run_BothSidesEdited_AddsNewExercise()
+    {
+        var id = SyncSingleCat();
+
+        WriteFood("a cat\tun chat\n");
+        Sync();
+
+        var added = Assert.Single(Exercises(), exercise => exercise.Id != id);
+        Assert.Equal((1L, "a cat", "un chat", false), (added.Position, added.Original, added.Translation, added.IsRemoved));
+    }
+
+    [Fact]
+    public void Run_OriginalDifferingInCase_KeepsExerciseWithNewSpelling()
+    {
+        var id = SyncSingleCat();
+
+        WriteFood("Cat\tun chat\n");
+        Sync();
+
+        Assert.Equal([(id, 1L, "Cat", "un chat", false)], ExerciseRowsWithIds());
+    }
+
+    [Fact]
+    public void Run_TranslationDifferingInNormalizationForm_KeepsExercise()
+    {
+        WriteFood("summer\tété\n");
+        Sync();
+        var id = Assert.Single(Exercises()).Id;
+
+        WriteFood("the summer\te\u0301te\u0301\n");
+        Sync();
+
+        Assert.Equal([(id, 1L, "the summer", "e\u0301te\u0301", false)], ExerciseRowsWithIds());
+    }
+
+    [Fact]
+    public void Run_FirstLineDeleted_MovesNextExerciseToPosition1()
+    {
+        WriteFood("cat\tchat\ndog\tchien\n");
+        Sync();
+        var dog = Assert.Single(Exercises(), exercise => exercise.Original == "dog").Id;
+
+        WriteFood("dog\tchien\n");
+        Sync();
+
+        Assert.Equal(1, ExerciseWithId(dog).Position);
+    }
+
+    [Fact]
+    public void Run_FirstLineDeleted_MarksExerciseRemoved()
+    {
+        WriteFood("cat\tchat\ndog\tchien\n");
+        Sync();
+        var cat = Assert.Single(Exercises(), exercise => exercise.Original == "cat").Id;
+
+        WriteFood("dog\tchien\n");
+        Sync();
+
+        Assert.True(ExerciseWithId(cat).IsRemoved);
+    }
+
+    [Fact]
+    public void Run_LineDeleted_KeepsAttemptsOfRemovedExercise()
+    {
+        WriteFood("cat\tchat\ndog\tchien\n");
+        Sync();
+        var day = new ExerciseDayRow(Assert.Single(Exercises(), exercise => exercise.Original == "cat").Id, "2026-12-22", 3, 1);
+        SmartRows.InsertExerciseDay(_database.Connection, day);
+
+        WriteFood("dog\tchien\n");
+        Sync();
+
+        Assert.Equal([day], SmartRows.ExerciseDays(_database.Connection));
+    }
+
+    [Fact]
+    public void Run_RemovedLineRestored_KeepsExerciseIdAndClearsRemoved()
+    {
+        WriteFood("cat\tchat\ndog\tchien\n");
+        Sync();
+        var cat = Assert.Single(Exercises(), exercise => exercise.Original == "cat").Id;
+        WriteFood("dog\tchien\n");
+        Sync();
+
+        WriteFood("cat\tchat\ndog\tchien\n");
+        Sync();
+
+        Assert.Equal((1L, false), (ExerciseWithId(cat).Position, ExerciseWithId(cat).IsRemoved));
+    }
+
+    [Fact]
+    public void Run_RemovedLineRestored_AddsNoExercise()
+    {
+        WriteFood("cat\tchat\ndog\tchien\n");
+        Sync();
+        WriteFood("dog\tchien\n");
+        Sync();
+
+        WriteFood("cat\tchat\ndog\tchien\n");
+        Sync();
+
+        Assert.Equal(2, Exercises().Count);
+    }
+
+    [Fact]
+    public void Run_RemovedLineRestored_KeepsAttempts()
+    {
+        WriteFood("cat\tchat\ndog\tchien\n");
+        Sync();
+        var day = new ExerciseDayRow(Assert.Single(Exercises(), exercise => exercise.Original == "cat").Id, "2026-12-22", 3, 1);
+        SmartRows.InsertExerciseDay(_database.Connection, day);
+        WriteFood("dog\tchien\n");
+        Sync();
+
+        WriteFood("cat\tchat\ndog\tchien\n");
+        Sync();
+
+        Assert.Equal([day], SmartRows.ExerciseDays(_database.Connection));
+    }
+
+    [Fact]
+    public void Run_DuplicateOriginalsUnchanged_KeepExercisesInOrder()
+    {
+        WriteFood("summer\tété\nsummer\tl'été\n");
+        Sync();
+        var (first, second) = TwoExerciseIds();
+
+        WriteFood("summer\tété\nsummer\tl'été\n");
+        Sync();
+
+        Assert.Equal(
+            [(first, 1L, "summer", "été", false), (second, 2L, "summer", "l'été", false)],
+            ExerciseRowsWithIds());
+    }
+
+    [Fact]
+    public void Run_DuplicateOriginalsSwapped_MatchesUnchangedExercisesFirst()
+    {
+        WriteFood("summer\tété\nsummer\tl'été\n");
+        Sync();
+        var (first, second) = TwoExerciseIds();
+
+        WriteFood("summer\tl'été\nsummer\tété\n");
+        Sync();
+
+        Assert.Equal(
+            [(first, 2L, "summer", "été", false), (second, 1L, "summer", "l'été", false)],
+            ExerciseRowsWithIds());
+    }
+
+    [Fact]
+    public void Run_LineMatchingByTranslationAboveLineMatchingByOriginal_MatchesByOriginalFirst()
+    {
+        var id = SyncSingleCat();
+
+        WriteFood("tomcat\tchat\ncat\tun chat\n");
+        Sync();
+
+        Assert.Equal((2L, "cat", "un chat", false), Summary(ExerciseWithId(id)));
+    }
+
+    [Fact]
+    public void Run_LineMatchingByTranslationOfExerciseMatchedByOriginal_AddsNewExercise()
+    {
+        var id = SyncSingleCat();
+
+        WriteFood("tomcat\tchat\ncat\tun chat\n");
+        Sync();
+
+        var added = Assert.Single(Exercises(), exercise => exercise.Id != id);
+        Assert.Equal((1L, "tomcat", "chat", false), Summary(added));
+    }
+
+    [Fact]
+    public void Run_LinesReordered_UpdatesPositions()
+    {
+        CreateContentFile("French/food.txt", FoodWithId);
+        Sync();
+        var (first, second) = TwoExerciseIds();
+
+        WriteFood("summer\tété\ncat\tchat\n");
+        Sync();
+
+        Assert.Equal(
+            [(first, 2L, "cat", "chat", false), (second, 1L, "summer", "été", false)],
+            ExerciseRowsWithIds());
+    }
+
+    [Fact]
+    public void Run_TipAdded_StoresTipOnMatchedExercise()
+    {
+        var id = SyncSingleCat();
+
+        WriteFood("cat\tchat\n----\nun animal\n----\n");
+        Sync();
+
+        Assert.Equal("un animal", ExerciseWithId(id).Tip);
+    }
+
+    [Fact]
+    public void Run_TipDeleted_ClearsTipOfMatchedExercise()
+    {
+        WriteFood("cat\tchat\n----\nun animal\n----\n");
+        Sync();
+        var id = Assert.Single(Exercises()).Id;
+
+        WriteFood("cat\tchat\n");
+        Sync();
+
+        Assert.Equal("", ExerciseWithId(id).Tip);
+    }
+
+    [Fact]
+    public void Run_RecordingAdded_StoresRecordingOnMatchedExercise()
+    {
+        CreateContentFile("French/cat/cat.txt", FoodHeader + "cat\tchat\n");
+        Sync();
+        var id = Assert.Single(Exercises()).Id;
+
+        CreateContentFile("French/cat/cat.txt", FoodHeader + "# vocabdrill-audio: cat.wav\ncat\tchat\n");
+        Sync();
+
+        Assert.Equal("content/French/cat/cat.wav", ExerciseWithId(id).Recording);
+    }
+
+    [Fact]
+    public void Run_FileWithRecordingMoved_UpdatesRecordingPath()
+    {
+        CreateContentFile("French/cat/cat.txt", FoodHeader + "# vocabdrill-audio: cat.wav\ncat\tchat\n");
+        Sync();
+        var id = Assert.Single(Exercises()).Id;
+
+        MoveContentFile("French/cat/cat.txt", "Archive/cat/cat.txt");
+        Sync();
+
+        Assert.Equal("content/Archive/cat/cat.wav", ExerciseWithId(id).Recording);
+    }
+
+    [Fact]
+    public void Run_SpeakLineAdded_StoresOriginalSpokenSideOnMatchedExercise()
+    {
+        var id = SyncSingleCat();
+
+        WriteFood("# vocabdrill-speak: original\ncat\tchat\n");
+        Sync();
+
+        Assert.Equal("original", ExerciseWithId(id).SpokenSide);
+    }
+
+    [Fact]
+    public void Run_ExerciseMovedToOtherFile_AddsNewExerciseThere()
+    {
+        WriteFood("cat\tchat\nsummer\tété\n");
+        CreateContentFile("French/verbs.txt", VerbsWithId);
+        Sync();
+        var cat = Assert.Single(Exercises(), exercise => exercise.Original == "cat").Id;
+
+        WriteFood("summer\tété\n");
+        CreateContentFile("French/verbs.txt", VerbsWithId + "cat\tchat\n");
+        Sync();
+
+        var verbs = Assert.Single(Vocabularies(), vocabulary => vocabulary.FileId == VerbsId).Id;
+        var moved = Assert.Single(Exercises(), exercise => exercise.VocabularyId == verbs && exercise.Original == "cat");
+        Assert.Equal((2L, "cat", "chat", false), Summary(moved));
+        Assert.NotEqual(cat, moved.Id);
+    }
+
+    [Fact]
+    public void Run_ExerciseMovedToOtherFile_MarksExerciseRemovedInOldFile()
+    {
+        WriteFood("cat\tchat\nsummer\tété\n");
+        CreateContentFile("French/verbs.txt", VerbsWithId);
+        Sync();
+        var cat = Assert.Single(Exercises(), exercise => exercise.Original == "cat").Id;
+
+        WriteFood("summer\tété\n");
+        CreateContentFile("French/verbs.txt", VerbsWithId + "cat\tchat\n");
+        Sync();
+
+        Assert.True(ExerciseWithId(cat).IsRemoved);
+    }
+
+    [Theory]
+    [InlineData("cat\tchat\nsummer\tété\nbroken\n")]
+    [InlineData("")]
+    [InlineData("cat\tchat\nsummer\tété\n----\nun animal\n")]
+    public void Run_SyncedFileNoLongerValid_KeepsExercises(string lines)
+    {
+        CreateContentFile("French/food.txt", FoodWithId);
+        Sync();
+
+        WriteFood(lines);
+        Sync();
+
+        Assert.Equal([(1L, "cat", "chat", false), (2L, "summer", "été", false)], ExerciseLines());
+    }
+
+    [Fact]
+    public void Run_SyncedFileNoLongerValid_KeepsVocabularyNotes()
+    {
+        WriteFood("----\nla nourriture\n----\ncat\tchat\n");
+        Sync();
+
+        WriteFood("----\nles repas\n----\ncat\tchat\nbroken\n");
+        Sync();
+
+        Assert.Equal("la nourriture", Assert.Single(Vocabularies()).Notes);
+    }
+
+    [Fact]
+    public void Run_SyncedFileNoLongerUtf8_KeepsExercises()
+    {
+        var path = CreateContentFile("French/food.txt", FoodWithId);
+        Sync();
+
+        File.WriteAllBytes(path, NotUtf8);
+        Sync();
+
+        Assert.Equal([(1L, "cat", "chat", false), (2L, "summer", "été", false)], ExerciseLines());
+    }
+
     private IReadOnlyList<SyncError> Sync(params string[] newIds) =>
         ContentSync.Run(_database, _folder.Path, new ScriptedIds(newIds).Next);
 
@@ -759,11 +1265,48 @@ public sealed class ContentSyncTests : IDisposable
 
     private IReadOnlyList<CategoryRow> Categories() => SmartRows.Categories(_database.Connection);
 
+    private IReadOnlyList<ExerciseRow> Exercises() => SmartRows.Exercises(_database.Connection);
+
+    private ExerciseRow ExerciseWithId(long id) => Assert.Single(Exercises(), exercise => exercise.Id == id);
+
+    private static (long Position, string Original, string Translation, bool IsRemoved) Summary(ExerciseRow exercise) =>
+        (exercise.Position, exercise.Original, exercise.Translation, exercise.IsRemoved);
+
+    private List<(long Position, string Original, string Translation, bool IsRemoved)> ExerciseLines() =>
+        [.. Exercises().Select(Summary)];
+
+    private List<(long Id, long Position, string Original, string Translation, bool IsRemoved)> ExerciseRowsWithIds() =>
+        [.. Exercises().Select(exercise => (exercise.Id, exercise.Position, exercise.Original, exercise.Translation, exercise.IsRemoved))];
+
+    private (long First, long Second) TwoExerciseIds()
+    {
+        var ids = Exercises().Select(exercise => exercise.Id).ToList();
+        Assert.Equal(2, ids.Count);
+        return (ids[0], ids[1]);
+    }
+
+    private long SyncSingleCat()
+    {
+        WriteFood("cat\tchat\n");
+        Sync();
+        return Assert.Single(Exercises()).Id;
+    }
+
+    private string WriteFood(string lines) => CreateContentFile("French/food.txt", FoodHeader + lines);
+
     private string CreateContentFile(string relativePath, string content)
     {
         var path = Path.Combine("content", relativePath);
+        var fullPath = Path.Combine(_folder.Path, path);
+        DateTime? previousWrite = File.Exists(fullPath) ? File.GetLastWriteTimeUtc(fullPath) : null;
         _folder.CreateFolder(Path.GetDirectoryName(path)!);
-        return _folder.CreateFile(Encoding.UTF8.GetBytes(content), path);
+        _folder.CreateFile(Encoding.UTF8.GetBytes(content), path);
+        if (previousWrite is { } written)
+        {
+            File.SetLastWriteTimeUtc(fullPath, written.AddSeconds(1));
+        }
+
+        return fullPath;
     }
 
     private IReadOnlyList<VocabularyRow> SyncThenMove(string from, string to)

@@ -136,11 +136,13 @@ Every time the smart menu is shown (S6), before it is drawn, the database is syn
 - File IDs are ensured as in §5.5 for files outside `Archive/`. Files inside `Archive/` are not changed: their ID is only read.
 - A file without an ID after this step (for example a read-only file, decision 45) is not synced.
 - A vocabulary is found by its File ID. A file whose ID has no vocabulary creates one. A file renamed or moved keeps its vocabulary.
+- When a file outside `Archive/` and a file inside it have the same ID, the file outside owns the vocabulary; the file inside is not synced.
+- A file whose ID cannot be read (§5.5: not readable or not UTF-8) keeps the vocabulary whose `Path` is its path: that vocabulary is not missing, and the file is reported as a failed read (S4.3).
 
 ### S4.3 Vocabulary fields
 
-- `Name` — the file name without `.txt`. `Path` — the path relative to `content/`.
-- `CategoryId` — the category of the first-level folder (§9.1), matched by name under §5.6, created when missing. Files directly in `content/` have none. A file in `Archive/` keeps the category it had; a new file found first in `Archive/` has none.
+- `Name` — the file name without `.txt`. `Path` — the path relative to `content/`, with `/` between folders on every system.
+- `CategoryId` — the category of the first-level folder (§9.1), matched by name under §5.6 among categories that are not combined, created when missing; a folder named `Combined` is an ordinary category. The category takes the folder's current spelling as its `Name`. Categories left without vocabularies are kept and hidden (S6.1). Files directly in `content/` have none. A file in `Archive/` keeps the category it had; a new file found first in `Archive/` has none.
 - `IsArchived` — `true` while the file is inside `content/Archive/`, `false` otherwise.
 - `Notes` — the file notes.
 - When `Path`, `Size`, and `Modified` equal the stored values and `ReadFailed` is `false`, the file is not read again. Otherwise it is read (§5.3). On success the exercises are synced (S4.4) and the three values are stored; on any other result the vocabulary and its exercises stay as they are, `ReadFailed` becomes `true`, and the smart menu shows `{path}: {message}` above the welcome line, where `{path}` is the path relative to `content/` and `{message}` is the message of §5.3.

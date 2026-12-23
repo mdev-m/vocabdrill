@@ -14,8 +14,6 @@ public sealed class AppStartupTests : IDisposable
     private const string ConfigExit =
         "Fix configuration/config.json or restore the default to start vocabdrill. Press Enter to exit.";
 
-    private const string Clear = "\u001b[2J\u001b[H";
-
     private const string DarkTrueColor = "\u001b[48;2;30;30;30m\u001b[38;2;255;255;255m";
 
     private const string NordTrueColor = "\u001b[48;2;46;52;64m\u001b[38;2;236;239;244m";
@@ -189,7 +187,7 @@ public sealed class AppStartupTests : IDisposable
 
         app.Start();
 
-        Assert.Equal(NordTrueColor + Clear, terminal.Output);
+        Assert.Equal(NordTrueColor + ClearScreen, terminal.Output);
     }
 
     [Fact]
@@ -201,7 +199,7 @@ public sealed class AppStartupTests : IDisposable
 
         app.Start();
 
-        Assert.Equal("\u001b[48;5;234m\u001b[38;5;231m" + Clear, terminal.Output);
+        Assert.Equal("\u001b[48;5;234m\u001b[38;5;231m" + ClearScreen, terminal.Output);
     }
 
     [Fact]
@@ -212,7 +210,7 @@ public sealed class AppStartupTests : IDisposable
 
         app.Start();
 
-        Assert.Equal(ConfigQuestion + "y\n" + DarkTrueColor + Clear, terminal.Output);
+        Assert.Equal(ConfigQuestion + "y\n" + DarkTrueColor + ClearScreen, terminal.Output);
     }
 
     [Theory]
@@ -391,7 +389,7 @@ public sealed class AppStartupTests : IDisposable
 
         app.Start();
 
-        Assert.Equal("\u001b[48;2;10;27;44m\u001b[38;2;224;240;255m" + Clear, terminal.Output);
+        Assert.Equal("\u001b[48;2;10;27;44m\u001b[38;2;224;240;255m" + ClearScreen, terminal.Output);
     }
 
     [Fact]
@@ -416,7 +414,7 @@ public sealed class AppStartupTests : IDisposable
 
         app.Start();
 
-        Assert.Equal(DarkTrueColor + Clear, terminal.Output);
+        Assert.Equal(DarkTrueColor + ClearScreen, terminal.Output);
     }
 
     [Fact]
@@ -443,7 +441,7 @@ public sealed class AppStartupTests : IDisposable
 
         app.Start();
 
-        Assert.Equal(NordTrueColor + Clear + resize, terminal.Output);
+        Assert.Equal(NordTrueColor + ClearScreen + resize, terminal.Output);
     }
 
     [Theory]
@@ -457,7 +455,7 @@ public sealed class AppStartupTests : IDisposable
 
         app.Start();
 
-        Assert.Equal(NordTrueColor + Clear, terminal.Output);
+        Assert.Equal(NordTrueColor + ClearScreen, terminal.Output);
     }
 
     [Fact]
@@ -571,7 +569,7 @@ public sealed class AppStartupTests : IDisposable
 
         app.Start();
 
-        Assert.Equal(NordTrueColor + Clear, terminal.Output);
+        Assert.Equal(NordTrueColor + ClearScreen, terminal.Output);
     }
 
     public static TheoryData<string?> InvalidConfigs() =>

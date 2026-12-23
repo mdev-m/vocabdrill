@@ -24,19 +24,11 @@ public sealed class AppMenuTests : IDisposable
 
     private const string LightMutedColor = "\u001b[38;2;131;131;131m";
 
-    private const string ClearScreen = "\u001b[2J\u001b[H";
-
     private const string ReturnToMenu = "Press any key to return to the menu.\n";
 
     private const string ShufflePrompt = "Shuffle the words? (Y/n) ";
 
     private const string ShuffleKept = ShufflePrompt + "\n";
-
-    private const string StatisticsSeparator = "================================== STATISTICS ==================================";
-
-    private const string StatisticsHeader = "Date        Day        Practice time";
-
-    private const string StatisticsReturn = "Press Esc or Enter to return to the menu.\n";
 
     private const string ExampleStatistics =
         "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 1, \"TotalPracticeSeconds\": 900," +
@@ -51,7 +43,7 @@ public sealed class AppMenuTests : IDisposable
     private const string ExampleStatisticsScreen =
         StatisticsSeparator + "\n"
         + StatisticsHeader + "\n"
-        + "________________________________________________________________________________\n"
+        + Underline + "\n"
         + "2026-12-04  Friday     30 minutes\n"
         + "2026-12-02  Wednesday  0 minutes\n"
         + "Earlier                1 hour, 44 minutes\n"
@@ -151,7 +143,7 @@ public sealed class AppMenuTests : IDisposable
             + Welcome + "\n"
             + "\n"
             + "No.    File name" + Spaces(46) + "Words  Completions\n"
-            + new string('_', 80) + "\n"
+            + Underline + "\n"
             + "1      animals" + Spaces(48) + "1      0\n"
             + "\n"
             + NoPracticeTimes
@@ -164,7 +156,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_EscThenNoOnSecondPage_ShowsFirstPage()
     {
         WriteConfig();
-        AddPagedFiles();
+        _folder.AddPagedFiles();
         var app = StartApp();
         _terminal.Press(Keys.RightArrow, Keys.Escape, Keys.Char('n')).QuitMenu();
 
@@ -242,9 +234,9 @@ public sealed class AppMenuTests : IDisposable
             + Welcome + "\n"
             + "\n"
             + "No.    File name" + Spaces(46) + "Words  Completions\n"
-            + new string('_', 80) + "\n"
+            + Underline + "\n"
             + SuccessColor + "1      animals" + Spaces(48) + "2      2" + TextColor + "\n"
-            + new string('=', 36) + " FRENCH " + new string('=', 36) + "\n"
+            + Separator("FRENCH") + "\n"
             + "2      verbs" + Spaces(50) + "1      1\n"
             + "\n"
             + "Today practice time: 0 minutes\n"
@@ -475,7 +467,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_PageSwitchesThenRefresh_ClearsScreenAndScrollbackBeforeEachMenu()
     {
         WriteConfig();
-        AddPagedFiles();
+        _folder.AddPagedFiles();
         var app = StartApp();
         _terminal.Press(Keys.RightArrow, Keys.LeftArrow, Keys.F5).QuitMenu();
 
@@ -933,7 +925,7 @@ public sealed class AppMenuTests : IDisposable
             + Welcome + "\n"
             + "\n"
             + "No.    File name" + Spaces(46) + "Words  Completions\n"
-            + new string('_', 80) + "\n"
+            + Underline + "\n"
             + "1      animals" + Spaces(48) + "1      1\n"
             + "\n"
             + "Today practice time: 2 minutes\n"
@@ -961,7 +953,7 @@ public sealed class AppMenuTests : IDisposable
             + Welcome + "\n"
             + "\n"
             + "No.    File name" + Spaces(46) + "Words  Completions\n"
-            + new string('_', 80) + "\n"
+            + Underline + "\n"
             + "1      animals" + Spaces(48) + "2      0\n"
             + "\n"
             + NoPracticeTimes
@@ -1474,7 +1466,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_RightArrowOnFirstPage_ClearsScreenAndShowsSecondPageThenPrompt()
     {
         WriteConfig();
-        AddPagedFiles();
+        _folder.AddPagedFiles();
         var app = StartApp();
         _terminal.Press(Keys.RightArrow).QuitMenu();
 
@@ -1486,7 +1478,7 @@ public sealed class AppMenuTests : IDisposable
             + Welcome + "\n"
             + "\n"
             + "No.    File name" + Spaces(46) + "Words  Completions\n"
-            + new string('_', 80) + "\n"
+            + Underline + "\n"
             + "101    file101" + Spaces(48) + "1      0\n"
             + LastPageLine + "\n"
             + "\n"
@@ -1500,7 +1492,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_LeftArrowOnSecondPage_ClearsScreenAndShowsFirstPageThenPrompt()
     {
         WriteConfig();
-        AddPagedFiles();
+        _folder.AddPagedFiles();
         var app = StartApp();
         _terminal.Press(Keys.RightArrow, Keys.LeftArrow).QuitMenu();
 
@@ -1516,7 +1508,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_LeftArrowOnFirstPage_IsIgnoredAndInputContinues()
     {
         WriteConfig();
-        AddPagedFiles();
+        _folder.AddPagedFiles();
         var app = StartApp();
         _terminal.Press(Keys.LeftArrow).Type("drinks").Press(Keys.Enter).QuitMenu();
 
@@ -1533,7 +1525,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_RightArrowOnLastPage_IsIgnoredAndInputContinues()
     {
         WriteConfig();
-        AddPagedFiles();
+        _folder.AddPagedFiles();
         var app = StartApp();
         _terminal.Press(Keys.RightArrow, Keys.RightArrow).Type("drinks").Press(Keys.Enter).QuitMenu();
 
@@ -1550,7 +1542,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_PracticeStartedFromSecondPage_ReturnsToFirstPage()
     {
         WriteConfig();
-        AddPagedFiles();
+        _folder.AddPagedFiles();
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
@@ -1568,7 +1560,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_WindowWidenedTo80BeforePageSwitch_RedrawHasNoNarrowWindow()
     {
         WriteConfig();
-        AddPagedFiles();
+        _folder.AddPagedFiles();
         _terminal.Width = 79;
         var app = StartApp();
         _terminal.Do(() => _terminal.Width = 80).Press(Keys.RightArrow).QuitMenu();
@@ -1583,7 +1575,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_WindowNarrowedTo79BeforePageSwitch_RedrawShowsNarrowWindow()
     {
         WriteConfig();
-        AddPagedFiles();
+        _folder.AddPagedFiles();
         _terminal.Width = 80;
         var app = StartApp();
         _terminal.Do(() => _terminal.Width = 79).Press(Keys.RightArrow).QuitMenu();
@@ -1599,7 +1591,7 @@ public sealed class AppMenuTests : IDisposable
     {
         WriteTheme("Ocean", "{}");
         WriteConfig(theme: "Ocean", voice: "Amélie");
-        AddPagedFiles();
+        _folder.AddPagedFiles();
         var app = StartApp();
         _terminal.Press(Keys.RightArrow).QuitMenu();
 
@@ -1807,7 +1799,7 @@ public sealed class AppMenuTests : IDisposable
             + Welcome + "\n"
             + "\n"
             + "No.    File name" + Spaces(46) + "Words  Completions\n"
-            + new string('_', 80) + "\n"
+            + Underline + "\n"
             + "1      animals" + Spaces(48) + "1      0\n"
             + "2      birds" + Spaces(50) + "1      0\n"
             + "\n"
@@ -1852,7 +1844,7 @@ public sealed class AppMenuTests : IDisposable
             + Welcome + "\n"
             + "\n"
             + "No.    File name" + Spaces(46) + "Words  Completions\n"
-            + new string('_', 80) + "\n"
+            + Underline + "\n"
             + "1      animals" + Spaces(48) + "1      0\n"
             + "\n"
             + NoPracticeTimes
@@ -1877,7 +1869,7 @@ public sealed class AppMenuTests : IDisposable
             Welcome + "\n"
             + "\n"
             + "No.    File name" + Spaces(46) + "Words  Completions\n"
-            + new string('_', 80) + "\n"
+            + Underline + "\n"
             + "1      animals" + Spaces(48) + "1      1\n"
             + "\n"
             + "Today practice time: 0 minutes\n"
@@ -1920,7 +1912,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_RefreshKeyOnSecondPage_ShowsFirstPage(ConsoleKeyInfo refreshKey)
     {
         WriteConfig();
-        AddPagedFiles();
+        _folder.AddPagedFiles();
         var app = StartApp();
         _terminal.Press(Keys.RightArrow, refreshKey).QuitMenu();
 
@@ -2015,7 +2007,7 @@ public sealed class AppMenuTests : IDisposable
             ClearScreen
             + StatisticsSeparator + "\n"
             + StatisticsHeader + "\n"
-            + new string('_', 80) + "\n"
+            + Underline + "\n"
             + "No practice yet.\n"
             + "\n"
             + "Total practice time: 0 minutes\n"
@@ -2070,7 +2062,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.EndsWith(
-            new string('_', 80) + "\n"
+            Underline + "\n"
             + "No practice yet.\n"
             + "\n"
             + "Total practice time: 0 minutes\n"
@@ -2093,7 +2085,7 @@ public sealed class AppMenuTests : IDisposable
 
         var screen = outputOnScreen[(outputOnScreen.LastIndexOf(ClearScreen, StringComparison.Ordinal) + ClearScreen.Length)..];
         Assert.StartsWith(
-            StatisticsSeparator + "\n" + StatisticsHeader + "\n" + new string('_', 80) + "\n" + "2026-12-05  Saturday   1 minute\n",
+            StatisticsSeparator + "\n" + StatisticsHeader + "\n" + Underline + "\n" + "2026-12-05  Saturday   1 minute\n",
             screen,
             StringComparison.Ordinal);
         Assert.EndsWith(FirstStatisticsPageTail, screen, StringComparison.Ordinal);
@@ -2119,7 +2111,7 @@ public sealed class AppMenuTests : IDisposable
             + ClearScreen
             + StatisticsSeparator + "\n"
             + StatisticsHeader + "\n"
-            + new string('_', 80) + "\n"
+            + Underline + "\n"
             + "2026-11-05  Thursday   1 minute\n"
             + "2026-11-04  Wednesday  1 minute\n"
             + "2026-11-03  Tuesday    1 minute\n"
@@ -2149,7 +2141,7 @@ public sealed class AppMenuTests : IDisposable
 
         var screen = outputOnScreen[(outputOnScreen.LastIndexOf(ClearScreen, StringComparison.Ordinal) + ClearScreen.Length)..];
         Assert.Equal(3, Occurrences(outputOnScreen, ClearScreen + StatisticsSeparator));
-        Assert.StartsWith(StatisticsSeparator + "\n" + StatisticsHeader + "\n" + new string('_', 80) + "\n" + "2026-12-05  Saturday   1 minute\n", screen, StringComparison.Ordinal);
+        Assert.StartsWith(StatisticsSeparator + "\n" + StatisticsHeader + "\n" + Underline + "\n" + "2026-12-05  Saturday   1 minute\n", screen, StringComparison.Ordinal);
         Assert.EndsWith(FirstStatisticsPageTail, screen, StringComparison.Ordinal);
     }
 
@@ -2209,7 +2201,7 @@ public sealed class AppMenuTests : IDisposable
             ClearScreen
             + StatisticsSeparator + "\n"
             + StatisticsHeader + "\n"
-            + new string('_', 80) + "\n"
+            + Underline + "\n"
             + "Earlier                1 hour, 2 minutes\n"
             + "\n"
             + "Total practice time: 1 hour, 2 minutes\n"
@@ -2240,7 +2232,7 @@ public sealed class AppMenuTests : IDisposable
             + ClearScreen
             + StatisticsSeparator + "\n"
             + StatisticsHeader + "\n"
-            + new string('_', 80) + "\n"
+            + Underline + "\n"
             + "Earlier                30 minutes\n"
             + "31–31 of 31. Press ← for the previous page.\n"
             + "\n"
@@ -2339,7 +2331,7 @@ public sealed class AppMenuTests : IDisposable
             + Welcome + "\n"
             + "\n"
             + "No.    File name" + Spaces(46) + "Words  Completions\n"
-            + new string('_', 80) + "\n"
+            + Underline + "\n"
             + "1      animals" + Spaces(48) + "1      0\n"
             + "\n"
             + NoPracticeTimes
@@ -2352,7 +2344,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_EscOnStatisticsScreenOpenedFromSecondMenuPage_ShowsFirstMenuPage()
     {
         WriteConfig();
-        AddPagedFiles();
+        _folder.AddPagedFiles();
         var app = StartApp();
         _terminal.Press(Keys.RightArrow).Type("-s").Press(Keys.Enter, Keys.Escape).QuitMenu();
 
@@ -2527,14 +2519,6 @@ public sealed class AppMenuTests : IDisposable
         var days = Enumerable.Range(0, dayCount)
             .Select(offset => $"\"{new DateOnly(2026, 11, 1).AddDays(offset).ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture)}\": 60");
         return "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 0, \"TotalPracticeSeconds\": " + totalSeconds + ", \"Days\": {" + string.Join(", ", days) + "}}]";
-    }
-
-    private void AddPagedFiles()
-    {
-        for (var number = 1; number <= 101; number++)
-        {
-            _folder.AddContentFile($"file{number:D3}.txt", $"{number:x8}", "cat\tchat");
-        }
     }
 
     private void AddSelectionExampleFiles()

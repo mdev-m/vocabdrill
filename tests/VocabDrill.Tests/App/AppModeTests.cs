@@ -245,7 +245,7 @@ public sealed class AppModeTests : IDisposable
         Assert.Equal(
             SmartMenuOpening(
                 AnimalsRow,
-                new string('=', 34) + " 1. FRENCH " + new string('=', 35),
+                CategorySeparator(1, "FRENCH"),
                 "2      food" + Spaces(39) + "1      0%")
             + "\n"
             + NoPracticeTimes
@@ -437,7 +437,7 @@ public sealed class AppModeTests : IDisposable
     public void Run_ModeSmartRightArrowOnFirstPage_ClearsScreenAndShowsSecondPageThenPrompt()
     {
         _folder.WriteAppConfig("Smart");
-        AddPagedFiles();
+        _folder.AddPagedFiles();
         _terminal.Press(Keys.RightArrow).QuitMenu();
 
         CreateApp().Run();
@@ -456,7 +456,7 @@ public sealed class AppModeTests : IDisposable
     public void Run_ModeSmartLeftArrowOnSecondPage_ClearsScreenAndShowsFirstPageThenPrompt()
     {
         _folder.WriteAppConfig("Smart");
-        AddPagedFiles();
+        _folder.AddPagedFiles();
         _terminal.Press(Keys.RightArrow, Keys.LeftArrow).QuitMenu();
 
         CreateApp().Run();
@@ -474,7 +474,7 @@ public sealed class AppModeTests : IDisposable
     public void Run_ModeSmartLeftArrowOnFirstPage_IsIgnoredAndInputContinues()
     {
         _folder.WriteAppConfig("Smart");
-        AddPagedFiles();
+        _folder.AddPagedFiles();
         _terminal.Press(Keys.LeftArrow).Type("drinks").Press(Keys.Enter).QuitMenu();
 
         CreateApp().Run();
@@ -491,7 +491,7 @@ public sealed class AppModeTests : IDisposable
     public void Run_ModeSmartRightArrowOnLastPage_IsIgnoredAndInputContinues()
     {
         _folder.WriteAppConfig("Smart");
-        AddPagedFiles();
+        _folder.AddPagedFiles();
         _terminal.Press(Keys.RightArrow, Keys.RightArrow).Type("drinks").Press(Keys.Enter).QuitMenu();
 
         CreateApp().Run();
@@ -536,8 +536,7 @@ public sealed class AppModeTests : IDisposable
         Assert.False(Directory.Exists(BackupsPath));
     }
 
-    private App CreateApp() =>
-        new(_folder.Path, _terminal, new SayEngine(FakeProcessRunner.Succeeding(Voices)), new FakeAudioPlayer(), _clock, _random, true);
+    private App CreateApp() => TestApps.Create(_folder, _terminal, _clock, _random);
 
     private string LastMenuScreen()
     {
@@ -567,14 +566,6 @@ public sealed class AppModeTests : IDisposable
 
     private void CreateDatabase() =>
         Assert.IsType<DatabaseOpen.Opened>(SmartDatabase.Open(_folder.Path, _clock)).Database.Dispose();
-
-    private void AddPagedFiles()
-    {
-        for (var number = 1; number <= 101; number++)
-        {
-            _folder.AddContentFile($"file{number:D3}.txt", $"{number:x8}", "cat\tchat");
-        }
-    }
 
     private void CreateDatabaseOfNewerSchema()
     {

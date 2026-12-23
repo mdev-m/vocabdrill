@@ -47,6 +47,7 @@ scenario_fresh_install() {
   [[ "$(readlink "$home/.local/bin/vocabdrill")" == "$app/vocabdrill" ]] || fail "command link"
   [[ "$(find "$app/content" -name '*.txt' | wc -l | tr -d ' ')" == 15 ]] || fail "15 demo word lists"
   grep -q '"TargetLanguage": "fr_FR"' "$app/configuration/config.json" || fail "demo config"
+  grep -q '"Mode": "Both"' "$app/configuration/config.json" || fail "demo config sets Mode Both"
   grep -q "is not in your PATH" <<< "$output" || fail "PATH hint"
 
   local menu

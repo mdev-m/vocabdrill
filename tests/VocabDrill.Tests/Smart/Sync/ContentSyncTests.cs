@@ -1820,14 +1820,7 @@ public sealed class ContentSyncTests : IDisposable
     private IReadOnlyList<SyncError> Sync(params string[] newIds) =>
         ContentSync.Run(_database, _folder.Path, new ScriptedIds(newIds).Next);
 
-    private SqliteConnection LockDatabase()
-    {
-        _database.Connection.DefaultTimeout = 1;
-        SqliteFile.Execute(_database.Connection, "PRAGMA busy_timeout = 0");
-        var connection = SqliteFile.Open(_database.Connection.DataSource);
-        SqliteFile.Execute(connection, "BEGIN IMMEDIATE");
-        return connection;
-    }
+    private SqliteConnection LockDatabase() => DatabaseLock.Hold(_database.Connection);
 
     private IReadOnlyList<VocabularyRow> Vocabularies() => SmartRows.Vocabularies(_database.Connection);
 

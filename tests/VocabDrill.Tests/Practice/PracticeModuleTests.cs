@@ -2089,6 +2089,20 @@ public sealed class PracticeModuleTests
         Assert.False(Assert.Single(_answers).Correct);
     }
 
+    [Fact]
+    public void Run_AutoPlayAfterAnswer_ReportsAnswerBeforeSpeaking()
+    {
+        var answersAtSpeak = new List<int>();
+        var terminal = new ScriptedTerminal()
+            .Type("chat").Press(Keys.Enter)
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = CreateAutoPlayAfterAnswerCat(terminal, 2, new ScriptedRandom(1, 0, 0), _ => answersAtSpeak.Add(_answers.Count));
+
+        module.Run();
+
+        Assert.Equal([1], answersAtSpeak);
+    }
+
     private static Exercise ACat(string tip = "") => new("a cat", "un chat", tip);
 
     private static Exercise AWindow(string tip = WindowTip) => new("a window", "une fenêtre", tip);

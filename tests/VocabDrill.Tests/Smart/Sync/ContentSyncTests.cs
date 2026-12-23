@@ -397,11 +397,7 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_ArchivedFileInFolderWithOtherSpelling_KeepsCategoryName()
     {
-        CreateContentFile("french/food.txt", FoodWithId);
-        Sync();
-
-        MoveContentFile("french/food.txt", "Archive/French/food.txt");
-        Sync();
+        SyncThenMove("french/food.txt", "Archive/French/food.txt");
 
         Assert.Equal("french", Assert.Single(Categories()).Name);
     }
@@ -540,12 +536,7 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_FileRenamed_KeepsVocabularyId()
     {
-        CreateContentFile("French/food.txt", FoodWithId);
-        Sync();
-        var id = Assert.Single(Vocabularies()).Id;
-
-        MoveContentFile("French/food.txt", "French/meals.txt");
-        Sync();
+        var id = Assert.Single(SyncThenMove("French/food.txt", "French/meals.txt")).Id;
 
         Assert.Equal(id, Assert.Single(Vocabularies()).Id);
     }
@@ -553,11 +544,7 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_FileRenamed_UpdatesName()
     {
-        CreateContentFile("French/food.txt", FoodWithId);
-        Sync();
-
-        MoveContentFile("French/food.txt", "French/meals.txt");
-        Sync();
+        SyncThenMove("French/food.txt", "French/meals.txt");
 
         Assert.Equal("meals", Assert.Single(Vocabularies()).Name);
     }
@@ -565,11 +552,7 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_FileRenamed_UpdatesPath()
     {
-        CreateContentFile("French/food.txt", FoodWithId);
-        Sync();
-
-        MoveContentFile("French/food.txt", "French/meals.txt");
-        Sync();
+        SyncThenMove("French/food.txt", "French/meals.txt");
 
         Assert.Equal("French/meals.txt", Assert.Single(Vocabularies()).Path);
     }
@@ -577,12 +560,7 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_FileMovedToOtherCategory_KeepsVocabularyId()
     {
-        CreateContentFile("French/food.txt", FoodWithId);
-        Sync();
-        var id = Assert.Single(Vocabularies()).Id;
-
-        MoveContentFile("French/food.txt", "Advanced/food.txt");
-        Sync();
+        var id = Assert.Single(SyncThenMove("French/food.txt", "Advanced/food.txt")).Id;
 
         Assert.Equal(id, Assert.Single(Vocabularies()).Id);
     }
@@ -590,11 +568,7 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_FileMovedToOtherCategory_LinksVocabularyToNewCategory()
     {
-        CreateContentFile("French/food.txt", FoodWithId);
-        Sync();
-
-        MoveContentFile("French/food.txt", "Advanced/food.txt");
-        Sync();
+        SyncThenMove("French/food.txt", "Advanced/food.txt");
 
         var advanced = Assert.Single(Categories(), category => category.Name == "Advanced");
         Assert.Equal(advanced.Id, Assert.Single(Vocabularies()).CategoryId);
@@ -603,11 +577,7 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_FileMovedToContentRoot_ClearsCategory()
     {
-        CreateContentFile("French/food.txt", FoodWithId);
-        Sync();
-
-        MoveContentFile("French/food.txt", "food.txt");
-        Sync();
+        SyncThenMove("French/food.txt", "food.txt");
 
         Assert.Null(Assert.Single(Vocabularies()).CategoryId);
     }
@@ -615,12 +585,7 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_FileMovedIntoArchive_KeepsVocabularyId()
     {
-        CreateContentFile("French/food.txt", FoodWithId);
-        Sync();
-        var id = Assert.Single(Vocabularies()).Id;
-
-        MoveContentFile("French/food.txt", "Archive/food.txt");
-        Sync();
+        var id = Assert.Single(SyncThenMove("French/food.txt", "Archive/food.txt")).Id;
 
         Assert.Equal(id, Assert.Single(Vocabularies()).Id);
     }
@@ -628,11 +593,7 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_FileMovedIntoArchive_MarksVocabularyArchived()
     {
-        CreateContentFile("French/food.txt", FoodWithId);
-        Sync();
-
-        MoveContentFile("French/food.txt", "Archive/food.txt");
-        Sync();
+        SyncThenMove("French/food.txt", "Archive/food.txt");
 
         Assert.True(Assert.Single(Vocabularies()).IsArchived);
     }
@@ -640,12 +601,7 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_FileMovedIntoArchive_KeepsCategory()
     {
-        CreateContentFile("French/food.txt", FoodWithId);
-        Sync();
-        var categoryId = Assert.Single(Vocabularies()).CategoryId;
-
-        MoveContentFile("French/food.txt", "Archive/food.txt");
-        Sync();
+        var categoryId = Assert.Single(SyncThenMove("French/food.txt", "Archive/food.txt")).CategoryId;
 
         Assert.NotNull(categoryId);
         Assert.Equal(categoryId, Assert.Single(Vocabularies()).CategoryId);
@@ -654,11 +610,7 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_FileMovedIntoArchive_UpdatesPath()
     {
-        CreateContentFile("French/food.txt", FoodWithId);
-        Sync();
-
-        MoveContentFile("French/food.txt", "Archive/food.txt");
-        Sync();
+        SyncThenMove("French/food.txt", "Archive/food.txt");
 
         Assert.Equal("Archive/food.txt", Assert.Single(Vocabularies()).Path);
     }
@@ -666,10 +618,7 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_FileMovedOutOfArchive_ClearsArchived()
     {
-        CreateContentFile("French/food.txt", FoodWithId);
-        Sync();
-        MoveContentFile("French/food.txt", "Archive/food.txt");
-        Sync();
+        SyncThenMove("French/food.txt", "Archive/food.txt");
 
         MoveContentFile("Archive/food.txt", "French/food.txt");
         Sync();
@@ -680,10 +629,7 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_FileMovedOutOfArchive_LinksVocabularyToCategoryOfNewFolder()
     {
-        CreateContentFile("French/food.txt", FoodWithId);
-        Sync();
-        MoveContentFile("French/food.txt", "Archive/food.txt");
-        Sync();
+        SyncThenMove("French/food.txt", "Archive/food.txt");
 
         MoveContentFile("Archive/food.txt", "Advanced/food.txt");
         Sync();
@@ -695,10 +641,7 @@ public sealed class ContentSyncTests : IDisposable
     [Fact]
     public void Run_FileMovedOutOfArchiveToContentRoot_ClearsCategory()
     {
-        CreateContentFile("French/food.txt", FoodWithId);
-        Sync();
-        MoveContentFile("French/food.txt", "Archive/food.txt");
-        Sync();
+        SyncThenMove("French/food.txt", "Archive/food.txt");
 
         MoveContentFile("Archive/food.txt", "food.txt");
         Sync();
@@ -821,6 +764,16 @@ public sealed class ContentSyncTests : IDisposable
         var path = Path.Combine("content", relativePath);
         _folder.CreateFolder(Path.GetDirectoryName(path)!);
         return _folder.CreateFile(Encoding.UTF8.GetBytes(content), path);
+    }
+
+    private IReadOnlyList<VocabularyRow> SyncThenMove(string from, string to)
+    {
+        CreateContentFile(from, FoodWithId);
+        Sync();
+        var synced = Vocabularies();
+        MoveContentFile(from, to);
+        Sync();
+        return synced;
     }
 
     private void MoveContentFile(string from, string to)

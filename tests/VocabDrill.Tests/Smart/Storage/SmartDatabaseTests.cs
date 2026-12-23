@@ -24,10 +24,6 @@ public sealed class SmartDatabaseTests : IDisposable
 
     private static readonly string[] SmartTables = ["Category", "CombinedExercise", "Exercise", "ExerciseDay", "Session", "Vocabulary"];
 
-    private const string InsertCategory = "INSERT INTO Category (Name, IsCombined, IsCollapsed) VALUES ('Français', 0, 0)";
-
-    private const string SelectCategoryNames = "SELECT Name FROM Category";
-
     private static readonly FixedTimeProvider Clock = new(
         new DateTimeOffset(2026, 12, 23, 14, 30, 5, TimeSpan.Zero),
         TimeZoneInfo.Utc);
@@ -95,12 +91,12 @@ public sealed class SmartDatabaseTests : IDisposable
     {
         using (var first = OpenDatabase())
         {
-            SqliteFile.Execute(first.Connection, InsertCategory);
+            SmartRows.InsertCategory(first.Connection, "Français");
         }
 
         using var second = OpenDatabase();
 
-        Assert.Equal(["Français"], SqliteFile.Strings(second.Connection, SelectCategoryNames));
+        Assert.Equal(["Français"], SmartRows.CategoryNames(second.Connection));
     }
 
     [Fact]
@@ -504,9 +500,9 @@ public sealed class SmartDatabaseTests : IDisposable
         _folder.CreateFile("summer", ".vocabdrill");
         using var database = OpenDatabase();
 
-        SqliteFile.Execute(database.Connection, InsertCategory);
+        SmartRows.InsertCategory(database.Connection, "Français");
 
-        Assert.Equal(["Français"], SqliteFile.Strings(database.Connection, SelectCategoryNames));
+        Assert.Equal(["Français"], SmartRows.CategoryNames(database.Connection));
     }
 
     [Fact]
@@ -567,7 +563,7 @@ public sealed class SmartDatabaseTests : IDisposable
         {
             using var database = OpenDatabase();
             Assert.Equal(SmartTables, SqliteFile.Tables(database.Connection));
-            SqliteFile.Execute(database.Connection, InsertCategory);
+            SmartRows.InsertCategory(database.Connection, "Français");
         }
 
         Assert.Equal(before, File.ReadAllBytes(DatabasePath));
@@ -620,7 +616,7 @@ public sealed class SmartDatabaseTests : IDisposable
 
         using (var database = OpenDatabase())
         {
-            SqliteFile.Execute(database.Connection, InsertCategory);
+            SmartRows.InsertCategory(database.Connection, "Français");
         }
 
         Assert.Equal(["Français"], CategoryNamesInDatabaseFile());
@@ -646,7 +642,7 @@ public sealed class SmartDatabaseTests : IDisposable
 
         using (var database = OpenDatabase())
         {
-            SqliteFile.Execute(database.Connection, InsertCategory);
+            SmartRows.InsertCategory(database.Connection, "Français");
         }
 
         Assert.Equal(["Français"], CategoryNamesInDatabaseFile());
@@ -683,7 +679,7 @@ public sealed class SmartDatabaseTests : IDisposable
 
         using (var database = OpenDatabase())
         {
-            SqliteFile.Execute(database.Connection, InsertCategory);
+            SmartRows.InsertCategory(database.Connection, "Français");
         }
 
         Assert.Equal(["Français"], CategoryNamesInDatabaseFile());
@@ -708,7 +704,7 @@ public sealed class SmartDatabaseTests : IDisposable
 
         using (var database = OpenDatabase())
         {
-            SqliteFile.Execute(database.Connection, InsertCategory);
+            SmartRows.InsertCategory(database.Connection, "Français");
         }
 
         Assert.Equal(["Français"], CategoryNamesInDatabaseFile());
@@ -831,7 +827,7 @@ public sealed class SmartDatabaseTests : IDisposable
     private IReadOnlyList<string> CategoryNamesInDatabaseFile()
     {
         using var connection = SqliteFile.Open(DatabasePath);
-        return SqliteFile.Strings(connection, SelectCategoryNames);
+        return SmartRows.CategoryNames(connection);
     }
 
     private string[] CorruptedFiles() => Directory.GetFiles(DataFolder, "vocabdrill.corrupted-*");

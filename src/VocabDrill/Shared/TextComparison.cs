@@ -10,6 +10,8 @@ internal static class TextComparison
     internal static string ComparisonKey(string text) =>
         Whitespace.Collapse(text).Normalize(NormalizationForm.FormC);
 
+    internal static StringComparer KeyComparer => StringComparer.OrdinalIgnoreCase;
+
     internal static bool KeysMatch(string expectedKey, string actualKey) =>
-        string.Equals(expectedKey, actualKey, StringComparison.OrdinalIgnoreCase);
+        KeyComparer.Equals(expectedKey, actualKey);
 }

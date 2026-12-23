@@ -5,6 +5,7 @@ namespace VocabDrill;
 
 internal static class DatabaseSchema
 {
+    private const string UserVersionPragma = "PRAGMA user_version";
     private const string InitialSchema = """
         CREATE TABLE Category (
             Id INTEGER PRIMARY KEY,
@@ -83,8 +84,8 @@ internal static class DatabaseSchema
         {
             for (var index = version; index < migrations.Count; index++)
             {
-                Execute(connection, transaction, migrations[index]);
-                Execute(connection, transaction, $"PRAGMA user_version = {(index + 1).ToString(CultureInfo.InvariantCulture)}");
+                SqliteCommands.Execute(connection, migrations[index], transaction);
+                SqliteCommands.Execute(connection, $"{UserVersionPragma} = {(index + 1).ToString(CultureInfo.InvariantCulture)}", transaction);
             }
 
             transaction.Commit();
@@ -97,18 +98,6 @@ internal static class DatabaseSchema
         }
     }
 
-    private static int UserVersion(SqliteConnection connection)
-    {
-        using var command = connection.CreateCommand();
-        command.CommandText = "PRAGMA user_version";
-        return Convert.ToInt32(command.ExecuteScalar(), CultureInfo.InvariantCulture);
-    }
-
-    private static void Execute(SqliteConnection connection, SqliteTransaction transaction, string sql)
-    {
-        using var command = connection.CreateCommand();
-        command.Transaction = transaction;
-        command.CommandText = sql;
-        command.ExecuteNonQuery();
-    }
+    private static int UserVersion(SqliteConnection connection) =>
+        Convert.ToInt32(SqliteCommands.Scalar(connection, UserVersionPragma), CultureInfo.InvariantCulture);
 }

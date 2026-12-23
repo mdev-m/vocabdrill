@@ -25,11 +25,7 @@ internal sealed class SmartDatabase : IDisposable
         }.ToString();
         var connection = new SqliteConnection(connectionString);
         connection.Open();
-        using (var command = connection.CreateCommand())
-        {
-            command.CommandText = BusyTimeout;
-            command.ExecuteNonQuery();
-        }
+        SqliteCommands.Execute(connection, BusyTimeout);
 
         if (DatabaseSchema.Migrate(connection, DatabaseSchema.Migrations) == MigrationResult.NewerSchema)
         {

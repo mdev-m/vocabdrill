@@ -35,11 +35,12 @@ internal sealed class SmartMenuRows(SqliteConnection connection)
                     reader.GetInt64(3) != 0))
             .ToDictionary(category => category.Id);
 
-    internal void ToggleCollapsed(long categoryId) =>
-        SqliteCommands.Execute(connection, ToggleCategory, null, new SqliteParameter("$id", categoryId));
+    internal void ToggleCollapsed(long categoryId) => Update(ToggleCategory, categoryId);
 
-    internal void Archive(long vocabularyId) =>
-        SqliteCommands.Execute(connection, ArchiveVocabulary, null, new SqliteParameter("$id", vocabularyId));
+    internal void Archive(long vocabularyId) => Update(ArchiveVocabulary, vocabularyId);
+
+    private void Update(string sql, long id) =>
+        DatabaseWrites.SkipOnFailure(() => SqliteCommands.Execute(connection, sql, null, new SqliteParameter("$id", id)));
 }
 
 internal sealed record MenuVocabularyRow(long Id, string Name, string Path, long? CategoryId, bool IsCombined);

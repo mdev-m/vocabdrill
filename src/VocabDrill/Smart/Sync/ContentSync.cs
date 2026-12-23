@@ -1,5 +1,3 @@
-using Microsoft.Data.Sqlite;
-
 namespace VocabDrill;
 
 internal static class ContentSync
@@ -7,14 +5,7 @@ internal static class ContentSync
     internal static IReadOnlyList<SyncError> Run(SmartDatabase database, string appFolder, Func<string> newId)
     {
         var files = ScanFiles(appFolder, newId);
-        try
-        {
-            return Store(database, appFolder, files);
-        }
-        catch (SqliteException)
-        {
-            return [];
-        }
+        return DatabaseWrites.SkipOnFailure<IReadOnlyList<SyncError>>(() => Store(database, appFolder, files), []);
     }
 
     private static List<SyncError> Store(SmartDatabase database, string appFolder, List<SyncedFile> files)

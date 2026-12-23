@@ -33,6 +33,8 @@ internal sealed record ExerciseRow(
 
 internal sealed record ExerciseDayRow(long ExerciseId, string Date, long Correct, long Wrong);
 
+internal sealed record SessionRow(string SavedAt, long PracticeSeconds, string ExerciseType, long? VocabularyId);
+
 internal static class SmartRows
 {
     public static IReadOnlyList<VocabularyRow> Vocabularies(SqliteConnection connection) =>
@@ -188,4 +190,21 @@ internal static class SmartRows
             ("$date", day.Date),
             ("$correct", day.Correct),
             ("$wrong", day.Wrong));
+
+    public static IReadOnlyList<SessionRow> Sessions(SqliteConnection connection) =>
+        SqliteFile.Rows(
+            connection,
+            "SELECT SavedAt, PracticeSeconds, ExerciseType, VocabularyId FROM Session ORDER BY Id",
+            reader => new SessionRow(
+                reader.GetString(0),
+                reader.GetInt64(1),
+                reader.GetString(2),
+                reader.IsDBNull(3) ? null : reader.GetInt64(3)));
+
+    public static void InsertSession(SqliteConnection connection, string savedAt, long practiceSeconds) =>
+        SqliteFile.Execute(
+            connection,
+            "INSERT INTO Session (SavedAt, PracticeSeconds, ExerciseType, VocabularyId) VALUES ($savedAt, $seconds, 'Translation', NULL)",
+            ("$savedAt", savedAt),
+            ("$seconds", practiceSeconds));
 }

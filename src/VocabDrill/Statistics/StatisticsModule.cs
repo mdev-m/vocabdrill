@@ -89,7 +89,10 @@ internal static class StatisticsModule
     }
 
     internal static IReadOnlyList<DayPractice> PracticeDays(IReadOnlyList<StatisticsRecord> records) =>
-        [.. Days(records)
+        SumByDate(Days(records));
+
+    internal static IReadOnlyList<DayPractice> SumByDate(IEnumerable<DayPractice> days) =>
+        [.. days
             .GroupBy(day => day.Date, day => day.Seconds)
             .Select(group => new DayPractice(group.Key, group.Sum()))
             .Where(day => day.Seconds > 0)

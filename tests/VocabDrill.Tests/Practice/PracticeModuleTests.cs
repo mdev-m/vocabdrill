@@ -34,6 +34,8 @@ public sealed class PracticeModuleTests
     private readonly List<string> _spoken = [];
     private readonly List<string> _outputsAtSpeak = [];
     private readonly FakeAudioPlayer _player = new();
+    private readonly List<(Exercise Exercise, bool Correct)> _answers = [];
+    private readonly List<string> _outputsAtAnswer = [];
 
     [Fact]
     public void Run_ExampleTranscript_WritesPromptsInputsAndResults()
@@ -1954,6 +1956,139 @@ public sealed class PracticeModuleTests
             Assert.Single(_outputsAtSpeak));
     }
 
+    [Theory]
+    [InlineData("chat", true)]
+    [InlineData("chien", false)]
+    [InlineData("", false)]
+    public void Run_Answer_ReportsExerciseAndWhetherCorrect(string answer, bool correct)
+    {
+        var cat = Cat();
+        var terminal = new ScriptedTerminal().Type(answer).Press(Keys.Enter).Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [cat, Dog()], 2, new ScriptedRandom(2, 0, 1));
+
+        module.Run();
+
+        var (exercise, reported) = Assert.Single(_answers);
+        Assert.Same(cat, exercise);
+        Assert.Equal(correct, reported);
+    }
+
+    [Theory]
+    [InlineData("chat", "<S>Great!<T>")]
+    [InlineData("chien", "<E>Wrong.<T> The correct answer is: chat")]
+    [InlineData("", "The correct answer is: chat")]
+    public void Run_Answer_ReportsRightAfterResultLine(string answer, string resultLine)
+    {
+        var terminal = new ScriptedTerminal().Type(answer).Press(Keys.Enter).Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 0, 1));
+
+        module.Run();
+
+        Assert.Equal(
+            Clear + "Cat\n" + TranslationPrompt + answer + "\n" + resultLine + "\n\n",
+            Assert.Single(_outputsAtAnswer));
+    }
+
+    [Fact]
+    public void Run_WhitespaceOnlyAnswer_ReportsWrong()
+    {
+        var terminal = new ScriptedTerminal().Type("   ").Press(Keys.Enter).Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 0, 1));
+
+        module.Run();
+
+        Assert.False(Assert.Single(_answers).Correct);
+    }
+
+    [Fact]
+    public void Run_ThreeAnswers_ReportsEachAnswerOnceInOrder()
+    {
+        var hello = Hello();
+        var dog = Dog();
+        var cat = Cat();
+        var terminal = new ScriptedTerminal()
+            .Type("bonjour").Press(Keys.Enter)
+            .Type("shien").Press(Keys.Enter)
+            .Press(Keys.Enter)
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [hello, dog, cat], 2, new ScriptedRandom(3, 0, 1, 2, 0));
+
+        module.Run();
+
+        Assert.Equal(3, _answers.Count);
+        Assert.Same(hello, _answers[0].Exercise);
+        Assert.Same(dog, _answers[1].Exercise);
+        Assert.Same(cat, _answers[2].Exercise);
+        Assert.Equal([true, false, false], _answers.Select(answer => answer.Correct));
+    }
+
+    [Fact]
+    public void Run_EscThenNoBeforeAnswer_ReportsOnlyTheAnswer()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("bonj").Press(Keys.Escape, Keys.Char('n'))
+            .Type("chat").Press(Keys.Enter)
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 0, 1));
+
+        module.Run();
+
+        Assert.True(Assert.Single(_answers).Correct);
+    }
+
+    [Fact]
+    public void Run_TtThenAnswer_ReportsOnlyTheAnswer()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("tt").Type("une fenêtre").Press(Keys.Enter)
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [AWindow(), ACat()], 2, new ScriptedRandom(2, 0, 1));
+
+        module.Run();
+
+        Assert.True(Assert.Single(_answers).Correct);
+    }
+
+    [Fact]
+    public void Run_HiddenTipShownAfterAnswer_ReportsAfterResultLineBelowTip()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("une fenêtre").Press(Keys.Enter)
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [AWindow(), ACat()], 2, new ScriptedRandom(2, 0, 1));
+
+        module.Run();
+
+        Assert.EndsWith(
+            WindowTipOnScreen + TranslationPrompt + "une fenêtre\n<S>Great!<T>\n\n",
+            Assert.Single(_outputsAtAnswer),
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_LastCorrectAnswer_ReportsBeforeCongratulations()
+    {
+        var terminal = new ScriptedTerminal().Type("chat").Press(Keys.Enter).Press(Keys.Enter);
+        var module = Create(terminal, [Cat()], 1, new ScriptedRandom(1, 0));
+
+        module.Run();
+
+        Assert.Equal(Clear + "Cat\n" + TranslationPrompt + "chat\n<S>Great!<T>\n\n", Assert.Single(_outputsAtAnswer));
+    }
+
+    [Fact]
+    public void Run_WrongAnswerThenEscYesInAutoPlayPause_ReportsTheWrongAnswer()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("chien").Press(Keys.Enter)
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 0), _spoken.Add, autoPlay: true, playAtStart: false);
+
+        module.Run();
+
+        Assert.False(Assert.Single(_answers).Correct);
+    }
+
     private static Exercise ACat(string tip = "") => new("a cat", "un chat", tip);
 
     private static Exercise AWindow(string tip = WindowTip) => new("a window", "une fenêtre", tip);
@@ -2020,6 +2155,11 @@ public sealed class PracticeModuleTests
             {
                 _records.Add((seconds, completed));
                 _outputsAtRecord.Add(terminal.Output);
+            },
+            (exercise, correct) =>
+            {
+                _answers.Add((exercise, correct));
+                _outputsAtAnswer.Add(terminal.Output);
             });
     }
 }

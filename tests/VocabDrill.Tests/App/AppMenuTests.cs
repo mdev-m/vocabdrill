@@ -1,14 +1,11 @@
 using System.Runtime.Versioning;
 using VocabDrill.Tests.Support;
+using static VocabDrill.Tests.Support.AppScreens;
 
 namespace VocabDrill.Tests;
 
 public sealed class AppMenuTests : IDisposable
 {
-    private const string Prompt = "Enter a file name or number: ";
-
-    private const string Welcome = "WELCOME TO VOCABDRILL!";
-
     private const string SuccessColor = "\u001b[38;2;78;201;78m";
 
     private const string TextColor = "\u001b[38;2;255;255;255m";
@@ -29,26 +26,11 @@ public sealed class AppMenuTests : IDisposable
 
     private const string ClearScreen = "\u001b[2J\u001b[H";
 
-    private const string MenuClear = "\u001b[2J\u001b[3J\u001b[H";
-
     private const string ReturnToMenu = "Press any key to return to the menu.\n";
-
-    private const string QuitQuestion = "\nQuit vocabdrill? (y/n) ";
 
     private const string ShufflePrompt = "Shuffle the words? (Y/n) ";
 
     private const string ShuffleKept = ShufflePrompt + "\n";
-
-    private const string QuitAnswered = QuitQuestion + "y\n";
-
-    private const string FirstPageLine = "1–100 of 101. Press → for the next page.";
-
-    private const string NoPracticeTimes =
-        "Today practice time: 0 minutes\n"
-        + "Week practice time: 0 minutes\n"
-        + "Total practice time: 0 minutes\n";
-
-    private const string LastPageLine = "101–101 of 101. Press ← for the previous page.";
 
     private const string StatisticsSeparator = "================================== STATISTICS ==================================";
 
@@ -84,10 +66,6 @@ public sealed class AppMenuTests : IDisposable
         + "Total practice time: 35 minutes\n"
         + StatisticsReturn;
 
-    private const string Voices =
-        "Albert              en_US    # Hello! My name is Albert.\n" +
-        "Thomas              fr_FR    # Bonjour, je m’appelle Thomas.\n";
-
     private readonly TemporaryFolder _folder = new();
     private readonly ScriptedTerminal _terminal = new();
     private readonly MenuRandom _random = new();
@@ -103,56 +81,56 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_EscAtFilePrompt_PrintsQuitQuestionOnNewLine()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         var outputAtQuestion = string.Empty;
         _terminal.Press(Keys.Escape).Do(() => outputAtQuestion = MenuOutput).Press(Keys.Char('y'));
 
         app.RunMenu();
 
-        Assert.EndsWith(Prompt + QuitQuestion, outputAtQuestion, StringComparison.Ordinal);
+        Assert.EndsWith(FilePrompt + QuitQuestion, outputAtQuestion, StringComparison.Ordinal);
     }
 
     [Fact]
     public void RunMenu_EscThenYesAtFilePrompt_EchoesAnswerAndReturnsWithoutReadingFurtherKeys()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal.Press(Keys.Escape, Keys.Char('y'), Keys.Char('x'));
 
         app.RunMenu();
 
         Assert.Equal(1, _terminal.RemainingKeys);
-        Assert.EndsWith(Prompt + QuitQuestion + "y\n", MenuOutput, StringComparison.Ordinal);
+        Assert.EndsWith(FilePrompt + QuitQuestion + "y\n", MenuOutput, StringComparison.Ordinal);
     }
 
     [Fact]
     public void RunMenu_EscThenUpperYAtFilePrompt_EchoesAnswerAndReturnsWithoutReadingFurtherKeys()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal.Press(Keys.Escape, Keys.Char('Y'), Keys.Char('x'));
 
         app.RunMenu();
 
         Assert.Equal(1, _terminal.RemainingKeys);
-        Assert.EndsWith(Prompt + QuitQuestion + "Y\n", MenuOutput, StringComparison.Ordinal);
+        Assert.EndsWith(FilePrompt + QuitQuestion + "Y\n", MenuOutput, StringComparison.Ordinal);
     }
 
     [Fact]
     public void RunMenu_OtherKeysAtQuitQuestion_AreIgnoredUntilYes()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal.Press(Keys.Escape, Keys.Char('x'), Keys.Enter, Keys.Escape, Keys.RightArrow, Keys.Char('y'), Keys.Char('x'));
 
         app.RunMenu();
 
         Assert.Equal(1, _terminal.RemainingKeys);
-        Assert.EndsWith(Prompt + QuitQuestion + "y\n", MenuOutput, StringComparison.Ordinal);
+        Assert.EndsWith(FilePrompt + QuitQuestion + "y\n", MenuOutput, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -161,14 +139,14 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_EscThenNoAtFilePrompt_ClearsScreenAndShowsMenuThenPrompt(char answer)
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal.Press(Keys.Escape, Keys.Char(answer)).QuitMenu();
 
         app.RunMenu();
 
         Assert.EndsWith(
-            Prompt + QuitQuestion + answer + "\n"
+            FilePrompt + QuitQuestion + answer + "\n"
             + MenuClear
             + Welcome + "\n"
             + "\n"
@@ -177,7 +155,7 @@ public sealed class AppMenuTests : IDisposable
             + "1      animals" + Spaces(48) + "1      0\n"
             + "\n"
             + NoPracticeTimes
-            + Prompt + QuitAnswered,
+            + FilePrompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -195,7 +173,7 @@ public sealed class AppMenuTests : IDisposable
         var lastScreen = LastMenuScreen();
         Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
         Assert.Contains("\n1      file001" + Spaces(48) + "1      0\n", lastScreen, StringComparison.Ordinal);
-        Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + Prompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
+        Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + FilePrompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -203,7 +181,7 @@ public sealed class AppMenuTests : IDisposable
     {
         WriteTheme("Ocean", "{}");
         WriteConfig(theme: "Ocean", voice: "Amélie");
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal.Press(Keys.Escape, Keys.Char('n')).QuitMenu();
 
@@ -221,20 +199,20 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_TypedTextThenEsc_PrintsQuitQuestionAfterText()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal.Type("foo").Press(Keys.Escape, Keys.Char('n')).QuitMenu();
 
         app.RunMenu();
 
-        Assert.Contains(Prompt + "foo" + QuitQuestion + "n\n" + MenuClear, MenuOutput, StringComparison.Ordinal);
+        Assert.Contains(FilePrompt + "foo" + QuitQuestion + "n\n" + MenuClear, MenuOutput, StringComparison.Ordinal);
     }
 
     [Fact]
     public void RunMenu_TypedTextThenEscNo_DiscardsTextAndNumberSelectsFile()
     {
         WriteConfig(repetitions: 5);
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal
             .Type("foo").Press(Keys.Escape, Keys.Char('n'))
@@ -242,15 +220,15 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Contains(Prompt + "1\nEnter repetitions per word (5): ", LastMenuScreen(), StringComparison.Ordinal);
+        Assert.Contains(FilePrompt + "1\nEnter repetitions per word (5): ", LastMenuScreen(), StringComparison.Ordinal);
     }
 
     [Fact]
     public void RunMenu_FilesWithStatistics_PrintsMenuLinesThenPrompt()
     {
         WriteConfig(completionsForSuccess: 2);
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
-        AddFile("French/verbs.txt", "0b1c2d3e", "to be\têtre");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
+        _folder.AddContentFile("French/verbs.txt", "0b1c2d3e", "to be\têtre");
         WriteStatistics(
             "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 2, \"TotalPracticeSeconds\": 3720}," +
             " {\"FileId\": \"0b1c2d3e\", \"FileCompletions\": 1, \"TotalPracticeSeconds\": 300}]");
@@ -272,7 +250,7 @@ public sealed class AppMenuTests : IDisposable
             + "Today practice time: 0 minutes\n"
             + "Week practice time: 0 minutes\n"
             + "Total practice time: 1 hour, 7 minutes\n"
-            + Prompt + QuitAnswered,
+            + FilePrompt + QuitAnswered,
             MenuOutput);
     }
 
@@ -280,7 +258,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_StatisticsWithDays_ShowsTodayWeekAndTotalPracticeTimes()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(
             "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 2, \"TotalPracticeSeconds\": 3720," +
             " \"Days\": {\"2026-07-12\": 300, \"2026-07-13\": 600, \"2026-07-14\": 1500}}," +
@@ -298,7 +276,7 @@ public sealed class AppMenuTests : IDisposable
             + "Today practice time: 35 minutes\n"
             + "Week practice time: 2 hours, 10 minutes\n"
             + "Total practice time: 2 hours, 57 minutes\n"
-            + Prompt + QuitAnswered,
+            + FilePrompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -307,7 +285,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_StatisticsWithOnlyOldPracticeFields_ShowsZeroTodayAndWeek()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(OldFieldsStatistics);
         var app = StartApp();
         _terminal.QuitMenu();
@@ -319,7 +297,7 @@ public sealed class AppMenuTests : IDisposable
             + "Today practice time: 0 minutes\n"
             + "Week practice time: 0 minutes\n"
             + "Total practice time: 1 hour, 2 minutes\n"
-            + Prompt + QuitAnswered,
+            + FilePrompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -328,7 +306,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_PracticeFinishedAfterEarlierPracticeToday_AddsSecondsToTodayWeekAndTotal()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(
             "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 0, \"TotalPracticeSeconds\": 3000," +
             " \"Days\": {\"2026-07-13\": 600, \"2026-07-14\": 600}}]");
@@ -350,7 +328,7 @@ public sealed class AppMenuTests : IDisposable
             + "Today practice time: 12 minutes\n"
             + "Week practice time: 22 minutes\n"
             + "Total practice time: 52 minutes\n"
-            + Prompt + QuitAnswered,
+            + FilePrompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -362,7 +340,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_MenuRedrawnDaysAfterPractice_ShowsTodayZeroAndWeekUntilMonday(int days, string week)
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
@@ -383,7 +361,7 @@ public sealed class AppMenuTests : IDisposable
             + "Today practice time: 0 minutes\n"
             + "Week practice time: " + week + "\n"
             + "Total practice time: 2 minutes\n"
-            + Prompt + QuitAnswered,
+            + FilePrompt + QuitAnswered,
             LastMenuScreen(),
             StringComparison.Ordinal);
     }
@@ -393,7 +371,7 @@ public sealed class AppMenuTests : IDisposable
     {
         SetLocalClock(new DateTimeOffset(2026, 12, 3, 23, 30, 0, TimeSpan.Zero));
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(
             "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 0, \"TotalPracticeSeconds\": 3000," +
             " \"Days\": {\"2026-11-30\": 600, \"2026-12-04\": 2100}}]");
@@ -407,7 +385,7 @@ public sealed class AppMenuTests : IDisposable
             + "Today practice time: 35 minutes\n"
             + "Week practice time: 45 minutes\n"
             + "Total practice time: 50 minutes\n"
-            + Prompt + QuitAnswered,
+            + FilePrompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -417,7 +395,7 @@ public sealed class AppMenuTests : IDisposable
     {
         SetLocalClock(new DateTimeOffset(2026, 12, 3, 23, 30, 0, TimeSpan.Zero));
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
@@ -435,7 +413,7 @@ public sealed class AppMenuTests : IDisposable
     {
         SetLocalClock(new DateTimeOffset(2026, 12, 6, 22, 59, 50, TimeSpan.Zero));
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(
             "[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 0, \"TotalPracticeSeconds\": 3000," +
             " \"Days\": {\"2026-12-06\": 600}}]");
@@ -469,7 +447,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_WindowNarrowerThan80_ShowsNarrowWindowAboveWelcome()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _terminal.Width = 79;
         var app = StartApp();
         _terminal.QuitMenu();
@@ -483,7 +461,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_Startup_ClearsScreenAndScrollbackOnceBeforeMenu()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal.QuitMenu();
 
@@ -511,7 +489,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_PracticeScreen_ClearsScreenWithoutScrollback()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0);
         var app = StartApp();
         var outputInPractice = string.Empty;
@@ -529,14 +507,14 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_StatisticsScreen_ClearsScreenWithoutScrollback()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         var outputOnScreen = string.Empty;
         _terminal.Type("-s").Press(Keys.Enter).Do(() => outputOnScreen = MenuOutput).Press(Keys.Escape).QuitMenu();
 
         app.RunMenu();
 
-        Assert.Contains(Prompt + "-s\n" + ClearScreen + StatisticsSeparator + "\n", outputOnScreen, StringComparison.Ordinal);
+        Assert.Contains(FilePrompt + "-s\n" + ClearScreen + StatisticsSeparator + "\n", outputOnScreen, StringComparison.Ordinal);
         Assert.Equal(1, Occurrences(outputOnScreen, MenuClear));
     }
 
@@ -544,7 +522,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_Window80Wide_ShowsWelcomeFirst()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _terminal.Width = 80;
         var app = StartApp();
         _terminal.QuitMenu();
@@ -559,7 +537,7 @@ public sealed class AppMenuTests : IDisposable
     {
         WriteTheme("Ocean", "{}");
         WriteConfig(theme: "Ocean", voice: "Amélie");
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _terminal.Width = 79;
         var app = StartApp();
         _terminal.QuitMenu();
@@ -591,7 +569,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.EndsWith(Prompt + input + "\nFile not found.\n" + Prompt + QuitAnswered, MenuOutput, StringComparison.Ordinal);
+        Assert.EndsWith(FilePrompt + input + "\nFile not found.\n" + FilePrompt + QuitAnswered, MenuOutput, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -618,7 +596,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.EndsWith(
-            Prompt + "irregular\nSeveral files are named \"irregular\": 3, 4. Enter the file number.\n" + Prompt + QuitAnswered,
+            FilePrompt + "irregular\nSeveral files are named \"irregular\": 3, 4. Enter the file number.\n" + FilePrompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -637,7 +615,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Contains(Prompt + input + "\nEnter repetitions per word (7): ", MenuOutput, StringComparison.Ordinal);
+        Assert.Contains(FilePrompt + input + "\nEnter repetitions per word (7): ", MenuOutput, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -651,7 +629,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.EndsWith(Prompt + "1\n" + message + "\n" + Prompt + QuitAnswered, MenuOutput, StringComparison.Ordinal);
+        Assert.EndsWith(FilePrompt + "1\n" + message + "\n" + FilePrompt + QuitAnswered, MenuOutput, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -667,7 +645,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.EndsWith(
-            Prompt + "1\nCannot read the file: permission denied.\n" + Prompt + QuitAnswered,
+            FilePrompt + "1\nCannot read the file: permission denied.\n" + FilePrompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -676,7 +654,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_FileDeletedAfterMenuShown_PrintsFileNotFoundThenPromptAgain()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal
             .Do(() => File.Delete(ContentPath("animals.txt")))
@@ -684,7 +662,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.EndsWith(Prompt + "1\nFile not found.\n" + Prompt + QuitAnswered, MenuOutput, StringComparison.Ordinal);
+        Assert.EndsWith(FilePrompt + "1\nFile not found.\n" + FilePrompt + QuitAnswered, MenuOutput, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -698,7 +676,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_InvalidRepetitions_PrintsInvalidInputThenRepetitionsPromptAgain(string repetitions)
     {
         WriteConfig(repetitions: 5);
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal.Type("1").Press(Keys.Enter).Type(repetitions).Press(Keys.Enter, Keys.Escape).QuitMenu();
 
@@ -716,20 +694,20 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_EscAtRepetitionsPrompt_PrintsFilePromptOnNewLine()
     {
         WriteConfig(repetitions: 5);
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal.Type("1").Press(Keys.Enter, Keys.Escape).QuitMenu();
 
         app.RunMenu();
 
-        Assert.EndsWith(Prompt + "1\nEnter repetitions per word (5): \n" + Prompt + QuitAnswered, MenuOutput, StringComparison.Ordinal);
+        Assert.EndsWith(FilePrompt + "1\nEnter repetitions per word (5): \n" + FilePrompt + QuitAnswered, MenuOutput, StringComparison.Ordinal);
     }
 
     [Fact]
     public void RunMenu_EscAtRepetitionsPrompt_DoesNotRedrawMenu()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal.Type("1").Press(Keys.Enter, Keys.Escape).QuitMenu();
 
@@ -742,7 +720,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_AcceptedRepetitions_PrintsShufflePromptOnNextLine()
     {
         WriteConfig(repetitions: 5);
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal.Type("1").Press(Keys.Enter).Type("2").Press(Keys.Enter, Keys.Escape).QuitMenu();
 
@@ -755,14 +733,14 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_EscAtShufflePrompt_PrintsFilePromptOnNewLine()
     {
         WriteConfig(repetitions: 5);
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Escape).QuitMenu();
 
         app.RunMenu();
 
         Assert.EndsWith(
-            Prompt + "1\nEnter repetitions per word (5): 1\n" + ShufflePrompt + "\n" + Prompt + QuitAnswered,
+            FilePrompt + "1\nEnter repetitions per word (5): 1\n" + ShufflePrompt + "\n" + FilePrompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -771,7 +749,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_EscAtShufflePrompt_DoesNotRedrawMenu()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal.Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Escape).QuitMenu();
 
@@ -784,7 +762,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_EnterAtShufflePrompt_PracticeShowsRandomPick()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien", "sun\tsoleil");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien", "sun\tsoleil");
         _random.WithPicks(2);
         var app = StartApp();
         _terminal.StartPractice("1", "1").Press(Keys.Escape, Keys.Char('y')).QuitMenu();
@@ -803,7 +781,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_YesAtShufflePrompt_EchoesAnswerAndPracticeShowsRandomPick(char answer)
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien", "sun\tsoleil");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien", "sun\tsoleil");
         _random.WithPicks(2);
         var app = StartApp();
         _terminal
@@ -824,7 +802,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_NoAtShufflePrompt_EchoesAnswerAndPracticeFollowsFileOrder(char answer)
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien", "sun\tsoleil");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien", "sun\tsoleil");
         var app = StartApp();
         _terminal
             .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Char(answer))
@@ -847,7 +825,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_OtherKeyThenNoAtShufflePrompt_IgnoresKeyAndPracticeFollowsFileOrder()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
         var app = StartApp();
         _terminal
             .Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Char('x'), Keys.Char('n'))
@@ -862,7 +840,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_SecondPracticeAfterNoAtShufflePrompt_AsksAgainAndEnterKeepsRandomOrder()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
         _random.WithPicks(1);
         var app = StartApp();
         _terminal
@@ -882,7 +860,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_EmptyRepetitions_PracticeStartsWithClearedScreenAndFirstOriginal()
     {
         WriteConfig(repetitions: 1);
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal.StartPractice("1", "").Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
@@ -899,7 +877,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_PracticeWithLightTheme_PrintsGreatInLightSuccessColor()
     {
         WriteConfig(repetitions: 1, theme: "Light");
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal.StartPractice("1", "").Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
@@ -918,7 +896,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_AcceptedRepetitions_PracticeNeedsThatManyCorrectAnswers(string repetitions, int configRepetitions)
     {
         WriteConfig(repetitions: configRepetitions);
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0, 0);
         var app = StartApp();
         _terminal
@@ -935,7 +913,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_PracticeFinished_ClearsScreenAndShowsMenuWithReloadedStatisticsThenPrompt()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
@@ -961,7 +939,7 @@ public sealed class AppMenuTests : IDisposable
             + "Today practice time: 2 minutes\n"
             + "Week practice time: 2 minutes\n"
             + "Total practice time: 2 minutes\n"
-            + Prompt + QuitAnswered,
+            + FilePrompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -970,7 +948,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_PracticeEndedWithEscYes_ClearsScreenAndShowsMenuThenPrompt()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal.StartPractice("1", "1").Press(Keys.Escape, Keys.Char('y')).QuitMenu();
@@ -987,7 +965,7 @@ public sealed class AppMenuTests : IDisposable
             + "1      animals" + Spaces(48) + "2      0\n"
             + "\n"
             + NoPracticeTimes
-            + Prompt + QuitAnswered,
+            + FilePrompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -996,7 +974,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_PracticeFinished_RecordsCompletionAndPracticeSecondsUnderFileId()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
@@ -1046,7 +1024,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_EscYesBeforeAllExercisesShown_RecordsPracticeSecondsWithoutCompletion()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
@@ -1080,7 +1058,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_VoiceAvailableAndDoublePDuringPractice_SpeaksTranslationWithVoice()
     {
         WriteConfig(voice: "Thomas");
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
@@ -1098,7 +1076,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_SpokenSideOriginalAndDoublePDuringPractice_SpeaksOriginalWithoutParentheses()
     {
         WriteConfig(voice: "Thomas");
-        AddFile("verbs.txt", "7f3a9c2e", "# vocabdrill-speak: original", "Vous avez (you have)\tz");
+        _folder.AddContentFile("verbs.txt", "7f3a9c2e", "# vocabdrill-speak: original", "Vous avez (you have)\tz");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
@@ -1116,7 +1094,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_SpokenSideOriginalAndDoublePDuringPractice_ShowsOriginalWithParentheses()
     {
         WriteConfig(voice: "Thomas");
-        AddFile("verbs.txt", "7f3a9c2e", "# vocabdrill-speak: original", "Vous avez (you have)\tz");
+        _folder.AddContentFile("verbs.txt", "7f3a9c2e", "# vocabdrill-speak: original", "Vous avez (you have)\tz");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
@@ -1132,7 +1110,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_NoSpokenSideAndDoublePDuringPractice_SpeaksTranslationWithoutParentheses()
     {
         WriteConfig(voice: "Thomas");
-        AddFile("metals.txt", "7f3a9c2e", "the lead (metal)\tle plomb (Pb)");
+        _folder.AddContentFile("metals.txt", "7f3a9c2e", "the lead (metal)\tle plomb (Pb)");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
@@ -1149,7 +1127,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_AutoPlayTrueAndVoiceAvailable_SpeaksTranslationWithoutDoubleP()
     {
         WriteConfig(voice: "Thomas", autoPlay: "true");
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
@@ -1167,7 +1145,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_AutoPlayTrueAndPlayAtStartFalse_SpeaksTranslationOnlyAfterAnswer()
     {
         WriteConfig(voice: "Thomas", autoPlay: "true", playAtStart: "false");
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0);
         var app = StartApp();
         int? callsBeforeAnswer = null;
@@ -1189,7 +1167,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_AutoPlayFalseOrMissingAndVoiceAvailable_SpeaksNothingWithoutDoubleP(string? autoPlay)
     {
         WriteConfig(voice: "Thomas", autoPlay: autoPlay);
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
@@ -1340,7 +1318,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_DisplayVocabularyOnStartMissing_PrintsVocabularyBeforeFirstExercise()
     {
         WriteConfig(displayVocabularyOnStart: null);
-        AddFile("furniture.txt", "7f3a9c2e", "a sofa\tun canapé", "a chair\tune chaise");
+        _folder.AddContentFile("furniture.txt", "7f3a9c2e", "a sofa\tun canapé", "a chair\tune chaise");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal.StartPractice("1", "1").Press(Keys.Escape, Keys.Char('y')).QuitMenu();
@@ -1460,7 +1438,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_DisplayVocabularyOnStartFalse_PrintsFirstExerciseRightAfterClear()
     {
         WriteConfig(displayVocabularyOnStart: "false");
-        AddFile("furniture.txt", "7f3a9c2e", "a sofa\tun canapé", "a chair\tune chaise");
+        _folder.AddContentFile("furniture.txt", "7f3a9c2e", "a sofa\tun canapé", "a chair\tune chaise");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal.StartPractice("1", "1").Press(Keys.Escape, Keys.Char('y')).QuitMenu();
@@ -1477,7 +1455,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_VoiceUnavailableAndDoublePDuringPractice_AnswersPpAsWrong()
     {
         WriteConfig(voice: "Amélie");
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0, 0);
         var app = StartApp();
         _terminal
@@ -1503,7 +1481,7 @@ public sealed class AppMenuTests : IDisposable
         app.RunMenu();
 
         Assert.EndsWith(
-            Prompt
+            FilePrompt
             + MenuClear
             + Welcome + "\n"
             + "\n"
@@ -1513,7 +1491,7 @@ public sealed class AppMenuTests : IDisposable
             + LastPageLine + "\n"
             + "\n"
             + NoPracticeTimes
-            + Prompt + QuitAnswered,
+            + FilePrompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -1531,7 +1509,7 @@ public sealed class AppMenuTests : IDisposable
         var lastScreen = LastMenuScreen();
         Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
         Assert.Contains("\n1      file001" + Spaces(48) + "1      0\n", lastScreen, StringComparison.Ordinal);
-        Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + Prompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
+        Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + FilePrompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1546,7 +1524,7 @@ public sealed class AppMenuTests : IDisposable
 
         Assert.Equal(1, Occurrences(MenuOutput, Welcome));
         Assert.EndsWith(
-            FirstPageLine + "\n\n" + NoPracticeTimes + Prompt + "drinks\nFile not found.\n" + Prompt + QuitAnswered,
+            FirstPageLine + "\n\n" + NoPracticeTimes + FilePrompt + "drinks\nFile not found.\n" + FilePrompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -1563,7 +1541,7 @@ public sealed class AppMenuTests : IDisposable
 
         Assert.Equal(2, Occurrences(MenuOutput, Welcome));
         Assert.EndsWith(
-            LastPageLine + "\n\n" + NoPracticeTimes + Prompt + "drinks\nFile not found.\n" + Prompt + QuitAnswered,
+            LastPageLine + "\n\n" + NoPracticeTimes + FilePrompt + "drinks\nFile not found.\n" + FilePrompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -1583,7 +1561,7 @@ public sealed class AppMenuTests : IDisposable
 
         var lastScreen = LastMenuScreen();
         Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
-        Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + Prompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
+        Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + FilePrompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -1640,7 +1618,7 @@ public sealed class AppMenuTests : IDisposable
     {
         WriteTheme("Ocean", "{}");
         WriteConfig(theme: "Ocean", voice: "Amélie");
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal.StartPractice("1", "1").Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
@@ -1659,12 +1637,12 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_FileIdChangedBeforeRepetitionsEntered_RecordsPracticeUnderNewId()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
             .Type("1").Press(Keys.Enter).Type("1")
-            .Do(() => AddFile("animals.txt", "0b1c2d3e", "cat\tchat"))
+            .Do(() => _folder.AddContentFile("animals.txt", "0b1c2d3e", "cat\tchat"))
             .Press(Keys.Enter).KeepShuffle().Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
@@ -1676,12 +1654,12 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_FileAddedDuringPractice_RedrawnMenuListsIt()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
             .StartPractice("1", "1")
-            .Do(() => AddFile("birds.txt", "0b1c2d3e", "owl\thibou"))
+            .Do(() => _folder.AddContentFile("birds.txt", "0b1c2d3e", "owl\thibou"))
             .Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
 
         app.RunMenu();
@@ -1693,7 +1671,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_InvalidRepetitionsThenEsc_PrintsFilePromptOnNewLine()
     {
         WriteConfig(repetitions: 5);
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal.Type("1").Press(Keys.Enter).Type("abc").Press(Keys.Enter, Keys.Escape).QuitMenu();
 
@@ -1703,7 +1681,7 @@ public sealed class AppMenuTests : IDisposable
             "Enter repetitions per word (5): abc\n"
             + "Invalid input. Enter a number from 1 to 99.\n"
             + "Enter repetitions per word (5): \n"
-            + Prompt + QuitAnswered,
+            + FilePrompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -1718,14 +1696,14 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.EndsWith(Prompt + "1\nFile not found.\n" + Prompt + QuitAnswered, MenuOutput, StringComparison.Ordinal);
+        Assert.EndsWith(FilePrompt + "1\nFile not found.\n" + FilePrompt + QuitAnswered, MenuOutput, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Interrupt_DuringPractice_RecordsOnceEvenAfterEscYes()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0, 0);
         var app = StartApp();
         _terminal
@@ -1743,7 +1721,7 @@ public sealed class AppMenuTests : IDisposable
     public void Interrupt_DuringPractice_RecordsPracticeSecondsAtInterrupt()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
@@ -1763,7 +1741,7 @@ public sealed class AppMenuTests : IDisposable
     public void Interrupt_InMenu_RecordsNothing()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal.Do(() => app.Interrupt()).QuitMenu();
 
@@ -1776,7 +1754,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_ArrowsAtEmptyRepetitionsPrompt_AreIgnoredAndPracticeStarts()
     {
         WriteConfig(repetitions: 5);
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
@@ -1797,7 +1775,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_IdRemovedAfterMenuScanAndPracticeFinished_WritesNoStatistics()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0).WithId("a1b2c3d4");
         var app = StartApp();
         _terminal
@@ -1815,16 +1793,16 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_FileAddedThenRefreshKeyAtFilePrompt_ClearsScreenAndShowsMenuWithFileThenPrompt(ConsoleKeyInfo refreshKey)
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal
-            .Do(() => AddFile("birds.txt", "0b1c2d3e", "owl\thibou"))
+            .Do(() => _folder.AddContentFile("birds.txt", "0b1c2d3e", "owl\thibou"))
             .Press(refreshKey).QuitMenu();
 
         app.RunMenu();
 
         Assert.EndsWith(
-            Prompt
+            FilePrompt
             + MenuClear
             + Welcome + "\n"
             + "\n"
@@ -1834,7 +1812,7 @@ public sealed class AppMenuTests : IDisposable
             + "2      birds" + Spaces(50) + "1      0\n"
             + "\n"
             + NoPracticeTimes
-            + Prompt + QuitAnswered,
+            + FilePrompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -1844,16 +1822,16 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_FileAddedThenRefreshKeyThenNewFileNumber_OpensNewFile(ConsoleKeyInfo refreshKey)
     {
         WriteConfig(repetitions: 5);
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal
-            .Do(() => AddFile("birds.txt", "0b1c2d3e", "owl\thibou"))
+            .Do(() => _folder.AddContentFile("birds.txt", "0b1c2d3e", "owl\thibou"))
             .Press(refreshKey)
             .Type("2").Press(Keys.Enter, Keys.Escape).QuitMenu();
 
         app.RunMenu();
 
-        Assert.Contains(Prompt + "2\nEnter repetitions per word (5): ", LastMenuScreen(), StringComparison.Ordinal);
+        Assert.Contains(FilePrompt + "2\nEnter repetitions per word (5): ", LastMenuScreen(), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -1861,15 +1839,15 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_FileNotFoundThenRefreshKey_ClearsScreenAndShowsMenuThenPrompt(ConsoleKeyInfo refreshKey)
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal.Type("drinks").Press(Keys.Enter, refreshKey).QuitMenu();
 
         app.RunMenu();
 
         Assert.EndsWith(
-            Prompt + "drinks\nFile not found.\n"
-            + Prompt
+            FilePrompt + "drinks\nFile not found.\n"
+            + FilePrompt
             + MenuClear
             + Welcome + "\n"
             + "\n"
@@ -1878,7 +1856,7 @@ public sealed class AppMenuTests : IDisposable
             + "1      animals" + Spaces(48) + "1      0\n"
             + "\n"
             + NoPracticeTimes
-            + Prompt + QuitAnswered,
+            + FilePrompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -1887,7 +1865,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_StatisticsChangedThenF5AtFilePrompt_ShowsReloadedStatistics()
     {
         WriteConfig(completionsForSuccess: 3);
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal
             .Do(() => WriteStatistics("[{\"FileId\": \"7f3a9c2e\", \"FileCompletions\": 1, \"TotalPracticeSeconds\": 300}]"))
@@ -1905,7 +1883,7 @@ public sealed class AppMenuTests : IDisposable
             + "Today practice time: 0 minutes\n"
             + "Week practice time: 0 minutes\n"
             + "Total practice time: 5 minutes\n"
-            + Prompt + QuitAnswered,
+            + FilePrompt + QuitAnswered,
             LastMenuScreen());
     }
 
@@ -1913,20 +1891,20 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_TypedTextThenF5_ClearsScreenAfterTextWithoutEcho()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal.Type("foo").Press(Keys.F5).QuitMenu();
 
         app.RunMenu();
 
-        Assert.Contains(Prompt + "foo" + MenuClear + Welcome + "\n", MenuOutput, StringComparison.Ordinal);
+        Assert.Contains(FilePrompt + "foo" + MenuClear + Welcome + "\n", MenuOutput, StringComparison.Ordinal);
     }
 
     [Fact]
     public void RunMenu_TypedTextThenCtrlR_DiscardsTextAndNumberSelectsFile()
     {
         WriteConfig(repetitions: 5);
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal
             .Type("foo").Press(Keys.CtrlR)
@@ -1934,7 +1912,7 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Contains(Prompt + "1\nEnter repetitions per word (5): ", LastMenuScreen(), StringComparison.Ordinal);
+        Assert.Contains(FilePrompt + "1\nEnter repetitions per word (5): ", LastMenuScreen(), StringComparison.Ordinal);
     }
 
     [Theory]
@@ -1951,7 +1929,7 @@ public sealed class AppMenuTests : IDisposable
         var lastScreen = LastMenuScreen();
         Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
         Assert.Contains("\n1      file001" + Spaces(48) + "1      0\n", lastScreen, StringComparison.Ordinal);
-        Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + Prompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
+        Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + FilePrompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
     }
 
     [Theory]
@@ -1959,7 +1937,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_RefreshKeyAtRepetitionsPrompt_IsIgnoredAndPracticeStarts(ConsoleKeyInfo refreshKey)
     {
         WriteConfig(repetitions: 5);
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
@@ -1980,7 +1958,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_StatisticsCommand_ClearsScreenAndShowsStatisticsScreen()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(ExampleStatistics);
         var app = StartApp();
         var outputOnScreen = string.Empty;
@@ -1988,14 +1966,14 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.EndsWith(Prompt + "-s\n" + ClearScreen + ExampleStatisticsScreen, outputOnScreen, StringComparison.Ordinal);
+        Assert.EndsWith(FilePrompt + "-s\n" + ClearScreen + ExampleStatisticsScreen, outputOnScreen, StringComparison.Ordinal);
     }
 
     [Fact]
     public void RunMenu_StatisticsCommandInNarrowWindow_ShowsStatisticsScreenWithoutMenuMessages()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(ExampleStatistics);
         _terminal.Width = 79;
         var app = StartApp();
@@ -2004,14 +1982,14 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.EndsWith(Prompt + "-s\n" + ClearScreen + ExampleStatisticsScreen, outputOnScreen, StringComparison.Ordinal);
+        Assert.EndsWith(FilePrompt + "-s\n" + ClearScreen + ExampleStatisticsScreen, outputOnScreen, StringComparison.Ordinal);
     }
 
     [Fact]
     public void RunMenu_LongStatisticsCommandWithCapitalAndSpaces_ShowsStatisticsScreen()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(ExampleStatistics);
         var app = StartApp();
         var outputOnScreen = string.Empty;
@@ -2019,14 +1997,14 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.EndsWith(Prompt + " -Statistics \n" + ClearScreen + ExampleStatisticsScreen, outputOnScreen, StringComparison.Ordinal);
+        Assert.EndsWith(FilePrompt + " -Statistics \n" + ClearScreen + ExampleStatisticsScreen, outputOnScreen, StringComparison.Ordinal);
     }
 
     [Fact]
     public void RunMenu_StatisticsCommandWithoutStatistics_ShowsNoPracticeYet()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         var outputOnScreen = string.Empty;
         _terminal.Type("-s").Press(Keys.Enter).Do(() => outputOnScreen = MenuOutput).Press(Keys.Escape).QuitMenu();
@@ -2050,7 +2028,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_StatisticsWrittenAfterMenuShown_StatisticsScreenShowsThem()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         var outputOnScreen = string.Empty;
         _terminal
@@ -2066,7 +2044,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_StatisticsCorruptedAfterMenuShownThenStatisticsCommand_RenamesFileToBackup()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         var entriesOnScreen = new List<string>();
         _terminal
@@ -2082,7 +2060,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_StatisticsCorruptedAfterMenuShownThenStatisticsCommand_ShowsNoPracticeYet()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         var outputOnScreen = string.Empty;
         _terminal
@@ -2105,7 +2083,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_StatisticsCommandWithMoreThan30Days_ShowsNewest30DaysAndFirstPageLine()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(ThirtyFiveDaysStatistics());
         var app = StartApp();
         var outputOnScreen = string.Empty;
@@ -2126,7 +2104,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_RightArrowOnStatisticsScreen_ClearsScreenAndShowsSecondPage()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(ThirtyFiveDaysStatistics());
         var app = StartApp();
         var outputOnScreen = string.Empty;
@@ -2159,7 +2137,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_RightThenLeftArrowOnStatisticsScreen_ClearsScreenAndShowsFirstPageAgain()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(ThirtyFiveDaysStatistics());
         var app = StartApp();
         var outputOnScreen = string.Empty;
@@ -2179,7 +2157,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_LeftArrowOnFirstStatisticsPage_IsIgnored()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(ThirtyFiveDaysStatistics());
         var app = StartApp();
         var outputBefore = string.Empty;
@@ -2199,7 +2177,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_RightArrowOnLastStatisticsPage_IsIgnored()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(ThirtyFiveDaysStatistics());
         var app = StartApp();
         var outputBefore = string.Empty;
@@ -2219,7 +2197,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_StatisticsCommandWithOnlyOldPracticeFields_ShowsOnlyEarlierRow()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(OldFieldsStatistics);
         var app = StartApp();
         var outputOnScreen = string.Empty;
@@ -2244,7 +2222,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_RightArrowOnStatisticsScreenWithThirtyDaysAndEarlier_ShowsSecondPageWithOnlyEarlier()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(ThirtyDaysWithEarlierStatistics());
         var app = StartApp();
         var outputOnScreen = string.Empty;
@@ -2278,7 +2256,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_ArrowOnStatisticsScreenWithOnePage_IsIgnored(char keyChar, ConsoleKey key)
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(ExampleStatistics);
         var app = StartApp();
         var outputBefore = string.Empty;
@@ -2306,7 +2284,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_OtherKeyOnStatisticsScreen_IsIgnoredAndEchoesNothing(char keyChar, ConsoleKey key)
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(ExampleStatistics);
         var app = StartApp();
         var outputBefore = string.Empty;
@@ -2327,7 +2305,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_RefreshKeyOnStatisticsScreen_IsIgnoredAndEchoesNothing(ConsoleKeyInfo refreshKey)
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(ExampleStatistics);
         var app = StartApp();
         var outputBefore = string.Empty;
@@ -2349,7 +2327,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_EscOrEnterOnStatisticsScreen_ClearsScreenAndShowsMenuThenPrompt(char keyChar, ConsoleKey key)
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal.Type("-s").Press(Keys.Enter, Keys.Special(keyChar, key)).QuitMenu();
 
@@ -2365,7 +2343,7 @@ public sealed class AppMenuTests : IDisposable
             + "1      animals" + Spaces(48) + "1      0\n"
             + "\n"
             + NoPracticeTimes
-            + Prompt + QuitAnswered,
+            + FilePrompt + QuitAnswered,
             MenuOutput,
             StringComparison.Ordinal);
     }
@@ -2383,18 +2361,18 @@ public sealed class AppMenuTests : IDisposable
         var lastScreen = LastMenuScreen();
         Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
         Assert.Contains("\n1      file001" + Spaces(48) + "1      0\n", lastScreen, StringComparison.Ordinal);
-        Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + Prompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
+        Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + FilePrompt + QuitAnswered, lastScreen, StringComparison.Ordinal);
     }
 
     [Fact]
     public void RunMenu_FileAddedOnStatisticsScreenThenEsc_MenuShowsNewFile()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal
             .Type("-s").Press(Keys.Enter)
-            .Do(() => AddFile("colors.txt", "0b1c2d3e", "red\trouge", "blue\tbleu"))
+            .Do(() => _folder.AddContentFile("colors.txt", "0b1c2d3e", "red\trouge", "blue\tbleu"))
             .Press(Keys.Escape).QuitMenu();
 
         app.RunMenu();
@@ -2406,7 +2384,7 @@ public sealed class AppMenuTests : IDisposable
     public void RunMenu_StatisticsWrittenOnStatisticsScreenThenEsc_MenuShowsThem()
     {
         WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal
             .Type("-s").Press(Keys.Enter)
@@ -2417,14 +2395,14 @@ public sealed class AppMenuTests : IDisposable
 
         var lastScreen = LastMenuScreen();
         Assert.Contains("\n1      animals" + Spaces(48) + "1      1\n", lastScreen, StringComparison.Ordinal);
-        Assert.Contains("\nTotal practice time: 2 hours, 15 minutes\n" + Prompt, lastScreen, StringComparison.Ordinal);
+        Assert.Contains("\nTotal practice time: 2 hours, 15 minutes\n" + FilePrompt, lastScreen, StringComparison.Ordinal);
     }
 
     [Fact]
     public void RunMenu_EscOnStatisticsScreenThenFileNumber_OpensFile()
     {
         WriteConfig(repetitions: 5);
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal
             .Type("-s").Press(Keys.Enter, Keys.Escape)
@@ -2432,14 +2410,14 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.Contains(Prompt + "1\nEnter repetitions per word (5): ", LastMenuScreen(), StringComparison.Ordinal);
+        Assert.Contains(FilePrompt + "1\nEnter repetitions per word (5): ", LastMenuScreen(), StringComparison.Ordinal);
     }
 
     [Fact]
     public void RunMenu_FileNamedLikeStatisticsCommandTypedByName_ShowsStatisticsScreen()
     {
         WriteConfig();
-        AddFile("-s.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("-s.txt", "7f3a9c2e", "cat\tchat");
         WriteStatistics(ExampleStatistics);
         var app = StartApp();
         var outputOnScreen = string.Empty;
@@ -2447,20 +2425,20 @@ public sealed class AppMenuTests : IDisposable
 
         app.RunMenu();
 
-        Assert.EndsWith(Prompt + "-s\n" + ClearScreen + ExampleStatisticsScreen, outputOnScreen, StringComparison.Ordinal);
+        Assert.EndsWith(FilePrompt + "-s\n" + ClearScreen + ExampleStatisticsScreen, outputOnScreen, StringComparison.Ordinal);
     }
 
     [Fact]
     public void RunMenu_FileNamedLikeStatisticsCommandSelectedByNumber_OpensFile()
     {
         WriteConfig(repetitions: 5);
-        AddFile("-s.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("-s.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal.Type("1").Press(Keys.Enter, Keys.Escape).QuitMenu();
 
         app.RunMenu();
 
-        Assert.EndsWith(Prompt + "1\nEnter repetitions per word (5): \n" + Prompt + QuitAnswered, MenuOutput, StringComparison.Ordinal);
+        Assert.EndsWith(FilePrompt + "1\nEnter repetitions per word (5): \n" + FilePrompt + QuitAnswered, MenuOutput, StringComparison.Ordinal);
     }
 
     public static TheoryData<byte[], string> UnusableFiles() =>
@@ -2493,24 +2471,16 @@ public sealed class AppMenuTests : IDisposable
         return app;
     }
 
-    private void WriteConfig(int repetitions = 5, int completionsForSuccess = 3, string theme = "Dark", string voice = "Thomas", string? autoPlay = null, string? playAtStart = null, string? displayVocabularyOnStart = "false", string? autoTips = null)
-    {
-        _folder.CreateFolder("configuration");
-        _folder.CreateFile(
-            "{\n" +
-            $"  \"WordRepetitionsAmount\": {repetitions},\n" +
-            $"  \"FileCompletionsForSuccess\": {completionsForSuccess},\n" +
-            $"  \"Theme\": \"{theme}\",\n" +
-            "  \"TargetLanguage\": \"fr_FR\",\n" +
-            $"  \"Voice\": \"{voice}\",\n" +
-            "  \"Mode\": \"Simple\"" +
-            (autoPlay is null ? string.Empty : $",\n  \"AutoPlay\": {autoPlay}") +
-            (playAtStart is null ? string.Empty : $",\n  \"PlayAtStart\": {playAtStart}") +
-            (displayVocabularyOnStart is null ? string.Empty : $",\n  \"DisplayVocabularyOnStart\": {displayVocabularyOnStart}") +
-            (autoTips is null ? string.Empty : $",\n  \"AutoTips\": {autoTips}") +
-            "\n}\n",
-            "configuration/config.json");
-    }
+    private void WriteConfig(int repetitions = 5, int completionsForSuccess = 3, string theme = "Dark", string voice = "Thomas", string? autoPlay = null, string? playAtStart = null, string? displayVocabularyOnStart = "false", string? autoTips = null) =>
+        _folder.WriteAppConfig(
+            repetitions: repetitions,
+            completionsForSuccess: completionsForSuccess,
+            theme: theme,
+            voice: voice,
+            autoPlay: autoPlay,
+            playAtStart: playAtStart,
+            displayVocabularyOnStart: displayVocabularyOnStart,
+            autoTips: autoTips);
 
     private void WriteTheme(string name, string content)
     {
@@ -2563,20 +2533,20 @@ public sealed class AppMenuTests : IDisposable
     {
         for (var number = 1; number <= 101; number++)
         {
-            AddFile($"file{number:D3}.txt", $"{number:x8}", "cat\tchat");
+            _folder.AddContentFile($"file{number:D3}.txt", $"{number:x8}", "cat\tchat");
         }
     }
 
     private void AddSelectionExampleFiles()
     {
-        AddFile("12.txt", "10000001", "twelve\tdouze");
-        AddFile("food.txt", "10000002", "bread\tpain");
-        AddFile("French/irregular.txt", "10000003", "to be\têtre");
-        AddFile("Spanish/irregular.txt", "10000004", "to have\tavoir");
+        _folder.AddContentFile("12.txt", "10000001", "twelve\tdouze");
+        _folder.AddContentFile("food.txt", "10000002", "bread\tpain");
+        _folder.AddContentFile("French/irregular.txt", "10000003", "to be\têtre");
+        _folder.AddContentFile("Spanish/irregular.txt", "10000004", "to have\tavoir");
     }
 
     private void AddCatListWithRecording() =>
-        AddFile("French/cat/cat.txt", "7f3a9c2e", "# vocabdrill-audio: cat.wav", "cat\tchat");
+        _folder.AddContentFile("French/cat/cat.txt", "7f3a9c2e", "# vocabdrill-audio: cat.wav", "cat\tchat");
 
     private void AssertPlaysCatRecording(ProcessCall call)
     {
@@ -2585,9 +2555,6 @@ public sealed class AppMenuTests : IDisposable
     }
 
     private void AddRecording(string relativePath) => AddRawFile(relativePath, [0x52, 0x49, 0x46, 0x46]);
-
-    private void AddFile(string relativePath, string id, params string[] exercises) =>
-        AddRawFile(relativePath, $"# vocabdrill-id: {id}\n" + string.Concat(exercises.Select(line => line + "\n")));
 
     private void AddRawFile(string relativePath, string content) =>
         AddRawFile(relativePath, System.Text.Encoding.UTF8.GetBytes(content));
@@ -2600,9 +2567,4 @@ public sealed class AppMenuTests : IDisposable
     }
 
     private string ContentPath(string relativePath) => Path.Combine(_folder.Path, "content", relativePath);
-
-    private static string Spaces(int count) => new(' ', count);
-
-    private static int Occurrences(string text, string value) =>
-        (text.Length - text.Replace(value, string.Empty, StringComparison.Ordinal).Length) / value.Length;
 }

@@ -1,25 +1,14 @@
 using VocabDrill.Tests.Support;
+using static VocabDrill.Tests.Support.AppScreens;
 
 namespace VocabDrill.Tests;
 
 public sealed class AppLifecycleTests : IDisposable
 {
-    private const string Prompt = "Enter a file name or number: ";
-
-    private const string SmartPrompt = "Enter a vocabulary name or number: ";
-
     private const string TranslationPrompt = "\u001b[38;2;154;154;154mEnter the translation:\u001b[38;2;255;255;255m ";
 
     private const string ConfigExit =
         "Fix configuration/config.json or restore the default to start vocabdrill. Press Enter to exit.";
-
-    private const string ExitSequence = "\u001b[0m\u001b[2J\u001b[H";
-
-    private const string QuitQuestion = "\nQuit vocabdrill? (y/n) ";
-
-    private const string Voices =
-        "Albert              en_US    # Hello! My name is Albert.\n" +
-        "Thomas              fr_FR    # Bonjour, je m’appelle Thomas.\n";
 
     private readonly TemporaryFolder _folder = new();
     private readonly ScriptedTerminal _terminal = new();
@@ -31,41 +20,41 @@ public sealed class AppLifecycleTests : IDisposable
     [Fact]
     public void Run_EscThenYesAtMenuPrompt_EndsWithAnswerThenResetThenClearScreen()
     {
-        WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.WriteAppConfig();
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _terminal.QuitMenu();
         var app = CreateApp();
 
         app.Run();
 
-        Assert.EndsWith(Prompt + QuitQuestion + "y\n\u001b[0m\u001b[2J\u001b[H", _terminal.Output, StringComparison.Ordinal);
+        Assert.EndsWith(FilePrompt + QuitQuestion + "y\n\u001b[0m\u001b[2J\u001b[H", _terminal.Output, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Run_EscThenUpperYAtMenuPrompt_EndsWithAnswerThenExitSequence()
     {
-        WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.WriteAppConfig();
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _terminal.Press(Keys.Escape, Keys.Char('Y'));
         var app = CreateApp();
 
         app.Run();
 
-        Assert.EndsWith(Prompt + QuitQuestion + "Y\n" + ExitSequence, _terminal.Output, StringComparison.Ordinal);
+        Assert.EndsWith(FilePrompt + QuitQuestion + "Y\n" + ExitSequence, _terminal.Output, StringComparison.Ordinal);
     }
 
     [Fact]
     public void Run_EscThenNoThenEscThenYes_WritesExitSequenceOnlyAtEnd()
     {
-        WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.WriteAppConfig();
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _terminal.Press(Keys.Escape, Keys.Char('n')).QuitMenu();
         var app = CreateApp();
 
         app.Run();
 
         Assert.Equal(1, Occurrences(_terminal.Output, "\u001b[0m"));
-        Assert.EndsWith(Prompt + QuitQuestion + "y\n" + ExitSequence, _terminal.Output, StringComparison.Ordinal);
+        Assert.EndsWith(FilePrompt + QuitQuestion + "y\n" + ExitSequence, _terminal.Output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -73,7 +62,7 @@ public sealed class AppLifecycleTests : IDisposable
     {
         _folder.CreateFolder("configuration");
         _folder.CreateFile("not json", "configuration/config.json");
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _terminal.Press(Keys.Char('y')).QuitMenu();
         var app = CreateApp();
 
@@ -98,8 +87,8 @@ public sealed class AppLifecycleTests : IDisposable
     [Fact]
     public void HandleSignal_DuringPractice_RecordsShownPracticeTimeWithoutCompletion()
     {
-        WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
+        _folder.WriteAppConfig();
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
@@ -119,8 +108,8 @@ public sealed class AppLifecycleTests : IDisposable
     [Fact]
     public void HandleSignal_DuringPracticeAfterEveryExerciseShown_RecordsOneCompletion()
     {
-        WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.WriteAppConfig();
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _random.WithPicks(0, 0);
         var app = StartApp();
         _terminal
@@ -137,8 +126,8 @@ public sealed class AppLifecycleTests : IDisposable
     [Fact]
     public void HandleSignal_DuringPractice_SavesStatisticsBeforeWritingReset()
     {
-        WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
+        _folder.WriteAppConfig();
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
         _random.WithPicks(0);
         var app = StartApp();
         IReadOnlyList<StatisticsRecord>? statisticsAtReset = null;
@@ -161,8 +150,8 @@ public sealed class AppLifecycleTests : IDisposable
     [Fact]
     public void HandleSignal_DuringPractice_WritesExitSequenceAfterTypedText()
     {
-        WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
+        _folder.WriteAppConfig();
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
         _random.WithPicks(0);
         var app = StartApp();
         var outputAfterSignal = string.Empty;
@@ -184,8 +173,8 @@ public sealed class AppLifecycleTests : IDisposable
     [Fact]
     public void HandleSignal_AtMenuPrompt_WritesOnlyExitSequence()
     {
-        WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.WriteAppConfig();
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         var outputAfterSignal = string.Empty;
         _terminal
@@ -198,14 +187,14 @@ public sealed class AppLifecycleTests : IDisposable
 
         app.RunMenu();
 
-        Assert.EndsWith(Prompt + ExitSequence, outputAfterSignal, StringComparison.Ordinal);
+        Assert.EndsWith(FilePrompt + ExitSequence, outputAfterSignal, StringComparison.Ordinal);
     }
 
     [Fact]
     public void HandleSignal_AtQuitQuestion_WritesExitSequenceAfterQuestion()
     {
-        WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.WriteAppConfig();
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         var outputAfterSignal = string.Empty;
         _terminal
@@ -219,14 +208,14 @@ public sealed class AppLifecycleTests : IDisposable
 
         app.RunMenu();
 
-        Assert.EndsWith(Prompt + QuitQuestion + ExitSequence, outputAfterSignal, StringComparison.Ordinal);
+        Assert.EndsWith(FilePrompt + QuitQuestion + ExitSequence, outputAfterSignal, StringComparison.Ordinal);
     }
 
     [Fact]
     public void HandleSignal_AtMenuPrompt_CreatesNoStatistics()
     {
-        WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.WriteAppConfig();
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         var app = StartApp();
         _terminal.Do(app.HandleSignal).QuitMenu();
 
@@ -238,8 +227,8 @@ public sealed class AppLifecycleTests : IDisposable
     [Fact]
     public void HandleSignal_TerminalWriteThrowsDuringPractice_DoesNotThrow()
     {
-        WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
+        _folder.WriteAppConfig();
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
         _random.WithPicks(0);
         var app = StartApp();
         Exception? thrown = new InvalidOperationException("HandleSignal was not called.");
@@ -257,8 +246,8 @@ public sealed class AppLifecycleTests : IDisposable
     [Fact]
     public void HandleSignal_TerminalWriteThrowsDuringPractice_RecordsPractice()
     {
-        WriteConfig();
-        AddFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
+        _folder.WriteAppConfig();
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
         _random.WithPicks(0);
         var app = StartApp();
         _terminal
@@ -292,32 +281,7 @@ public sealed class AppLifecycleTests : IDisposable
         return app;
     }
 
-    private void WriteConfig()
-    {
-        _folder.CreateFolder("configuration");
-        _folder.CreateFile(
-            "{\n" +
-            "  \"WordRepetitionsAmount\": 5,\n" +
-            "  \"FileCompletionsForSuccess\": 3,\n" +
-            "  \"Theme\": \"Dark\",\n" +
-            "  \"TargetLanguage\": \"fr_FR\",\n" +
-            "  \"Voice\": \"Thomas\",\n" +
-            "  \"Mode\": \"Simple\"\n" +
-            "}\n",
-            "configuration/config.json");
-    }
-
     private string StatisticsPath => SavedStatistics.PathIn(_folder.Path);
 
     private IReadOnlyList<StatisticsRecord> StoredStatistics() => SavedStatistics.Read(_folder.Path);
-
-    private static int Occurrences(string text, string value) =>
-        (text.Length - text.Replace(value, string.Empty, StringComparison.Ordinal).Length) / value.Length;
-
-    private void AddFile(string relativePath, string id, params string[] exercises)
-    {
-        var path = Path.Combine(_folder.Path, "content", relativePath);
-        Directory.CreateDirectory(Path.GetDirectoryName(path)!);
-        File.WriteAllText(path, $"# vocabdrill-id: {id}\n" + string.Concat(exercises.Select(line => line + "\n")));
-    }
 }

@@ -176,7 +176,7 @@ A vocabulary whose file was not found is missing: hidden from the menu, its exer
 
 - Synced vocabularies that are not archived and not missing, grouped and ordered as in §9.1 by their path; then the combined category, with combined vocabularies that are not archived and have at least one live exercise, ordered by name as in §9.1.
 - A category without shown vocabularies is hidden.
-- A collapsed category shows only its separator; its vocabularies have no numbers.
+- A collapsed category shows only its separator; its vocabularies have no numbers and cannot be selected by name until the category is expanded.
 
 ### S6.2 Layout
 

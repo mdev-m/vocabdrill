@@ -63,7 +63,7 @@ internal static class Messages
         Format(
             "Several files are named \"{0}\": {1}. Enter the file number.",
             name,
-            string.Join(", ", numbers.Select(number => number.ToString(CultureInfo.InvariantCulture))));
+            NumberList(numbers));
 
     internal static string RepetitionsPrompt(int defaultRepetitions) =>
         Format("Enter repetitions per word ({0}):", defaultRepetitions);
@@ -91,6 +91,9 @@ internal static class Messages
         ReadResult.AccessDenied => FileAccessDenied,
         _ => FileReadFailed,
     };
+
+    private static string NumberList(IReadOnlyList<int> numbers) =>
+        string.Join(", ", numbers.Select(number => number.ToString(CultureInfo.InvariantCulture)));
 
     private static string Format(string template, params object[] values) =>
         string.Format(CultureInfo.InvariantCulture, template, values);

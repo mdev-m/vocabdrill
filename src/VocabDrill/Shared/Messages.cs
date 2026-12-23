@@ -29,6 +29,14 @@ internal static class Messages
 
     internal const string QuitApp = "Quit vocabdrill? (y/n)";
 
+    internal const string ModePrompt = "Enter a mode number:";
+    internal const string ModeSimple = "1. Simple";
+    internal const string ModeSmart = "2. Smart";
+    internal const string InvalidMode = "Invalid input. Enter 1 or 2.";
+    internal const string DatabaseNewer =
+        "The database was created by a newer version of vocabdrill. Press Enter to exit.";
+    internal const string SmartMenuPrompt = "Enter a vocabulary name or number:";
+
     internal const string FileEmpty = "The file is empty.";
     internal const string FileInvalidEncoding = "The file must be UTF-8 encoded.";
     internal const string FileAccessDenied = "Cannot read the file: permission denied.";

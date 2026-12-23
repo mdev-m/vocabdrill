@@ -150,6 +150,25 @@ public sealed class AppModeTests : IDisposable
     }
 
     [Fact]
+    public void Run_ModeBothArrowAndRefreshKeysThenOne_IgnoresKeysAndShowsFileMenu()
+    {
+        _folder.WriteAppConfig("Both");
+        AddAnimals();
+        _terminal
+            .Press(Keys.LeftArrow, Keys.RightArrow, Keys.F5, Keys.CtrlR)
+            .Type("1")
+            .Press(Keys.Enter, Keys.Escape)
+            .QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(
+            ModePrompt + "1\n" + MenuClear + Welcome + "\n\n" + FileHeader + "\n",
+            _terminal.Output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Run_ModeBothOne_CreatesNoDatabase()
     {
         _folder.WriteAppConfig("Both");

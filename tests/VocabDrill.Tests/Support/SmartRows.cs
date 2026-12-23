@@ -88,23 +88,53 @@ internal static class SmartRows
     public static IReadOnlyList<string> CategoryNames(SqliteConnection connection) =>
         SqliteFile.Strings(connection, "SELECT Name FROM Category ORDER BY Id");
 
-    public static long InsertCategory(SqliteConnection connection, string name) =>
+    public static long InsertCategory(SqliteConnection connection, string name, bool isCollapsed = false) =>
         SqliteFile.Scalar(
             connection,
-            "INSERT INTO Category (Name, IsCombined, IsCollapsed) VALUES ($name, 0, 0) RETURNING Id",
-            ("$name", name));
+            "INSERT INTO Category (Name, IsCombined, IsCollapsed) VALUES ($name, 0, $isCollapsed) RETURNING Id",
+            ("$name", name),
+            ("$isCollapsed", isCollapsed));
 
-    public static long InsertCombinedCategory(SqliteConnection connection) =>
-        SqliteFile.Scalar(connection, "INSERT INTO Category (Name, IsCombined, IsCollapsed) VALUES ('Combined', 1, 1) RETURNING Id");
+    public static long InsertCombinedCategory(SqliteConnection connection, bool isCollapsed = true) =>
+        SqliteFile.Scalar(
+            connection,
+            "INSERT INTO Category (Name, IsCombined, IsCollapsed) VALUES ('Combined', 1, $isCollapsed) RETURNING Id",
+            ("$isCollapsed", isCollapsed));
 
-    public static long InsertCombinedVocabulary(SqliteConnection connection, string name) =>
+    public static long InsertCombinedVocabulary(
+        SqliteConnection connection,
+        string name,
+        long? categoryId = null,
+        bool isArchived = false) =>
         SqliteFile.Scalar(
             connection,
             """
             INSERT INTO Vocabulary (FileId, Name, CategoryId, Notes, IsCombined, IsArchived, IsMissing, Path, Size, Modified, ReadFailed)
-            VALUES ('', $name, NULL, '', 1, 0, 0, '', 0, 0, 0) RETURNING Id
+            VALUES ('', $name, $categoryId, '', 1, $isArchived, 0, '', 0, 0, 0) RETURNING Id
             """,
-            ("$name", name));
+            ("$name", name),
+            ("$categoryId", (object?)categoryId ?? DBNull.Value),
+            ("$isArchived", isArchived));
+
+    public static long InsertSyncedVocabularyAt(
+        SqliteConnection connection,
+        string fileId,
+        string path,
+        long? categoryId,
+        bool isArchived = false,
+        bool isMissing = false) =>
+        SqliteFile.Scalar(
+            connection,
+            """
+            INSERT INTO Vocabulary (FileId, Name, CategoryId, Notes, IsCombined, IsArchived, IsMissing, Path, Size, Modified, ReadFailed)
+            VALUES ($fileId, $name, $categoryId, '', 0, $isArchived, $isMissing, $path, 0, 0, 0) RETURNING Id
+            """,
+            ("$fileId", fileId),
+            ("$name", Path.GetFileNameWithoutExtension(path)),
+            ("$categoryId", (object?)categoryId ?? DBNull.Value),
+            ("$isArchived", isArchived),
+            ("$isMissing", isMissing),
+            ("$path", path));
 
     public static long InsertSyncedVocabulary(
         SqliteConnection connection,

@@ -15,7 +15,7 @@ internal static class SqliteFile
     {
         using (var connection = Open(path))
         {
-            Execute(connection, "CREATE TABLE Word (Original TEXT, Translation TEXT)");
+            Execute(connection, WordTable.Create);
             Execute(
                 connection,
                 """

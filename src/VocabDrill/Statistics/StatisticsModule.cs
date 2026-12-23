@@ -70,10 +70,13 @@ internal static class StatisticsModule
     }
 
     internal static PracticeTotals Totals(IReadOnlyList<StatisticsRecord> records, DateOnly today) =>
-        Totals(
-            records.SelectMany(DaysOf).Select(day => new DayPractice(day.Key, day.Value)),
-            records.Sum(record => record.TotalPracticeSeconds),
-            today);
+        Totals(Days(records), TotalSeconds(records), today);
+
+    internal static IEnumerable<DayPractice> Days(IReadOnlyList<StatisticsRecord> records) =>
+        records.SelectMany(DaysOf).Select(day => new DayPractice(day.Key, day.Value));
+
+    internal static long TotalSeconds(IReadOnlyList<StatisticsRecord> records) =>
+        records.Sum(record => record.TotalPracticeSeconds);
 
     internal static PracticeTotals Totals(IEnumerable<DayPractice> days, long totalSeconds, DateOnly today)
     {
@@ -86,9 +89,8 @@ internal static class StatisticsModule
     }
 
     internal static IReadOnlyList<DayPractice> PracticeDays(IReadOnlyList<StatisticsRecord> records) =>
-        [.. records
-            .SelectMany(DaysOf)
-            .GroupBy(day => day.Key, day => day.Value)
+        [.. Days(records)
+            .GroupBy(day => day.Date, day => day.Seconds)
             .Select(group => new DayPractice(group.Key, group.Sum()))
             .Where(day => day.Seconds > 0)
             .OrderByDescending(day => day.Date)];

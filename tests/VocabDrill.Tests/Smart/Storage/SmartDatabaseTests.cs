@@ -83,12 +83,56 @@ public sealed class SmartDatabaseTests : IDisposable
         Assert.Equal(DatabaseSchema.Migrations.Count, SqliteFile.UserVersion(database.Connection));
     }
 
+    [Theory]
+    [InlineData("Category", "")]
+    [InlineData("Vocabulary", "CategoryId")]
+    [InlineData("Exercise", "")]
+    [InlineData("CombinedExercise", "")]
+    [InlineData("ExerciseDay", "")]
+    [InlineData("Session", "VocabularyId")]
+    public void Open_NewAppFolder_CreatesTableWithModelNullableColumns(string table, string nullableColumns)
+    {
+        using var database = OpenDatabase();
+
+        Assert.Equal(
+            nullableColumns.Split(',', StringSplitOptions.RemoveEmptyEntries),
+            SqliteFile.NullableColumns(database.Connection, table));
+    }
+
     [Fact]
-    public void Open_NewAppFolder_WaitsFiveSecondsForLockedDatabase()
+    public void Open_NewAppFolder_SetsBusyTimeoutTo5000Milliseconds()
     {
         using var database = OpenDatabase();
 
         Assert.Equal(5000, SqliteFile.Scalar(database.Connection, "PRAGMA busy_timeout"));
+    }
+
+    [Fact]
+    public void Open_NewAppFolder_SetsCommandTimeoutTo5Seconds()
+    {
+        using var database = OpenDatabase();
+
+        Assert.Equal(5, database.Connection.DefaultTimeout);
+    }
+
+    [Fact]
+    public void Open_FailingMigration_ReturnsOpened()
+    {
+        CreateDatabaseWithCategoryTable();
+
+        var result = SmartDatabase.Open(_folder.Path);
+
+        using var database = Assert.IsType<DatabaseOpen.Opened>(result).Database;
+    }
+
+    [Fact]
+    public void Open_FailingMigration_KeepsUserVersion0()
+    {
+        CreateDatabaseWithCategoryTable();
+
+        using var database = OpenDatabase();
+
+        Assert.Equal(0, SqliteFile.UserVersion(database.Connection));
     }
 
     [Fact]
@@ -114,6 +158,14 @@ public sealed class SmartDatabaseTests : IDisposable
 
     private SmartDatabase OpenDatabase() =>
         Assert.IsType<DatabaseOpen.Opened>(SmartDatabase.Open(_folder.Path)).Database;
+
+    private void CreateDatabaseWithCategoryTable()
+    {
+        _folder.CreateFolder(".vocabdrill");
+        using var connection = SqliteFile.Open(DatabasePath);
+        SqliteFile.Execute(connection, "CREATE TABLE Category (Name TEXT)");
+        SqliteFile.Execute(connection, "INSERT INTO Category VALUES ('Français')");
+    }
 
     private void CreateDatabaseOfVersion(int version)
     {

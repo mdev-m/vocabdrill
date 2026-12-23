@@ -46,4 +46,14 @@ internal static class SqliteFile
 
     public static IReadOnlyList<string> Columns(SqliteConnection connection, string table) =>
         Strings(connection, $"SELECT name FROM pragma_table_info('{table}') ORDER BY name");
+
+    public static IReadOnlyList<string> NullableColumns(SqliteConnection connection, string table) =>
+        Strings(
+            connection,
+            $"""
+            SELECT name FROM pragma_table_info('{table}')
+            WHERE "notnull" = 0
+            AND NOT (pk = 1 AND upper(type) = 'INTEGER' AND NOT EXISTS (SELECT 1 FROM pragma_table_info('{table}') WHERE pk = 2))
+            ORDER BY name
+            """);
 }

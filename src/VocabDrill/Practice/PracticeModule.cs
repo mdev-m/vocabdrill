@@ -76,7 +76,7 @@ internal sealed class PracticeModule
                 RedrawHiddenTip(entered.Text);
                 var result = _session.Answer(entered.Text);
                 ShowResult(result);
-                _answered?.Invoke(_session.Current, result is AnswerResult.Correct);
+                ReportAnswer(result);
                 if (PlaysAfterAnswer)
                 {
                     play?.Invoke();
@@ -210,6 +210,14 @@ internal sealed class PracticeModule
         Record(seconds);
         _terminal.Write($"{Messages.ReturnToMenu}\n");
         InputReader.WaitForAnyKey(_terminal);
+    }
+
+    private void ReportAnswer(AnswerResult result)
+    {
+        lock (_gate)
+        {
+            _answered?.Invoke(_session.Current, result is AnswerResult.Correct);
+        }
     }
 
     private void StopAndRecord() => Record(StopTimer());

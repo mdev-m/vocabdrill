@@ -1,6 +1,6 @@
 namespace VocabDrill;
 
-internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, SmartDatabase database, int successRateForSuccess)
+internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, SmartDatabase database, Config config, Action<PracticeRequest> practice)
     : PagedMenuScreen(services, chrome, Messages.SmartMenuPrompt)
 {
     private readonly SmartMenuRows _rows = new(database.Connection);
@@ -21,8 +21,9 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
                 _rows.Archive(archive.VocabularyId);
                 Redraw(0);
                 break;
-            case SmartMenuSelection.Vocabulary:
-                throw new NotImplementedException();
+            case SmartMenuSelection.Vocabulary vocabulary:
+                Practice(vocabulary.Id);
+                break;
             case SmartMenuSelection.Statistics:
                 ShowStatistics();
                 break;
@@ -42,8 +43,19 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
         return SmartMenuLayout.Render(
             _menu,
             page,
-            successRateForSuccess,
+            config.SuccessRateForSuccess,
             PracticeTotals(LoadStatistics()),
             [.. Chrome.MenuMessages(), .. errors.Select(error => Messages.SyncFileError(error.Path, error.Message))]);
+    }
+
+    private void Practice(long vocabularyId)
+    {
+        if (AskPracticeSetup(config.WordRepetitionsAmount) is not { } setup)
+        {
+            return;
+        }
+
+        practice(SmartPractice.Request(database, Services.TimeProvider, vocabularyId, setup));
+        Redraw(0);
     }
 }

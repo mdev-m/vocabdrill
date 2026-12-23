@@ -8,17 +8,20 @@ internal static class SmartStatistics
         SELECT substr(SavedAt, 1, 10), SUM(PracticeSeconds) FROM Session GROUP BY substr(SavedAt, 1, 10)
         """;
 
-    internal static PracticeTotals Totals(SmartDatabase database, IReadOnlyList<StatisticsRecord> records, DateOnly today)
+    internal static PracticeLog Log(SmartDatabase database, IReadOnlyList<StatisticsRecord> records)
     {
+        var files = StatisticsModule.Log(records);
         var sessions = SessionPractice(database);
-        return StatisticsModule.Totals(
-            StatisticsModule.Days(records).Concat(sessions),
-            checked(StatisticsModule.TotalSeconds(records) + sessions.Sum(day => day.Seconds)),
-            today);
+        return new(
+            [.. files.Days, .. sessions],
+            checked(files.TotalSeconds + sessions.Sum(day => day.Seconds)));
     }
 
+    internal static PracticeTotals Totals(SmartDatabase database, IReadOnlyList<StatisticsRecord> records, DateOnly today) =>
+        Log(database, records).Totals(today);
+
     internal static IReadOnlyList<DayPractice> PracticeDays(SmartDatabase database, IReadOnlyList<StatisticsRecord> records) =>
-        StatisticsModule.SumByDate(StatisticsModule.Days(records).Concat(SessionPractice(database)));
+        Log(database, records).PracticeDays();
 
     private static List<DayPractice> SessionPractice(SmartDatabase database) =>
         SqliteCommands.Query(

@@ -30,29 +30,18 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
         }
     }
 
-    private void ShowStatistics()
-    {
-        var records = StatisticsModule.Load(Services.AppFolder, Services.TimeProvider);
-        StatisticsScreenLoop.Run(
-            Terminal,
-            SmartStatistics.PracticeDays(database, records),
-            SmartStatistics.Totals(database, records, Services.TimeProvider.LocalToday()).TotalSeconds);
-        Redraw(0);
-    }
+    protected override PracticeLog PracticeLog(IReadOnlyList<StatisticsRecord> records) =>
+        SmartStatistics.Log(database, records);
 
     protected override IEnumerable<MenuLine> Draw(int page)
     {
         var errors = ContentSync.Run(database, Services.AppFolder, () => FileIdentity.NewId(Services.Random));
         _menu = SmartMenuBuilder.Build(database);
-        var totals = SmartStatistics.Totals(
-            database,
-            StatisticsModule.Load(Services.AppFolder, Services.TimeProvider),
-            Services.TimeProvider.LocalToday());
         return SmartMenuLayout.Render(
             _menu,
             page,
             successRateForSuccess,
-            totals,
+            PracticeTotals(LoadStatistics()),
             [.. Chrome.MenuMessages(), .. errors.Select(error => Messages.SyncFileError(error.Path, error.Message))]);
     }
 }

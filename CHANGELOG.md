@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.1.2] - 2026-12-24
+
+### Fixed
+
+- In Smart mode, a word's recording plays again when vocabdrill is started from a folder other than its own. Before, every recording was taken as missing and the voice spoke the word instead.
+
 ## [2.1.1] - 2026-12-24
 
 ### Changed
@@ -193,7 +199,8 @@ First release.
 - Confirmation questions before ending a practice (`End this session? (y/n)`) and before quitting from the menu (`Quit vocabdrill? (y/n)`).
 - Install script for macOS on Apple silicon, with 15 English–French demo word lists.
 
-[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v2.1.1...HEAD
+[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v2.1.2...HEAD
+[2.1.2]: https://github.com/mdev-m/vocabdrill/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/mdev-m/vocabdrill/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/mdev-m/vocabdrill/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/mdev-m/vocabdrill/compare/v1.14.0...v2.0.0

@@ -13,7 +13,7 @@ internal static class SmartPractice
     internal static PracticeRequest Request(SmartDatabase database, TimeProvider timeProvider, long vocabularyId, PracticeContent content, PracticeSetup setup) =>
         Request(database, timeProvider, content, setup, () => vocabularyId, null);
 
-    internal static PracticeRequest NewPractice(SmartDatabase database, TimeProvider timeProvider, ITerminal terminal, IReadOnlyList<PracticeItem> items, PracticeSetup setup)
+    internal static PracticeRequest NewPractice(SmartDatabase database, TimeProvider timeProvider, IReadOnlyList<PracticeItem> items, PracticeSetup setup, Func<bool> saveCombined)
     {
         long? savedId = null;
         return Request(
@@ -22,13 +22,9 @@ internal static class SmartPractice
             new PracticeContent(string.Empty, items),
             setup,
             () => savedId,
-            () =>
-            {
-                terminal.Write(Messages.SaveCombined + " ");
-                return InputReader.ReadYesNo(terminal)
-                    ? () => savedId = new CombinedRows(database.Connection).Save([.. items.Select(item => item.Id)])
-                    : null;
-            });
+            () => saveCombined()
+                ? () => savedId = new CombinedRows(database.Connection).Save([.. items.Select(item => item.Id)])
+                : null);
     }
 
     private static PracticeRequest Request(

@@ -3,8 +3,6 @@ namespace VocabDrill;
 internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, SmartDatabase database, int successRateForSuccess, int sessionWordsAmount, PracticeLauncher launcher)
     : PagedMenuScreen(services, chrome, Messages.SmartMenuPrompt, launcher)
 {
-    private const int MaxWords = 999;
-
     private readonly SmartMenuRows _rows = new(database.Connection);
 
     private SmartMenu _menu = new([]);
@@ -74,7 +72,7 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
             var selected = ExerciseSelector.Select(pool, criterion, words, successRateForSuccess, Services.Random);
             if (selected.Count > 0)
             {
-                RunPractice(SmartPractice.NewPractice(database, Services.TimeProvider, Terminal, selected, setup));
+                RunPractice(SmartPractice.NewPractice(database, Services.TimeProvider, selected, setup, AskSaveCombined));
                 return;
             }
 
@@ -91,8 +89,14 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
     private int? AskWords() =>
         AskNumber(
             Messages.WordsPrompt(sessionWordsAmount),
-            input => MenuInput.ParseNumberOrDefault(input, sessionWordsAmount, MaxWords),
+            input => MenuInput.ParseNumberOrDefault(input, sessionWordsAmount, ConfigurationModule.MaximumSessionWordsAmount),
             Messages.InvalidWords);
+
+    private bool AskSaveCombined()
+    {
+        Terminal.Write(Messages.SaveCombined + " ");
+        return InputReader.ReadYesNo(Terminal);
+    }
 
     private void PracticeVocabulary(long vocabularyId)
     {

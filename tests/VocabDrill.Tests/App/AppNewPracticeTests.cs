@@ -70,6 +70,7 @@ public sealed class AppNewPracticeTests : IDisposable
     [InlineData("0")]
     [InlineData("7")]
     [InlineData("x")]
+    [InlineData("01")]
     public void Run_ModeSmartNewPracticeInvalidCriterion_PrintsInvalidCriterionAndPromptsAgain(string criterion)
     {
         WriteSmartConfig();
@@ -79,6 +80,37 @@ public sealed class AppNewPracticeTests : IDisposable
         CreateApp().Run();
 
         Assert.Contains(CriterionPrompt + criterion + "\n" + InvalidCriterion + CriterionPrompt + MenuClear, _terminal.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartNewPracticeCriterionWithSpaces_PracticesWeakestSelection()
+    {
+        WriteSmartConfig();
+        AddWeakestAnimalsAndNewFish();
+        StartPractice(" 2 ", "999").Answer("chien", "chat", "oiseau").Press(Keys.Char('n'), Keys.Char('x')).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(
+            ShufflePrompt + "n\n" + ClearScreen + Correct("dog", "chien") + Correct("cat", "chat") + Correct("bird", "oiseau") + Congratulations,
+            _terminal.Output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartNewPracticeWhitespaceOnlyCriterion_PracticesRecommendedSelection()
+    {
+        WriteSmartConfig();
+        AddWeakestAnimalsAndNewFish();
+        StartPractice("   ", "999").Answer("chien", "chat", "oiseau", "poisson").Press(Keys.Char('n'), Keys.Char('x')).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(
+            ShufflePrompt + "n\n" + ClearScreen
+            + Correct("dog", "chien") + Correct("cat", "chat") + Correct("bird", "oiseau") + Correct("fish", "poisson") + Congratulations,
+            _terminal.Output,
+            StringComparison.Ordinal);
     }
 
     [Theory]
@@ -123,6 +155,7 @@ public sealed class AppNewPracticeTests : IDisposable
     [Theory]
     [InlineData("1", 1)]
     [InlineData("2", 2)]
+    [InlineData(" 2 ", 2)]
     [InlineData("999", 3)]
     public void Run_ModeSmartNewPracticeNumberOfWords_PracticesThatManyWordsOrAllOfPool(string words, int practiced)
     {
@@ -414,6 +447,56 @@ public sealed class AppNewPracticeTests : IDisposable
     }
 
     [Fact]
+    public void Run_ModeSmartNewPracticeFinishThenEscAtSaveQuestion_IgnoresEsc()
+    {
+        WriteSmartConfig();
+        AddWeakestAnimals();
+        StartWeakestPractice("1").Answer("chien").Press(Keys.Escape, Keys.Char('y'), Keys.Char('x')).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(SaveQuestion + "y\n" + ReturnToMenu, _terminal.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartNewPracticeFinishThenEscThenYesAtSaveQuestion_SavesCombinedVocabulary()
+    {
+        WriteSmartConfig();
+        AddWeakestAnimals();
+        StartWeakestPractice("1").Answer("chien").Press(Keys.Escape, Keys.Char('y'), Keys.Char('x')).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Single(_folder.StoredCombinedVocabularies());
+    }
+
+    [Fact]
+    public void Run_ModeSmartNewPracticeFinishThenYesWhenSaveFails_AddsSessionWithoutVocabulary()
+    {
+        WriteSmartConfig();
+        AddWeakestAnimals();
+        _folder.FailCombinedExerciseInserts();
+        FinishWeakestWordInSixtyFiveSeconds().Press(Keys.Char('y'), Keys.Char('x')).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Equal([new SessionRow("2026-07-14T09:01:05", 65, "Translation", null)], _folder.StoredSessions());
+    }
+
+    [Fact]
+    public void Run_ModeSmartNewPracticeFinishThenYesWhenSaveFails_ShowsSmartMenu()
+    {
+        WriteSmartConfig();
+        AddWeakestAnimals();
+        _folder.FailCombinedExerciseInserts();
+        StartWeakestPractice("1").Answer("chien").Press(Keys.Char('y'), Keys.Char('x')).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(SaveQuestion + "y\n" + ReturnToMenu + MenuClear + Welcome, _terminal.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Run_ModeSmartNewPracticeEscThenYes_AsksSaveThenShowsSmartMenu()
     {
         WriteSmartConfig();
@@ -569,6 +652,39 @@ public sealed class AppNewPracticeTests : IDisposable
     }
 
     [Fact]
+    public void HandleSignal_AtSaveQuestionThenYes_SavesNoCombinedVocabulary()
+    {
+        WriteSmartConfig();
+        AddWeakestAnimals();
+        var app = CreateApp();
+        FinishWeakestWordInSixtyFiveSeconds()
+            .Do(app.HandleSignal)
+            .Press(Keys.Char('y'), Keys.Char('x'))
+            .QuitMenu();
+
+        app.Run();
+
+        Assert.Empty(_folder.StoredCombinedVocabularies());
+    }
+
+    [Fact]
+    public void HandleSignal_AtSaveQuestionThenYes_AddsOneSessionWithoutVocabulary()
+    {
+        WriteSmartConfig();
+        AddWeakestAnimals();
+        var app = CreateApp();
+        FinishWeakestWordInSixtyFiveSeconds()
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(5)))
+            .Do(app.HandleSignal)
+            .Press(Keys.Char('y'), Keys.Char('x'))
+            .QuitMenu();
+
+        app.Run();
+
+        Assert.Equal([new SessionRow("2026-07-14T09:01:10", 65, "Translation", null)], _folder.StoredSessions());
+    }
+
+    [Fact]
     public void HandleSignal_AtCriterionPrompt_AddsNoSessionAndWritesExitSequence()
     {
         WriteSmartConfig();
@@ -606,8 +722,16 @@ public sealed class AppNewPracticeTests : IDisposable
         _folder.AddDays(_clock, ("cat", Earlier, 1, 1), ("dog", Earlier, 1, 3), ("bird", Earlier, 3, 1));
     }
 
-    private ScriptedTerminal StartWeakestPractice(string words) =>
-        _terminal.Type("-c").Press(Keys.Enter).Type("2").Press(Keys.Enter).Type(words).Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Char('n'));
+    private void AddWeakestAnimalsAndNewFish()
+    {
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien", "bird\toiseau", "fish\tpoisson");
+        _folder.AddDays(_clock, ("cat", Earlier, 1, 1), ("dog", Earlier, 1, 3), ("bird", Earlier, 3, 1));
+    }
+
+    private ScriptedTerminal StartWeakestPractice(string words) => StartPractice("2", words);
+
+    private ScriptedTerminal StartPractice(string criterion, string words) =>
+        _terminal.Type("-c").Press(Keys.Enter).Type(criterion).Press(Keys.Enter).Type(words).Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Char('n'));
 
     private ScriptedTerminal FinishWeakestWordInSixtyFiveSeconds() =>
         StartWeakestPractice("1")

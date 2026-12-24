@@ -265,7 +265,7 @@ Every answer is recorded for its word, see [Smart mode progress](#smart-mode-pro
 Type `-c` at `Enter a vocabulary name or number, or command:` to practice words picked from all your word lists by their statistics.
 
 1. The criterion: the smart menu stays on screen; under it vocabdrill lists the criteria of the table below and asks `Enter a criterion number (1):`. Press Enter for 1, or type a number from 1 to 7.
-   With criterion 7, vocabdrill then asks `Enter vocabulary numbers:`, see [Chosen vocabularies](#chosen-vocabularies).
+   With criteria 1–6, vocabdrill then asks `Enter category numbers (all):`, see [Categories](#categories). With criterion 7, it asks `Enter vocabulary numbers:` instead, see [Chosen vocabularies](#chosen-vocabularies).
 2. The number of words: `Enter the number of words (N):`, where `N` is `SessionWordsAmount` (20 by default). Press Enter for `N`, or type a number from 1 to 999.
 3. `Enter repetitions per word (N):` and `Shuffle the words? (Y/n)`, as in the [menu](#repetitions). With `n` the words come in the order they were picked.
 
@@ -286,6 +286,15 @@ A new word is a word with a success rate of 0 %: one never answered, or never an
 - Criteria 1–6 pick words from every word list that is not in `content/Archive/`, including lists in collapsed categories. Combined vocabularies add no words of their own.
 - A word whose translation equals the translation of a word already picked is skipped, so the same answer is not asked twice.
 - When fewer words match, all of them are practiced. When none match, vocabdrill shows `No words to practice.` and asks for the criterion again.
+
+### Categories
+
+At `Enter category numbers (all):`, press Enter to pick from every category, as one pool. To leave some categories out, type the numbers of the categories to practice, from the category lines of the smart menu, in the format of [Chosen vocabularies](#chosen-vocabularies), for example `1, 3`.
+
+- A collapsed category can be chosen. The number of `COMBINED` is skipped, and so is a number that is not a category in the smart menu. Word lists directly in `content/` are picked only when you press Enter.
+- With one category, the criterion picks only from its word lists.
+- With several categories, the number of words is split evenly between them in the order you typed them, and each category gives its share by the criterion. When a category has fewer words, the categories in the order you typed them fill its places. The words come grouped by category, in that order. For example, 20 of the weakest words from `1, 2` are 10 and 10; when category 2 has only 4 practiced words, they are 16 and 4.
+- Input in another format, or a list where every number is skipped, shows `Invalid input. Enter category numbers from the list, separated by commas.` and asks again.
 
 ### Chosen vocabularies
 
@@ -349,7 +358,7 @@ Accents count: `e`, `é`, `è`, and `ê` are different letters, as are `c` and `
 | Mode screen | Esc | Asks `Quit vocabdrill? (y/n)`: `y` quits, `n` shows the mode screen again |
 | Smart menu | Enter, ← / →, F5 or Control-R, Esc | As at the menu |
 | Smart menu | `-c`, `-t`, `-a`, `-s`, then Enter | See [Selecting a vocabulary](#selecting-a-vocabulary) |
-| New practice | Esc | At the criterion, the vocabulary numbers, or the number of words, returns to the smart menu |
+| New practice | Esc | At the criterion, the category or vocabulary numbers, or the number of words, returns to the smart menu |
 | Save question | `y` or `n` | Saves the new practice as a combined vocabulary, or not |
 | Statistics screen | ← / → | Previous or next page |
 | Statistics screen | Esc or Enter | Returns to the menu or the smart menu, at its first page |
@@ -579,6 +588,7 @@ In the messages, `NAME`, `NUMBERS`, `N`, `PATH`, and `MESSAGE` stand for the nam
 | `Several categories are named "NAME": NUMBERS. Enter the category number.` | Type `-t` with one of the listed category numbers |
 | `Only a combined vocabulary can be archived here. Move a file to content/Archive to archive it.` | `-a` was used with the number of a word list |
 | `Invalid input. Enter a number from 1 to 7.` | The criterion must be a number from 1 to 7 |
+| `Invalid input. Enter category numbers from the list, separated by commas.` | Type numbers of categories in the smart menu, separated by `,` or `;`, or press Enter for all |
 | `Invalid input. Enter vocabulary numbers from the list, separated by commas.` | Type numbers of word lists in the smart menu, separated by `,` or `;` |
 | `Invalid input. Enter a number from 1 to 999.` | The number of words must be a number from 1 to 999 |
 | `No words to practice.` | The vocabulary has no words, or no word matches the criterion |

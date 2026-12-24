@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- After criteria 1–6, a new practice asks `Enter category numbers (all):`. Press Enter to pick from all categories, as before, or type the numbers of categories from the smart menu, such as `1, 3`, to practice only them; several categories share the words evenly.
+
 ## [2.1.2] - 2026-12-24
 
 ### Fixed

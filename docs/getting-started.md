@@ -135,7 +135,7 @@ Smart mode records every answer and shows how well you know each list.
 ## Practice the words you need most
 
 1. At `Enter a vocabulary name or number, or command:`, type `-c` and press Enter. vocabdrill lists seven ways to pick words below the smart menu.
-2. At `Enter a criterion number (1):`, press Enter for `Recommended`: a mix of weak, long unpracticed, new, and well-known words from all lists.
+2. At `Enter a criterion number (1):`, press Enter for `Recommended`: a mix of weak, long unpracticed, new, and well-known words. Then press Enter at `Enter category numbers (all):` to pick from all lists.
 3. At `Enter the number of words (20):`, type `5` and press Enter.
 4. At `Enter repetitions per word (5):`, type `1` and press Enter, then press Enter at `Shuffle the words? (Y/n)`.
 5. Answer the five words. After your practice time, vocabdrill asks `Save this vocabulary? (y/n)`. Press `y`, then any key.

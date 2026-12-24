@@ -142,6 +142,8 @@ In Smart mode, a new practice picks words from all your word lists by how well y
 
    Press Enter alone for `1`, a good choice for every day. With `7`, type the numbers of the word lists from the smart menu, separated by commas, for example `1, 3`; the words are taken evenly from them in random order.
 
+   With `1`–`6`, vocabdrill then asks `Enter category numbers (all):`. Press Enter to pick from all categories, or type the numbers from the category lines of the smart menu, for example `1, 3`, to leave the others out, such as a pronunciation category you practice separately. Several categories share the words evenly.
+
 3. At `Enter the number of words (20):`, press Enter, or type a number from 1 to 999.
 4. Answer the repetitions and shuffle questions as usual.
 

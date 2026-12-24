@@ -37,6 +37,20 @@ internal static class Messages
         "The database was created by a newer version of vocabdrill. Press Enter to exit.";
     internal const string SmartMenuPrompt = "Enter a vocabulary name or number:";
     internal const string NoWords = "No words to practice.";
+    internal const string CriterionPrompt = "Enter a criterion number (1):";
+    internal const string InvalidCriterion = "Invalid input. Enter a number from 1 to 6.";
+    internal const string InvalidWords = "Invalid input. Enter a number from 1 to 999.";
+    internal const string SaveCombined = "Save this vocabulary? (y/n)";
+
+    internal static readonly IReadOnlyList<string> Criteria =
+    [
+        "Recommended: a mix of weak, long unpracticed, new, and well-known words",
+        "Weakest: words with the lowest success rate, new words excluded",
+        "Least practiced: words with the fewest answers, new words excluded",
+        "Not practiced for long: words with the oldest last practice, new words excluded",
+        "New only: words you do not know yet",
+        "Review known: well-known words not practiced for the longest time",
+    ];
 
     internal const string FileEmpty = "The file is empty.";
     internal const string FileInvalidEncoding = "The file must be UTF-8 encoded.";
@@ -92,6 +106,11 @@ internal static class Messages
 
     internal static string RepetitionsPrompt(int defaultRepetitions) =>
         Format("Enter repetitions per word ({0}):", defaultRepetitions);
+
+    internal static string WordsPrompt(int defaultWords) =>
+        Format("Enter the number of words ({0}):", defaultWords);
+
+    internal static string Criterion(int number, string text) => Format("{0}. {1}", number, text);
 
     internal static string Wrong(string translation) => $"{WrongStatus} {Skipped(translation)}";
 

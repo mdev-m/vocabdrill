@@ -14,6 +14,12 @@ internal static class MenuInput
             ? value
             : null;
 
+    internal static int? ParseNumberOrDefault(string input, int defaultNumber, int max)
+    {
+        var trimmed = input.Trim();
+        return trimmed.Length == 0 ? defaultNumber : ParseNumber(trimmed, max);
+    }
+
     internal static bool IsStatisticsCommand(string text) =>
         StatisticsCommands.Any(command => TextComparison.Matches(command, text));
 

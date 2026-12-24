@@ -1,8 +1,10 @@
 namespace VocabDrill;
 
-internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, SmartDatabase database, int successRateForSuccess, PracticeLauncher launcher)
+internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, SmartDatabase database, int successRateForSuccess, int sessionWordsAmount, PracticeLauncher launcher)
     : PagedMenuScreen(services, chrome, Messages.SmartMenuPrompt, launcher)
 {
+    private const int MaxWords = 999;
+
     private readonly SmartMenuRows _rows = new(database.Connection);
 
     private SmartMenu _menu = new([]);
@@ -51,7 +53,46 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
             [.. Chrome.MenuMessages(), .. errors.Select(error => Messages.SyncFileError(error.Path, error.Message))]);
     }
 
-    private void PracticeNew() => throw new NotImplementedException();
+    private void PracticeNew()
+    {
+        Terminal.Write(ThemeModule.ClearScreenAndScrollback);
+        for (var index = 0; index < Messages.Criteria.Count; index++)
+        {
+            Terminal.WriteLine(Messages.Criterion(index + 1, Messages.Criteria[index]));
+        }
+
+        Terminal.WriteLine(string.Empty);
+        while (true)
+        {
+            if (AskCriterion() is not { } criterion || AskWords() is not { } words || AskPracticeSetup() is not { } setup)
+            {
+                Redraw(0);
+                return;
+            }
+
+            var pool = new SelectionPoolRows(database.Connection).Load(SmartPractice.ExerciseType);
+            var selected = ExerciseSelector.Select(pool, criterion, words, successRateForSuccess, Services.Random);
+            if (selected.Count > 0)
+            {
+                RunPractice(SmartPractice.NewPractice(database, Services.TimeProvider, Terminal, selected, setup));
+                return;
+            }
+
+            Terminal.WriteLine(Messages.NoWords);
+        }
+    }
+
+    private SelectionCriterion? AskCriterion() =>
+        (SelectionCriterion?)AskNumber(
+            Messages.CriterionPrompt,
+            input => MenuInput.ParseNumberOrDefault(input, (int)SelectionCriterion.Recommended, Messages.Criteria.Count),
+            Messages.InvalidCriterion);
+
+    private int? AskWords() =>
+        AskNumber(
+            Messages.WordsPrompt(sessionWordsAmount),
+            input => MenuInput.ParseNumberOrDefault(input, sessionWordsAmount, MaxWords),
+            Messages.InvalidWords);
 
     private void PracticeVocabulary(long vocabularyId)
     {

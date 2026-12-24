@@ -83,11 +83,8 @@ internal static class MenuBuilder
         };
     }
 
-    internal static int? ParseRepetitions(string input, int defaultRepetitions)
-    {
-        var trimmed = input.Trim();
-        return trimmed.Length == 0 ? defaultRepetitions : MenuInput.ParseNumber(trimmed, MaxRepetitions);
-    }
+    internal static int? ParseRepetitions(string input, int defaultRepetitions) =>
+        MenuInput.ParseNumberOrDefault(input, defaultRepetitions, MaxRepetitions);
 
     private static int CountWords(string path)
     {

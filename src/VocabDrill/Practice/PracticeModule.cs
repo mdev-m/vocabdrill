@@ -14,6 +14,7 @@ internal sealed class PracticeModule
     private readonly PracticeOptions _options;
     private readonly Action<long, bool> _record;
     private readonly Action<Exercise, bool>? _answered;
+    private readonly Action? _ending;
     private readonly string _notes;
     private readonly Lock _gate = new();
     private long? _stoppedSeconds;
@@ -43,6 +44,7 @@ internal sealed class PracticeModule
         _options = options;
         _record = callbacks.Saved;
         _answered = callbacks.Answered;
+        _ending = callbacks.Ending;
     }
 
     public void Run()
@@ -84,7 +86,7 @@ internal sealed class PracticeModule
 
                 if (_options.AutoPlay && result is not AnswerResult.Correct && !Continue())
                 {
-                    StopAndRecord();
+                    StopEndAndRecord();
                     return;
                 }
 
@@ -100,7 +102,7 @@ internal sealed class PracticeModule
             {
                 if (ConfirmExit("\n"))
                 {
-                    StopAndRecord();
+                    StopEndAndRecord();
                     return;
                 }
             }
@@ -207,7 +209,7 @@ internal sealed class PracticeModule
         var seconds = StopTimer();
         _terminal.Write($"{_colors.Success}{Messages.Congratulations}{_colors.Text}\n");
         _terminal.Write($"{Messages.PracticeTime(StatisticsModule.FormatPracticeTime(seconds))}\n");
-        Record(seconds);
+        EndAndRecord(seconds);
         _terminal.Write($"{Messages.ReturnToMenu}\n");
         InputReader.WaitForAnyKey(_terminal);
     }
@@ -221,6 +223,26 @@ internal sealed class PracticeModule
     }
 
     private void StopAndRecord() => Record(StopTimer());
+
+    private void StopEndAndRecord() => EndAndRecord(StopTimer());
+
+    private void EndAndRecord(long seconds)
+    {
+        if (!IsRecorded())
+        {
+            _ending?.Invoke();
+        }
+
+        Record(seconds);
+    }
+
+    private bool IsRecorded()
+    {
+        lock (_gate)
+        {
+            return _recorded;
+        }
+    }
 
     private long StopTimer()
     {

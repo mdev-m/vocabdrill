@@ -7,6 +7,8 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
 
     private SmartMenu _menu = new([]);
 
+    private delegate IReadOnlyList<PracticeItem> Selector(IReadOnlyList<SelectionCandidate> pool, int words);
+
     protected override int PageCount => SmartMenuLayout.PageCount(_menu);
 
     protected override void Select(string input)
@@ -62,8 +64,7 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
         Terminal.WriteLine(string.Empty);
         while (true)
         {
-            if (AskCriterion() is not { } criterion
-                || AskChosenVocabularies(criterion) is not { } vocabularyIds
+            if (AskSelector() is not { } select
                 || AskWords() is not { } words
                 || AskPracticeSetup() is not { } setup)
             {
@@ -71,10 +72,7 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
                 return;
             }
 
-            var pool = new SelectionPoolRows(database.Connection).Load(SmartPractice.ExerciseType);
-            var selected = criterion == SelectionCriterion.ChosenVocabularies
-                ? ExerciseSelector.SelectFromVocabularies(pool, vocabularyIds, words, Services.Random)
-                : ExerciseSelector.Select(pool, criterion, words, successRateForSuccess, Services.Random);
+            var selected = select(new SelectionPoolRows(database.Connection).Load(SmartPractice.ExerciseType), words);
             if (selected.Count > 0)
             {
                 RunPractice(SmartPractice.NewPractice(database, Services.TimeProvider, selected, setup, AskSaveCombined));
@@ -85,16 +83,23 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
         }
     }
 
+    private Selector? AskSelector() => AskCriterion() switch
+    {
+        null => null,
+        SelectionCriterion.ChosenVocabularies => AskChosenVocabularies() is { } vocabularyIds
+            ? (pool, words) => ExerciseSelector.SelectFromVocabularies(pool, vocabularyIds, words, Services.Random)
+            : null,
+        { } criterion => (pool, words) => ExerciseSelector.Select(pool, criterion, words, successRateForSuccess, Services.Random),
+    };
+
     private SelectionCriterion? AskCriterion() =>
         (SelectionCriterion?)Ask<int?>(
             Messages.CriterionPrompt,
             input => MenuInput.ParseNumberOrDefault(input, (int)SelectionCriterion.Recommended, Messages.Criteria.Count),
             Messages.InvalidCriterion);
 
-    private IReadOnlyList<long>? AskChosenVocabularies(SelectionCriterion criterion) =>
-        criterion == SelectionCriterion.ChosenVocabularies
-            ? Ask(Messages.VocabulariesPrompt, input => ChosenVocabularies.Parse(input, _menu), Messages.InvalidVocabularies)
-            : [];
+    private IReadOnlyList<long>? AskChosenVocabularies() =>
+        Ask(Messages.VocabulariesPrompt, input => ChosenVocabularies.Parse(input, _menu), Messages.InvalidVocabularies);
 
     private int? AskWords() =>
         Ask<int?>(

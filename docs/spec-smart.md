@@ -242,7 +242,7 @@ Esc at any step clears the screen and shows the smart menu at its first page.
 
 1. **Type** — shown only when at least two exercise types are visible; in 2.0 only `Translation` is visible, and the steps start at 3 with the type `Translation`. The visible types are listed with numbers, then `Combined`; `Enter a practice type number:`. A number of a type or of `Combined` is accepted; other input prints `Invalid input. Enter a number from 1 to {n}.`
 2. **Shares** — only after `Combined`: the list of step 1 stays on screen; `Enter the share of each type:`; the input follows S10.
-3. **Criterion** — the list of S9.1 with numbers; `Enter a criterion number (1):`. Enter on empty input selects 1. A number from 1 to 6 is accepted; other input prints `Invalid input. Enter a number from 1 to 6.`
+3. **Criterion** — the screen and the scrollback are cleared, then the list of S9.1 is shown with numbers, one per line as `{n}. {text}`, followed by an empty line; `Enter a criterion number (1):`. Enter on empty input selects 1. A number from 1 to 6 is accepted; other input prints `Invalid input. Enter a number from 1 to 6.`
 4. **Words** — `Enter the number of words ({default}):`, default SessionWordsAmount. Enter on empty input uses the default; ASCII digits without a leading zero, 1 to 999, are accepted; other input prints `Invalid input. Enter a number from 1 to 999.`
 5. **Repetitions** and **Shuffle** — as in §9.4.
 

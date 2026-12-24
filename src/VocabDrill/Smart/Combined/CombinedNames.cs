@@ -4,7 +4,7 @@ namespace VocabDrill;
 
 internal static class CombinedNames
 {
-    private const string Combined = "Combined";
+    internal const string Combined = "Combined";
     private const int OneSourceMinimumPercent = 75;
     private const int TwoSourcesMinimumPercent = 25;
     private const int Hundred = 100;

@@ -297,7 +297,7 @@ The number of words `N` is split into four quotas of 40 %, 30 %, 20 %, and 10 % 
 - Other input follows the format of S9.4, with category numbers of the smart menu (S6.2) as shown when `-c` was entered. A number that is not the number of a shown category other than the combined category is skipped; a collapsed category can be chosen. A repeated number counts once.
 - Any other input, or a list where every number is skipped, prints `Invalid input. Enter category numbers from the list, separated by commas.` and asks again.
 - One category: the criterion selects from the vocabularies of that category only.
-- Several categories: `N` is split evenly between them in input order, as in S9.4. Each category gives its quota by the criterion from its own vocabularies (S9.1, S9.3); an exercise whose translation was already taken is skipped (S9.2). When a category runs out, the remaining places are filled from the categories in input order, each in the order its criterion gives with no limit on the number of words, until `N` is reached or every one is exhausted. The selection order is by category in input order.
+- Several categories: `N` is split evenly between them in input order, as in S9.4. Each category gives its quota by the criterion from its own vocabularies (S9.1, S9.3); an exercise whose translation was already taken is skipped (S9.2). When a category runs out, the remaining places are filled from the categories in input order, each in the order its criterion gives with no limit on the number of words (Recommended: its four groups one after another, in the order of S9.3), until `N` is reached or every one is exhausted. The selection order is by category in input order.
 
 ## S10. Type shares
 

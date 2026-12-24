@@ -109,7 +109,7 @@ internal sealed class PracticeModule
         }
     }
 
-    public void Interrupt() => StopAndRecord();
+    public void Interrupt() => Record(StopTimer(), null);
 
     private bool PlaysAtStart => _options.AutoPlay && _options.PlayAtStart;
 
@@ -222,18 +222,12 @@ internal sealed class PracticeModule
         }
     }
 
-    private void StopAndRecord() => Record(StopTimer());
-
     private void StopEndAndRecord() => EndAndRecord(StopTimer());
 
     private void EndAndRecord(long seconds)
     {
-        if (!IsRecorded())
-        {
-            _ending?.Invoke()?.Invoke();
-        }
-
-        Record(seconds);
+        var write = IsRecorded() ? null : _ending?.Invoke();
+        Record(seconds, write);
     }
 
     private bool IsRecorded()
@@ -253,7 +247,7 @@ internal sealed class PracticeModule
         }
     }
 
-    private void Record(long seconds)
+    private void Record(long seconds, Action? write)
     {
         lock (_gate)
         {
@@ -262,6 +256,7 @@ internal sealed class PracticeModule
                 return;
             }
 
+            write?.Invoke();
             _recorded = true;
             _record(seconds, _session.AllShown);
         }

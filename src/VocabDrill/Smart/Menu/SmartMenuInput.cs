@@ -3,6 +3,7 @@ namespace VocabDrill;
 internal static class SmartMenuInput
 {
     private const string NewPracticeCommand = "-c";
+    private const string NewPracticeLongCommand = "-combined";
     private const string ToggleCommand = "-t";
     private const string ArchiveCommand = "-a";
 
@@ -20,7 +21,7 @@ internal static class SmartMenuInput
             return new SmartMenuSelection.Statistics();
         }
 
-        if (TextComparison.Matches(NewPracticeCommand, trimmed))
+        if (TextComparison.Matches(NewPracticeCommand, trimmed) || TextComparison.Matches(NewPracticeLongCommand, trimmed))
         {
             return new SmartMenuSelection.NewPractice();
         }

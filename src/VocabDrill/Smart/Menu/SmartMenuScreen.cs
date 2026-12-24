@@ -53,7 +53,7 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
 
     private void PracticeNew()
     {
-        Terminal.Write(ThemeModule.ClearScreenAndScrollback);
+        Terminal.WriteLine(string.Empty);
         for (var index = 0; index < Messages.Criteria.Count; index++)
         {
             Terminal.WriteLine(Messages.Criterion(index + 1, Messages.Criteria[index]));

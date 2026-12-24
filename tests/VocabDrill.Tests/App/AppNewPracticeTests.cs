@@ -19,6 +19,10 @@ public sealed class AppNewPracticeTests : IDisposable
 
     private const string InvalidVocabularies = "Invalid input. Enter vocabulary numbers from the list, separated by commas.\n";
 
+    private const string CategoriesPrompt = "Enter category numbers (all): ";
+
+    private const string InvalidCategories = "Invalid input. Enter category numbers from the list, separated by commas.\n";
+
     private const string InvalidWords = "Invalid input. Enter a number from 1 to 999.\n";
 
     private const string SaveQuestion = "Save this vocabulary? (y/n) ";
@@ -66,7 +70,7 @@ public sealed class AppNewPracticeTests : IDisposable
         WriteSmartConfig();
         AddAnimals();
         _folder.AddDays(_clock, ("cat", Earlier, 3, 0));
-        _terminal.Type("-c").Press(Keys.Enter, Keys.Enter, Keys.Enter).Type("1").Press(Keys.Enter, Keys.Char('n'))
+        _terminal.Type("-c").Press(Keys.Enter, Keys.Enter, Keys.Enter, Keys.Enter).Type("1").Press(Keys.Enter, Keys.Char('n'))
             .Answer("chat", "chien").Press(Keys.Char('n'), Keys.Char('x')).QuitMenu();
 
         CreateApp().Run();
@@ -125,9 +129,10 @@ public sealed class AppNewPracticeTests : IDisposable
     }
 
     [Theory]
+    [InlineData("")]
     [InlineData("1")]
     [InlineData("6")]
-    public void Run_ModeSmartNewPracticeCriterionNumber_AsksNumberOfWords(string criterion)
+    public void Run_ModeSmartNewPracticeCriterionOneToSix_AsksCategoryNumbers(string criterion)
     {
         WriteSmartConfig();
         AddAnimals();
@@ -135,7 +140,133 @@ public sealed class AppNewPracticeTests : IDisposable
 
         CreateApp().Run();
 
-        Assert.Contains(CriterionPrompt + criterion + "\n" + WordsPrompt + MenuClear, _terminal.Output, StringComparison.Ordinal);
+        Assert.Contains(CriterionPrompt + criterion + "\n" + CategoriesPrompt + MenuClear, _terminal.Output, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    [InlineData("1")]
+    [InlineData("2, 1")]
+    public void Run_ModeSmartNewPracticeCategoryNumbers_AsksNumberOfWords(string categories)
+    {
+        WriteSmartConfig();
+        AddCategoryFiles();
+        _terminal.Type("-c").Press(Keys.Enter).Type("1").Press(Keys.Enter).Type(categories).Press(Keys.Enter, Keys.Escape).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(CategoriesPrompt + categories + "\n" + WordsPrompt + MenuClear, _terminal.Output, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("1 2")]
+    [InlineData("1-2")]
+    [InlineData("a")]
+    [InlineData(",1")]
+    [InlineData("3")]
+    [InlineData("9, 0")]
+    public void Run_ModeSmartNewPracticeInvalidCategoryNumbers_PrintsInvalidCategoriesAndPromptsAgain(string categories)
+    {
+        WriteSmartConfig();
+        AddCategoryFiles();
+        _terminal.Type("-c").Press(Keys.Enter).Type("1").Press(Keys.Enter).Type(categories).Press(Keys.Enter, Keys.Escape).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(
+            CategoriesPrompt + categories + "\n" + InvalidCategories + CategoriesPrompt + MenuClear,
+            _terminal.Output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartNewPracticeCombinedCategoryNumber_PrintsInvalidCategoriesAndPromptsAgain()
+    {
+        WriteSmartConfig();
+        AddChosenVocabularies();
+        _terminal.Type("-c").Press(Keys.Enter).Type("1").Press(Keys.Enter).Type("2").Press(Keys.Enter, Keys.Escape).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(CategoriesPrompt + "2\n" + InvalidCategories + CategoriesPrompt + MenuClear, _terminal.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartNewPracticeEscAtCategoryNumbersFromSecondPage_ShowsSmartMenuAtFirstPage()
+    {
+        WriteSmartConfig();
+        _folder.AddPagedFiles();
+        _terminal.Press(Keys.RightArrow).Type("-c").Press(Keys.Enter, Keys.Enter, Keys.Escape).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(CategoriesPrompt + MenuClear + Welcome, _terminal.Output, StringComparison.Ordinal);
+        Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence, LastMenuScreen(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartNewPracticeOneCategory_PracticesOnlyItsWords()
+    {
+        WriteSmartConfig();
+        AddCategoryFiles();
+        StartCategoryPractice("5", "2").Answer("hibou").Press(Keys.Char('n'), Keys.Char('x')).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(
+            ShufflePrompt + "n\n" + ClearScreen + Correct("owl", "hibou") + Congratulations,
+            _terminal.Output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartNewPracticeCollapsedCategory_PracticesItsWords()
+    {
+        WriteSmartConfig();
+        AddCategoryFiles();
+        _terminal.Type("-t 2").Press(Keys.Enter);
+        StartCategoryPractice("5", "2").Answer("hibou").Press(Keys.Char('n'), Keys.Char('x')).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(
+            ShufflePrompt + "n\n" + ClearScreen + Correct("owl", "hibou") + Congratulations,
+            _terminal.Output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartNewPracticeSeveralCategoriesWeakest_PracticesTheirWordsGroupedInInputOrder()
+    {
+        WriteSmartConfig();
+        AddCategoryFiles();
+        _folder.AddDays(_clock, ("cat", Earlier, 1, 3), ("water", Earlier, 3, 1), ("bread", Earlier, 1, 1), ("owl", Earlier, 3, 1));
+        StartCategoryPractice("2", "2, 1").Answer("hibou", "pain", "eau").Press(Keys.Char('n'), Keys.Char('x')).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(
+            ShufflePrompt + "n\n" + ClearScreen + Correct("owl", "hibou") + Correct("bread", "pain") + Correct("water", "eau") + Congratulations,
+            _terminal.Output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartNewPracticeEmptyCategoryNumbers_PracticesWordsOfEveryCategoryAndWithoutCategory()
+    {
+        WriteSmartConfig();
+        AddCategoryFiles();
+        _folder.AddDays(_clock, ("cat", Earlier, 1, 3), ("water", Earlier, 3, 1), ("bread", Earlier, 1, 1), ("owl", Earlier, 3, 2));
+        StartCategoryPractice("2", string.Empty).Answer("chat", "pain", "hibou", "eau").Press(Keys.Char('n'), Keys.Char('x')).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(
+            ShufflePrompt + "n\n" + ClearScreen
+            + Correct("cat", "chat") + Correct("bread", "pain") + Correct("owl", "hibou") + Correct("water", "eau") + Congratulations,
+            _terminal.Output,
+            StringComparison.Ordinal);
     }
 
     [Fact]
@@ -321,11 +452,11 @@ public sealed class AppNewPracticeTests : IDisposable
     {
         WriteSmartConfig(sessionWordsAmount: 12);
         AddAnimals();
-        _terminal.Type("-c").Press(Keys.Enter, Keys.Enter, Keys.Escape).QuitMenu();
+        _terminal.Type("-c").Press(Keys.Enter, Keys.Enter, Keys.Enter, Keys.Escape).QuitMenu();
 
         CreateApp().Run();
 
-        Assert.Contains(CriterionPrompt + "\nEnter the number of words (12): " + MenuClear, _terminal.Output, StringComparison.Ordinal);
+        Assert.Contains(CategoriesPrompt + "\nEnter the number of words (12): " + MenuClear, _terminal.Output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -333,7 +464,7 @@ public sealed class AppNewPracticeTests : IDisposable
     {
         WriteSmartConfig(sessionWordsAmount: 1);
         AddWeakestAnimals();
-        _terminal.Type("-c").Press(Keys.Enter).Type("2").Press(Keys.Enter, Keys.Enter).Type("1").Press(Keys.Enter, Keys.Char('n'))
+        _terminal.Type("-c").Press(Keys.Enter).Type("2").Press(Keys.Enter, Keys.Enter, Keys.Enter).Type("1").Press(Keys.Enter, Keys.Char('n'))
             .Answer("chien").Press(Keys.Char('n'), Keys.Char('x')).QuitMenu();
 
         CreateApp().Run();
@@ -383,7 +514,7 @@ public sealed class AppNewPracticeTests : IDisposable
     {
         WriteSmartConfig();
         AddAnimals();
-        _terminal.Type("-c").Press(Keys.Enter, Keys.Enter).Type(words).Press(Keys.Enter, Keys.Escape).QuitMenu();
+        _terminal.Type("-c").Press(Keys.Enter, Keys.Enter, Keys.Enter).Type(words).Press(Keys.Enter, Keys.Escape).QuitMenu();
 
         CreateApp().Run();
 
@@ -410,7 +541,7 @@ public sealed class AppNewPracticeTests : IDisposable
     {
         WriteSmartConfig();
         AddAnimals();
-        _terminal.Type("-c").Press(Keys.Enter, Keys.Enter, Keys.Enter).Type("0").Press(Keys.Enter, Keys.Escape).QuitMenu();
+        _terminal.Type("-c").Press(Keys.Enter, Keys.Enter, Keys.Enter, Keys.Enter).Type("0").Press(Keys.Enter, Keys.Escape).QuitMenu();
 
         CreateApp().Run();
 
@@ -425,7 +556,7 @@ public sealed class AppNewPracticeTests : IDisposable
     {
         WriteSmartConfig();
         _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
-        _terminal.Type("-c").Press(Keys.Enter, Keys.Enter, Keys.Enter).Type("2").Press(Keys.Enter, Keys.Char('n'))
+        _terminal.Type("-c").Press(Keys.Enter, Keys.Enter, Keys.Enter, Keys.Enter).Type("2").Press(Keys.Enter, Keys.Char('n'))
             .Answer("chat", "chat").Press(Keys.Char('n'), Keys.Char('x')).QuitMenu();
 
         CreateApp().Run();
@@ -435,9 +566,10 @@ public sealed class AppNewPracticeTests : IDisposable
 
     [Theory]
     [InlineData(0, CriterionPrompt)]
-    [InlineData(1, WordsPrompt)]
-    [InlineData(2, RepetitionsPrompt)]
-    [InlineData(3, ShufflePrompt)]
+    [InlineData(1, CategoriesPrompt)]
+    [InlineData(2, WordsPrompt)]
+    [InlineData(3, RepetitionsPrompt)]
+    [InlineData(4, ShufflePrompt)]
     public void Run_ModeSmartNewPracticeEscAtStep_ClearsScreenAndShowsSmartMenu(int answered, string prompt)
     {
         WriteSmartConfig();
@@ -454,7 +586,7 @@ public sealed class AppNewPracticeTests : IDisposable
 
     [Theory]
     [InlineData(0)]
-    [InlineData(3)]
+    [InlineData(4)]
     public void Run_ModeSmartNewPracticeEscAtStep_AddsNoSession(int answered)
     {
         WriteSmartConfig();
@@ -505,7 +637,7 @@ public sealed class AppNewPracticeTests : IDisposable
     }
 
     [Fact]
-    public void Run_ModeSmartNewPracticeEmptySelectionThenOtherCriterion_ContinuesWithNumberOfWords()
+    public void Run_ModeSmartNewPracticeEmptySelectionThenOtherCriterion_ContinuesWithCategoryNumbers()
     {
         WriteSmartConfig();
         AddAnimals();
@@ -513,7 +645,7 @@ public sealed class AppNewPracticeTests : IDisposable
 
         CreateApp().Run();
 
-        Assert.Contains("No words to practice.\n" + CriterionPrompt + "5\n" + WordsPrompt + MenuClear, _terminal.Output, StringComparison.Ordinal);
+        Assert.Contains("No words to practice.\n" + CriterionPrompt + "5\n" + CategoriesPrompt + MenuClear, _terminal.Output, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -950,8 +1082,13 @@ public sealed class AppNewPracticeTests : IDisposable
 
     private ScriptedTerminal StartWeakestPractice(string words) => StartPractice("2", words);
 
-    private ScriptedTerminal StartPractice(string criterion, string words) =>
-        _terminal.Type("-c").Press(Keys.Enter).Type(criterion).Press(Keys.Enter).Type(words).Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Char('n'));
+    private ScriptedTerminal StartPractice(string criterion, string words) => StartPractice(criterion, string.Empty, words);
+
+    private ScriptedTerminal StartCategoryPractice(string criterion, string categories) => StartPractice(criterion, categories, "20");
+
+    private ScriptedTerminal StartPractice(string criterion, string categories, string words) =>
+        _terminal.Type("-c").Press(Keys.Enter).Type(criterion).Press(Keys.Enter).Type(categories).Press(Keys.Enter).Type(words).Press(Keys.Enter)
+            .Type("1").Press(Keys.Enter, Keys.Char('n'));
 
     private ScriptedTerminal FinishWeakestWordInSixtyFiveSeconds() =>
         StartWeakestPractice("1")
@@ -961,12 +1098,12 @@ public sealed class AppNewPracticeTests : IDisposable
             .Answer("en");
 
     private ScriptedTerminal PracticeEmptySelection() =>
-        _terminal.Type("-c").Press(Keys.Enter).Type("6").Press(Keys.Enter, Keys.Enter).Type("1").Press(Keys.Enter, Keys.Char('n'));
+        _terminal.Type("-c").Press(Keys.Enter).Type("6").Press(Keys.Enter, Keys.Enter, Keys.Enter).Type("1").Press(Keys.Enter, Keys.Char('n'));
 
     private ScriptedTerminal AnswerSteps(int answered)
     {
         _terminal.Type("-c").Press(Keys.Enter);
-        string[] answers = ["5", "", "1"];
+        string[] answers = ["5", "", "", "1"];
         foreach (var answer in answers.Take(answered))
         {
             _terminal.Type(answer).Press(Keys.Enter);

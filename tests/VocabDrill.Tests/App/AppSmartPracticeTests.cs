@@ -252,7 +252,7 @@ public sealed class AppSmartPracticeTests : IDisposable
     {
         WriteSmartConfig();
         AddCatWithRecording();
-        _terminal.Type("-c").Press(Keys.Enter).Type("5").Press(Keys.Enter).Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Char('n'))
+        _terminal.Type("-c").Press(Keys.Enter).Type("5").Press(Keys.Enter, Keys.Enter).Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Char('n'))
             .Type("pp").Type("chat").Press(Keys.Enter, Keys.Char('n'), Keys.Char('x')).QuitMenu();
 
         CreateApp().Run();

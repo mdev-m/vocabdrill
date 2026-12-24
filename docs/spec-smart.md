@@ -318,7 +318,7 @@ The share of a source vocabulary is the part of the saved exercises that belong 
 - The largest share < 25 %: `Combined {N}`.
 - Otherwise: `{A} and {B} Combined {N}`, with the two first sources.
 
-`{A}` and `{B}` are the current names of the sources. `{N}` is 1 more than the largest number of an existing combined vocabulary (archived ones included) with the same name before the number, or 1.
+`{A}` and `{B}` are the current names of the sources. `{N}` is 1 more than the largest number of an existing combined vocabulary (archived ones included) with the same name before the number (§5.6), or 1.
 
 ## S12. Statistics in Smart mode
 

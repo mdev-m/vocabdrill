@@ -6,6 +6,21 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Smart mode. vocabdrill records every answer for its word and shows each word list as a vocabulary in the smart menu, with its number of words, its success rate, and the day it was last practiced. The success rate of a word is the share of correct answers over the last 30 days on which it was practiced; a row turns the Success color when its rate reaches `SuccessRateForSuccess`. Categories are numbered in the smart menu.
+- A new practice: type `-c` at the smart menu, choose a criterion (Recommended, Weakest, Least practiced, Not practiced for long, New only, or Review known) and a number of words, and vocabdrill picks the words from all word lists that are not archived. At the end, `Save this vocabulary? (y/n)` saves the words as a combined vocabulary in the `COMBINED` category, named after the lists they come from, such as `fruit and rooms Combined 1`.
+- At the smart menu, `-t NUMBER` or `-t NAME` collapses or expands a category, `-a NUMBER` archives a combined vocabulary, and `-s` shows the statistics screen.
+- Smart mode keeps its data in a local SQLite database, `.vocabdrill/vocabdrill.db`, built into vocabdrill: nothing is installed and no internet connection is needed. Each day a copy goes to `.vocabdrill/backups/`, and the 5 newest copies are kept; a damaged database is set aside and replaced by the newest good copy.
+- Word lists stay the source of the words: each time the smart menu is shown, vocabdrill updates the database from `content/`. A word keeps its statistics when you correct its original or its translation; a file moved into `content/Archive/` archives its vocabulary; a file that cannot be read keeps its last good words and shows its error above the smart menu.
+- New settings in `configuration/config.json`: `Mode` (`"Simple"`, `"Smart"`, or `"Both"`, default `"Smart"`), `SessionWordsAmount` (the suggested number of words of a new practice, 1–999, default `20`), and `SuccessRateForSuccess` (0–100, default `80`). They are added at the end of the file when missing. With `"Mode": "Both"`, vocabdrill asks for a mode at every start, and Esc at either menu returns to that question.
+
+### Changed
+
+- vocabdrill 1.x is now Simple mode, unchanged: it keeps its progress in `.vocabdrill/statistics.json` and never opens the database.
+- After an update, a configuration without `Mode` opens Smart mode. Set `"Mode": "Simple"` to keep the 1.x menu. The demo configuration of a first install sets `"Mode": "Both"`.
+- In Smart mode, today, week, and total practice time add the practice time of Smart mode to the time in `statistics.json`; Smart mode never writes `statistics.json`.
+
 ## [1.14.0] - 2026-12-17
 
 ### Changed

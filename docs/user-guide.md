@@ -4,11 +4,16 @@ Each section below shows how to do one task. For the exact rules behind them, se
 
 All paths are relative to the vocabdrill folder: after a [quick install](../README.md#quick-install), `~/vocabdrill` on macOS and `%USERPROFILE%\vocabdrill` on Windows.
 
+- [Choose Simple or Smart mode](#choose-simple-or-smart-mode)
 - [Add a word list](#add-a-word-list)
 - [Add notes and tips to a word list](#add-notes-and-tips-to-a-word-list)
 - [Show tips without asking](#show-tips-without-asking)
 - [Organize word lists into categories](#organize-word-lists-into-categories)
 - [Archive a word list](#archive-a-word-list)
+- [Practice the words you need most](#practice-the-words-you-need-most)
+- [Save a practice as a combined vocabulary](#save-a-practice-as-a-combined-vocabulary)
+- [Collapse a category in the smart menu](#collapse-a-category-in-the-smart-menu)
+- [Archive a combined vocabulary](#archive-a-combined-vocabulary)
 - [Practice another language](#practice-another-language)
 - [Choose a voice](#choose-a-voice)
 - [Hear each word as it appears](#hear-each-word-as-it-appears)
@@ -20,9 +25,31 @@ All paths are relative to the vocabdrill folder: after a [quick install](../READ
 - [Change the theme](#change-the-theme)
 - [Create your own theme](#create-your-own-theme)
 - [Change the default number of repetitions](#change-the-default-number-of-repetitions)
+- [Change the number of words and when a word is known](#change-the-number-of-words-and-when-a-word-is-known)
+- [See your practice time by day](#see-your-practice-time-by-day)
 - [Reset progress](#reset-progress)
 - [Move vocabdrill to another folder or computer](#move-vocabdrill-to-another-folder-or-computer)
 - [Fix common problems](#fix-common-problems)
+
+## Choose Simple or Smart mode
+
+vocabdrill has two modes. Simple mode is the menu of word lists of vocabdrill 1.x: you pick a list and drill it, and the menu counts your completions. Smart mode records every answer, shows a success rate for each list, and builds practices from the words you need most.
+
+1. In `configuration/config.json`, set `Mode`:
+
+   ```json
+   "Mode": "Both"
+   ```
+
+   - `"Simple"`: vocabdrill opens the menu of word lists.
+   - `"Smart"`: vocabdrill opens the smart menu.
+   - `"Both"`: vocabdrill asks at every start. Type `1` for Simple or `2` for Smart and press Enter.
+
+2. Restart vocabdrill.
+
+Without a `Mode` line, vocabdrill uses Smart mode and adds `"Mode": "Smart"` to the file. The install script sets `"Mode": "Both"` on a first install. In `Both`, Esc at either menu returns to the mode screen; Esc there asks whether to quit.
+
+Both modes use the same word lists. Simple mode keeps its progress in `.vocabdrill/statistics.json` and never opens the database; Smart mode keeps its progress in `.vocabdrill/vocabdrill.db`. See [Modes](reference.md#modes).
 
 ## Add a word list
 
@@ -39,9 +66,11 @@ All paths are relative to the vocabdrill folder: after a [quick install](../READ
 
 3. Save the file as plain text in UTF-8.
 
-The file name, without `.txt`, is the name shown in the menu. The menu reads `content/` every time it is shown, so you can add files while vocabdrill is running: press F5 or Control-R at the menu to show them. On a Mac keyboard F5 is fn-F5, unless the function keys are set as standard function keys in System Settings > Keyboard.
+The file name, without `.txt`, is the name shown in the menu and in the smart menu. Both menus read `content/` every time they are shown, so you can add files while vocabdrill is running: press F5 or Control-R at the menu to show them. On a Mac keyboard F5 is fn-F5, unless the function keys are set as standard function keys in System Settings > Keyboard.
 
 vocabdrill adds a line such as `# vocabdrill-id: 7f3a9c2e` at the top of each file. Keep it: it links your progress to the file, even after you rename or move it.
+
+Edit your word lists, not the database: in Smart mode, vocabdrill updates the database from the files each time the smart menu is shown. A word whose original or translation you correct keeps its statistics. When an AI assistant or another tool creates word lists for you, let it write `.txt` files in `content/` too, never the database.
 
 ## Add notes and tips to a word list
 
@@ -86,9 +115,63 @@ Files in deeper folders, such as `French/food/fruit.txt`, belong to the top-leve
 
 A folder without word lists is not shown.
 
+The smart menu shows the same categories, numbered: `1. FRENCH`. The numbers are used to [collapse a category](#collapse-a-category-in-the-smart-menu).
+
 ## Archive a word list
 
 Move the file into `content/Archive/`. Files in `Archive/` are not shown in the menu, and their progress is kept. To bring a file back, move it out of `Archive/`.
+
+In Smart mode, the archived list is not shown in the smart menu, and a new practice does not pick its words. Combined vocabularies that hold its words keep them.
+
+## Practice the words you need most
+
+In Smart mode, a new practice picks words from all your word lists by how well you know them.
+
+1. At `Enter a vocabulary name or number:`, type `-c` and press Enter.
+2. At `Enter a criterion number (1):`, choose what to practice and press Enter:
+
+   ```
+   1. Recommended: a mix of weak, long unpracticed, new, and well-known words
+   2. Weakest: words with the lowest success rate, new words excluded
+   3. Least practiced: words with the fewest answers, new words excluded
+   4. Not practiced for long: words with the oldest last practice, new words excluded
+   5. New only: words you do not know yet
+   6. Review known: well-known words not practiced for the longest time
+   ```
+
+   Press Enter alone for `1`, a good choice for every day.
+
+3. At `Enter the number of words (20):`, press Enter, or type a number from 1 to 999.
+4. Answer the repetitions and shuffle questions as usual.
+
+Words from archived lists are not picked, and a word whose translation was already picked is skipped. If no word matches, for example `Weakest` before your first practice, vocabdrill shows `No words to practice.` and asks for a criterion again. Press Esc at any question to return to the smart menu. See [New practice](reference.md#new-practice).
+
+## Save a practice as a combined vocabulary
+
+A new practice can be kept, to practice the same words again later.
+
+1. Start a [new practice](#practice-the-words-you-need-most) and practice it to the end, or end it with Esc and `y`.
+2. At `Save this vocabulary? (y/n)`, press `y`.
+
+The words are saved as a combined vocabulary in the `COMBINED` category, at the end of the smart menu, named after the lists most of its words come from, for example `fruit and rooms Combined 1`. The category is collapsed at first: [expand it](#collapse-a-category-in-the-smart-menu) to see and select the vocabulary.
+
+A combined vocabulary shares its words with your word lists: answers in its practice count for those words, and when you fix a word in its file, the combined vocabulary shows the fix. See [Combined vocabularies](reference.md#combined-vocabularies).
+
+## Collapse a category in the smart menu
+
+To hide the lists of a category you are not working on:
+
+1. Find the category number in its line in the smart menu, for example `2` in `2. NATURE`.
+2. Type `-t 2` and press Enter. A category name works too: `-t nature`.
+
+Only the category line stays. Its lists have no numbers and cannot be selected until you expand the category with the same command. The `COMBINED` category is collapsed until you expand it once.
+
+## Archive a combined vocabulary
+
+1. [Expand](#collapse-a-category-in-the-smart-menu) the `COMBINED` category.
+2. Type `-a` and the number of the combined vocabulary, for example `-a 16`, and press Enter.
+
+The combined vocabulary is no longer shown; the words and their answers stay in your word lists. In 2.0 an archived combined vocabulary cannot be shown again. To archive a word list, [move its file](#archive-a-word-list) instead.
 
 ## Practice another language
 
@@ -273,23 +356,36 @@ In `configuration/config.json`, set `WordRepetitionsAmount` to a number from 1 t
 
 To change after how many completions a list is shown in the Success color, set `FileCompletionsForSuccess` to a number from 1 to 99.
 
+## Change the number of words and when a word is known
+
+In `configuration/config.json`:
+
+- `SessionWordsAmount`, a number from 1 to 999, is the number of words suggested for a [new practice](#practice-the-words-you-need-most). The default is 20.
+- `SuccessRateForSuccess`, a number from 0 to 100, is the success rate in percent from which a word counts as known and a row of the smart menu is shown in the Success color. The default is 80.
+
+If your file has no such lines, start vocabdrill once: it adds them with their defaults. Restart vocabdrill after a change.
+
 ## See your practice time by day
 
 At `Enter a file name or number:`, type `-s` (or `-statistics`) and press Enter. The statistics screen lists every day you practiced, newest first, with its weekday, so you can see your rhythm: an hour every weekday, or three hours on Saturday. Press → and ← to see older days, 30 per page, and Esc or Enter to return to the menu.
 
+In Smart mode, type `-s` at `Enter a vocabulary name or number:`. The screen then adds the time of Smart mode practices to the time in `statistics.json`. Simple mode shows only the time in `statistics.json`.
+
 ## Reset progress
 
-To reset all progress, quit vocabdrill and delete `.vocabdrill/statistics.json`:
+To reset all progress, quit vocabdrill and delete `.vocabdrill/statistics.json` and `.vocabdrill/vocabdrill.db`:
 
 ```sh
-rm ~/vocabdrill/.vocabdrill/statistics.json
+rm ~/vocabdrill/.vocabdrill/statistics.json ~/vocabdrill/.vocabdrill/vocabdrill.db
 ```
 
-To reset one word list, delete its `# vocabdrill-id:` line. vocabdrill then treats it as a new file and gives it a new ID.
+`statistics.json` holds the progress of Simple mode and the practice time before 2.0; `vocabdrill.db` holds the answers, practice time, and combined vocabularies of Smart mode. vocabdrill creates an empty database the next time you use Smart mode. The daily copies in `.vocabdrill/backups/` are not touched.
+
+To reset one word list, delete its `# vocabdrill-id:` line. vocabdrill then treats it as a new file and gives it a new ID; in Smart mode it becomes a new vocabulary without answers.
 
 ## Move vocabdrill to another folder or computer
 
-Copy the whole vocabdrill folder, including the `.vocabdrill` folder (hidden on macOS). vocabdrill finds everything relative to its own location. The folder works the same on macOS and Windows, apart from the executable: copy word lists, `configuration`, and `.vocabdrill` into a vocabdrill folder installed on the other system.
+Copy the whole vocabdrill folder, including the `.vocabdrill` folder (hidden on macOS), which holds your progress and the Smart mode database. Quit vocabdrill first. vocabdrill finds everything relative to its own location. The folder works the same on macOS and Windows, apart from the executable: copy word lists, `configuration`, and `.vocabdrill` into a vocabdrill folder installed on the other system.
 
 If you installed with the install script, `~/.local/bin/vocabdrill` still points to the old folder. Link it again:
 
@@ -300,6 +396,10 @@ ln -sf NEW_FOLDER/vocabdrill ~/.local/bin/vocabdrill
 Replace `NEW_FOLDER` with the full path of the new folder. On Windows, the install script added `%USERPROFILE%\vocabdrill` to your `PATH`; run `.\vocabdrill.exe` in the new folder, or add the new folder to your `PATH` in **Settings > System > About > Advanced system settings > Environment Variables**.
 
 ## Fix common problems
+
+### vocabdrill opens the smart menu after an update
+
+A configuration from vocabdrill 1.x has no `Mode`, so vocabdrill uses Smart mode, the default of 2.0. To keep the menu of word lists, set `"Mode": "Simple"` in `configuration/config.json`; to choose at every start, set `"Mode": "Both"`. See [Choose Simple or Smart mode](#choose-simple-or-smart-mode).
 
 ### `zsh: command not found: vocabdrill`
 
@@ -340,3 +440,11 @@ Line `N` of the file does not have exactly two parts separated by a Tab: an orig
 ### `The file must be UTF-8 encoded.`
 
 Save the file again as UTF-8.
+
+### A line such as `French/food.txt: Invalid file structure on line 3. …` above the smart menu
+
+The file cannot be read. Its vocabulary keeps the words it had before, so you lose no statistics. Fix the file as the message says, then press F5 or Control-R: the line disappears.
+
+### `The database was created by a newer version of vocabdrill. Press Enter to exit.`
+
+The database was written by a newer version of vocabdrill, for example when you copied the vocabdrill folder from a computer with a newer version. Install the latest version. vocabdrill does not change the database.

@@ -2,13 +2,19 @@
 
 - [Folder layout](#folder-layout)
 - [Word list files](#word-list-files)
+- [Modes](#modes)
 - [Menu](#menu)
+- [Smart menu](#smart-menu)
+- [New practice](#new-practice)
+- [Combined vocabularies](#combined-vocabularies)
 - [Answer checking](#answer-checking)
 - [Keys](#keys)
 - [Configuration](#configuration)
 - [Themes](#themes)
 - [Voices](#voices)
 - [Progress](#progress)
+- [Smart mode progress](#smart-mode-progress)
+- [Database](#database)
 - [Messages](#messages)
 
 ## Folder layout
@@ -25,10 +31,12 @@ configuration/
   config.json           settings
   themes/*.json         built-in and custom themes
 .vocabdrill/            hidden on macOS; data you don't edit
-  statistics.json       progress
+  statistics.json       progress of Simple mode
+  vocabdrill.db         progress of Smart mode, see Database
+  backups/              daily copies of vocabdrill.db
 ```
 
-When `content/` is missing, vocabdrill creates it. At every start, each missing or invalid built-in theme file is recreated, so all ten built-in themes are in `configuration/themes/`.
+When `content/` is missing, vocabdrill creates it. `vocabdrill.db` and `backups/` are created the first time you use Smart mode. At every start, each missing or invalid built-in theme file is recreated, so all ten built-in themes are in `configuration/themes/`.
 
 ## Word list files
 
@@ -118,7 +126,36 @@ Un boulang[é] (a baker)	un boulanger
 - When the word appears, vocabdrill checks that the file exists. If it does, `pp` and `AutoPlay` play it, even when no voice is available. If it does not, the voice reads the word as usual (see [Spoken side](#spoken-side) and [Voices](#voices)), and without a voice there is no sound.
 - Recordings are not listed in the menu. Keep a list with recordings in a folder of its own inside a category, for example `content/Pronunciation/sound-e/sound-e.txt` with its `.wav` files; a folder directly in `content/` would show as a category of its own.
 
+## Modes
+
+`Mode` in `config.json` sets what vocabdrill shows after it starts:
+
+| Mode | At startup |
+|---|---|
+| `Simple` | The [menu](#menu) of word lists, as in vocabdrill 1.x. Progress is kept in `statistics.json`; the database is not opened. |
+| `Smart` (the default) | The [smart menu](#smart-menu) of vocabularies, with a success rate for every word, kept in the [database](#database). |
+| `Both` | The mode screen, where you choose one of them. |
+
+The mode screen:
+
+```
+WELCOME TO VOCABDRILL!
+
+1. Simple
+2. Smart
+
+Enter a mode number:
+```
+
+Type `1` or `2` and press Enter. Any other input shows `Invalid input. Enter 1 or 2.` Esc asks `Quit vocabdrill? (y/n)`: `y` quits, `n` shows the mode screen again.
+
+In `Both`, Esc at the menu or at the smart menu returns to the mode screen without a question. In `Simple` and `Smart`, Esc there asks `Quit vocabdrill? (y/n)`.
+
+In `Both`, the messages about the theme, the window width, and the voice are shown above the mode screen, and not again on the menu.
+
 ## Menu
+
+This is the menu of Simple mode. For Smart mode, see [Smart menu](#smart-menu).
 
 The menu lists:
 
@@ -159,6 +196,114 @@ At `Shuffle the words? (Y/n)`, press Enter or `y` to show the words in random or
 - Random order: a word is picked at random from those still in the practice, never the same word twice in a row while others remain.
 - File order: the words follow the file from top to bottom. After a wrong or empty answer the same word is shown again until you answer it correctly; after the last word the practice starts again from the top with the words still in it.
 
+## Smart menu
+
+In Smart mode each word list is a vocabulary. The smart menu lists them with their success rates:
+
+```
+WELCOME TO VOCABDRILL!
+
+No.    Vocabulary                                 Words  Success  Last practiced
+________________________________________________________________________________
+1      body                                       13     0%
+2      clothes                                    12     85%      2026-12-20
+=================================== 1. HOME ====================================
+3      bathroom                                   11     41%      2026-12-22
+================================= 2. COMBINED ==================================
+
+Today practice time: 35 minutes
+Week practice time: 2 hours, 10 minutes
+Total practice time: 25 hours, 20 minutes
+Enter a vocabulary name or number:
+```
+
+Vocabularies are listed and numbered as in the [menu](#menu): lists directly in `content/` first, then each category. After them comes the `COMBINED` category with your [combined vocabularies](#combined-vocabularies), sorted by name. Each category line holds a category number, used by `-t` below. A category without vocabularies to show is hidden, and so are lists in `content/Archive/` and lists whose file was deleted.
+
+| Column | Content |
+|---|---|
+| No. | The number to type to select the vocabulary |
+| Vocabulary | The file name without `.txt`, or the name of a combined vocabulary; names longer than 41 characters are cut to 40 characters plus `…` |
+| Words | Number of words |
+| Success | The [success rate](#smart-mode-progress) of the vocabulary, as a whole percent rounded down |
+| Last practiced | The last day any of its words was practiced, `yyyy-MM-dd`; empty when never |
+
+A row is shown in the Success color when its success rate reaches `SuccessRateForSuccess` (80 % by default). Without vocabularies the list shows `No vocabularies found. Add .txt files to the content folder.`
+
+A collapsed category shows only its category line. Its vocabularies have no numbers and cannot be selected, by number or by name, until you expand it. The `COMBINED` category is collapsed when it is created.
+
+Pages, the arrow keys, F5 or Control-R, and the practice time lines work as in the menu. Each time the smart menu is shown, vocabdrill first reads `content/` and updates the database from your word lists, see [Database](#database).
+
+### Selecting a vocabulary
+
+At `Enter a vocabulary name or number:` the input is matched in this order:
+
+1. A number from 1 to the last vocabulary number selects that vocabulary.
+2. Otherwise, a command, in any case:
+
+   | Command | Action |
+   |---|---|
+   | `-s` or `-statistics` | Opens the [statistics screen](#statistics-screen) |
+   | `-c` | Starts a [new practice](#new-practice) |
+   | `-t NUMBER` or `-t NAME` | Collapses the category with that category number or name, or expands it when it is collapsed, and shows the smart menu from its first page |
+   | `-a NUMBER` | Archives the combined vocabulary with that number and shows the smart menu from its first page |
+
+   Put one or more spaces between a command and its argument. A number is tried before a name.
+3. Otherwise, the input is compared with vocabulary names by the rules of [Answer checking](#answer-checking). When several vocabularies have that name, vocabdrill lists their numbers and asks for a number.
+
+`-a` archives only combined vocabularies; for a word list, it shows `Only a combined vocabulary can be archived here. Move a file to content/Archive to archive it.` An archived combined vocabulary is not shown again.
+
+### Practice of a vocabulary
+
+After you select a vocabulary, `Enter repetitions per word (N):` and `Shuffle the words? (Y/n)` work as in Simple mode, and the practice runs as in Simple mode. The words of a word list come in file order when you answer `n`; the words of a combined vocabulary in its own order.
+
+Every answer is recorded for its word, see [Smart mode progress](#smart-mode-progress). Smart mode has no completions. A vocabulary without words shows `No words to practice.`
+
+## New practice
+
+Type `-c` at `Enter a vocabulary name or number:` to practice words picked from all your word lists by their statistics.
+
+1. The criterion: vocabdrill lists the criteria below and asks `Enter a criterion number (1):`. Press Enter for 1, or type a number from 1 to 6.
+2. The number of words: `Enter the number of words (N):`, where `N` is `SessionWordsAmount` (20 by default). Press Enter for `N`, or type a number from 1 to 999.
+3. `Enter repetitions per word (N):` and `Shuffle the words? (Y/n)`, as in the [menu](#repetitions). With `n` the words come in the order they were picked.
+
+Esc at any of these steps returns to the smart menu.
+
+| No. | Criterion | Words picked |
+|---|---|---|
+| 1 | `Recommended: a mix of weak, long unpracticed, new, and well-known words` | 40 % of the words as by criterion 2, 30 % as by criterion 4, 20 % as by criterion 5, and 10 % known words in random order; when a group runs out, the other groups fill its places |
+| 2 | `Weakest: words with the lowest success rate, new words excluded` | Words above 0 %, lowest success rate first |
+| 3 | `Least practiced: words with the fewest answers, new words excluded` | Words above 0 %, fewest answers of all time first |
+| 4 | `Not practiced for long: words with the oldest last practice, new words excluded` | Words above 0 %, oldest last practice first |
+| 5 | `New only: words you do not know yet` | Words at 0 %, in random order |
+| 6 | `Review known: well-known words not practiced for the longest time` | Known words, oldest last practice first |
+
+A new word is a word with a success rate of 0 %: one never answered, or never answered correctly in its last 30 days of practice. A known word has a success rate of at least `SuccessRateForSuccess`. Words with equal values come in random order.
+
+- Words are picked from every word list that is not in `content/Archive/`, including lists in collapsed categories. Combined vocabularies add no words of their own.
+- A word whose translation equals the translation of a word already picked is skipped, so the same answer is not asked twice.
+- When fewer words match, all of them are practiced. When none match, vocabdrill shows `No words to practice.` and asks for the criterion again.
+
+After `Practice time` at the end of the practice, or after you end it with Esc and `y`, vocabdrill asks `Save this vocabulary? (y/n)`. `y` saves the picked words as a [combined vocabulary](#combined-vocabularies); `n` saves nothing. Then the practice ends as usual.
+
+## Combined vocabularies
+
+A combined vocabulary is a saved new practice. It is listed in the `COMBINED` category of the smart menu and practiced like any other vocabulary.
+
+- It refers to words of your word lists; it does not copy them. An answer in its practice counts for the word in its word list, and a word you change in the file changes in the combined vocabulary too.
+- A word removed from its file, or whose file is deleted, is not shown and not counted; it comes back when the word or the file comes back. A word list moved to `content/Archive/` stays in it.
+- A combined vocabulary without any words left is hidden.
+- In 2.0 it cannot be renamed or deleted; `-a NUMBER` archives it.
+
+Its name is chosen when it is saved, from the word lists its words come from:
+
+| Words of the saved practice | Name |
+|---|---|
+| 75 % or more from one list | `rooms Combined 1` |
+| Less than 25 % from every list | `Combined 1` |
+| Otherwise | `fruit and rooms Combined 1`, after the two lists with the most words |
+
+The number is one more than the highest number already used with the same name, archived combined vocabularies included.
+
 ## Answer checking
 
 An answer is correct when it equals the translation after both are:
@@ -185,14 +330,20 @@ Accents count: `e`, `é`, `è`, and `ê` are different letters, as are `c` and `
 | Menu | ← / → | Previous or next page, when the input is empty |
 | Menu | F5 or Control-R | Reads `content/` and progress again and shows the menu from its first page; clears the typed text. On a Mac keyboard F5 is fn-F5, unless the function keys are set as standard function keys |
 | Menu | `-s` or `-statistics`, then Enter | Opens the statistics screen |
-| Menu | Esc | Asks `Quit vocabdrill? (y/n)`: `y` quits, `n` shows the menu again from its first page |
+| Menu | Esc | Asks `Quit vocabdrill? (y/n)`: `y` quits, `n` shows the menu again from its first page; with `"Mode": "Both"`, returns to the mode screen |
+| Mode screen | Enter | Opens the menu for `1` or the smart menu for `2` |
+| Mode screen | Esc | Asks `Quit vocabdrill? (y/n)`: `y` quits, `n` shows the mode screen again |
+| Smart menu | Enter, ← / →, F5 or Control-R, Esc | As at the menu |
+| Smart menu | `-c`, `-t`, `-a`, `-s`, then Enter | See [Selecting a vocabulary](#selecting-a-vocabulary) |
+| New practice | Esc | At the criterion or the number of words, returns to the smart menu |
+| Save question | `y` or `n` | Saves the new practice as a combined vocabulary, or not |
 | Statistics screen | ← / → | Previous or next page |
-| Statistics screen | Esc or Enter | Returns to the menu, at its first page |
+| Statistics screen | Esc or Enter | Returns to the menu or the smart menu, at its first page |
 | Repetitions | Enter | Accepts the typed or suggested number |
-| Repetitions | Esc | Returns to the file prompt |
+| Repetitions | Esc | Returns to the file or vocabulary prompt; in a new practice, to the smart menu |
 | Shuffle question | Enter or `y` | Random order |
 | Shuffle question | `n` | File order |
-| Shuffle question | Esc | Returns to the file prompt |
+| Shuffle question | Esc | Returns to the file or vocabulary prompt; in a new practice, to the smart menu |
 | Practice | Enter | Checks the answer; on empty input, shows the correct answer |
 | Practice | `p` `p` | On empty input: reads the translation aloud, or the original when the file says so (lower-case `p`, twice in a row) |
 | Practice | `t` `t` | On empty input: shows the word's tip, when it has one and it is not shown yet (lower-case `t`, twice in a row) |
@@ -218,7 +369,10 @@ Other keys, such as Tab, ↑, and ↓, are ignored.
   "AutoPlay": false,
   "PlayAtStart": true,
   "DisplayVocabularyOnStart": true,
-  "AutoTips": false
+  "AutoTips": false,
+  "Mode": "Smart",
+  "SessionWordsAmount": 20,
+  "SuccessRateForSuccess": 80
 }
 ```
 
@@ -233,10 +387,13 @@ Other keys, such as Tab, ↑, and ↓, are ignored.
 | `PlayAtStart` | `true` or `false`, without quotes; optional, `true` when missing | With `AutoPlay`: `true` speaks when the word appears, `false` after you answer; no effect without `AutoPlay` |
 | `DisplayVocabularyOnStart` | `true` or `false`, without quotes; optional, `true` when missing | Show every word of the list with its translation before the first word |
 | `AutoTips` | `true` or `false`, without quotes; optional, `false` when missing | Show each word's tip as soon as the word appears, instead of on `tt` |
+| `Mode` | `"Simple"`, `"Smart"`, or `"Both"`; case-sensitive; optional, `"Smart"` when missing | What vocabdrill shows at startup, see [Modes](#modes) |
+| `SessionWordsAmount` | Integer, 1–999; optional, `20` when missing | Number of words suggested for a [new practice](#new-practice) |
+| `SuccessRateForSuccess` | Integer, 0–100; optional, `80` when missing | Success rate, in percent, from which a word is known and a smart menu row is shown in the Success color |
 
-`AutoPlay`, `PlayAtStart`, `DisplayVocabularyOnStart`, and `AutoTips` are optional; the other five settings are required. Numbers must be whole numbers without quotes. Unknown settings are ignored.
+`AutoPlay`, `PlayAtStart`, `DisplayVocabularyOnStart`, `AutoTips`, `Mode`, `SessionWordsAmount`, and `SuccessRateForSuccess` are optional; the other five settings are required. Numbers must be whole numbers without quotes. Unknown settings are ignored.
 
-vocabdrill reads the file at startup. It changes the file only when you ask it to restore the defaults, or when the file is valid but lacks optional settings: then it adds them at the end with their default values, keeps your settings, their order, and any settings it does not know, and rewrites the file with two-space indentation. The old file is replaced only after the new one is fully written, and a read-only file is left as it is. The defaults are the values shown above. The install script creates the file with `"TargetLanguage": "fr_FR"`, to match the French demo lists.
+vocabdrill reads the file at startup. It changes the file only when you ask it to restore the defaults, or when the file is valid but lacks optional settings: then it adds them at the end with their default values, keeps your settings, their order, and any settings it does not know, and rewrites the file with two-space indentation. The old file is replaced only after the new one is fully written, and a read-only file is left as it is. The defaults are the values shown above. The install script creates the file with `"TargetLanguage": "fr_FR"`, to match the French demo lists, and `"Mode": "Both"`. A file from vocabdrill 1.x has no `Mode`, so after an update it gets `"Mode": "Smart"`.
 
 ## Themes
 
@@ -259,7 +416,7 @@ A theme file `configuration/themes/NAME.json` has four required colors and one o
 |---|---|
 | `Background` | The whole screen |
 | `Text` | All regular text |
-| `Success` | `Great!`, `CONGRATULATIONS!!!`, and menu rows of mastered lists |
+| `Success` | `Great!`, `CONGRATULATIONS!!!`, menu rows of mastered lists, and smart menu rows that reach `SuccessRateForSuccess` |
 | `Error` | `Wrong. The correct answer is: …` |
 | `Notes` | Notes above the first word, see [Notes and tips](#notes-and-tips); optional. Without it, a built-in theme uses its color from the table above and a custom theme uses `Text`. |
 
@@ -294,7 +451,7 @@ Speech runs in the background; you can keep typing.
 
 ## Progress
 
-Progress is stored in `.vocabdrill/statistics.json` and updated when a practice ends.
+In Simple mode, progress is stored in `.vocabdrill/statistics.json` and updated when a practice ends. Smart mode reads this file but never writes it; see [Smart mode progress](#smart-mode-progress).
 
 | Value | Meaning |
 |---|---|
@@ -313,7 +470,7 @@ See [How practice works](how-it-works.md) for details.
 
 ### Statistics screen
 
-Type `-s` or `-statistics` at `Enter a file name or number:` and press Enter.
+Type `-s` or `-statistics` at `Enter a file name or number:` or at `Enter a vocabulary name or number:` and press Enter.
 
 ```
 ================================== STATISTICS ==================================
@@ -337,9 +494,52 @@ Press Esc or Enter to return to the menu.
 
 Time saved without a day, by vocabdrill 1.9 or earlier, is shown as a last line `Earlier`, so the lines add up to the total, which is the total of the menu. A page holds 30 lines; ← / → switch pages. Without practice the list shows `No practice yet.` Esc or Enter returns to the menu; other keys do nothing.
 
+In Smart mode the screen also counts the time of Smart mode practices, as the smart menu does; see [Smart mode progress](#smart-mode-progress).
+
+## Smart mode progress
+
+Smart mode stores its progress in the [database](#database).
+
+| Value | Meaning |
+|---|---|
+| Answer | Every answer counts for its word on the day it is given: correct, or wrong. An empty answer is wrong. It is saved right away |
+| Success rate of a word | Correct answers divided by all answers, over the last 30 days on which the word was practiced; 0 % for a word without answers |
+| Success rate of a vocabulary | The average success rate of its words; 0 % for a vocabulary without words |
+| Today, week, and total practice time | The time of Smart mode practices plus the time in `statistics.json` |
+
+| Answers of a word | Success rate |
+|---|---|
+| None | `0%` |
+| 5 correct, 1 wrong | `83%` |
+| 0 correct, 5 wrong | `0%` |
+
+The time of a practice is saved when it ends: when it finishes, when you end it with Esc and `y`, and when you press Control-C or close the window. It is counted as in Simple mode, without pauses of 1 minute or more. Simple mode does not read the database, so its menu and statistics screen show only the time in `statistics.json`.
+
+## Database
+
+Smart mode keeps its data in `.vocabdrill/vocabdrill.db`, a SQLite file in the app folder: the vocabularies, the answers of every word, the practice times, and the combined vocabularies. It is created the first time you use Smart mode. Nothing needs to be installed and no internet connection is needed. Don't edit the database; edit your word lists.
+
+Your word lists stay the source of the words. Each time the smart menu is shown, vocabdrill reads `content/`, including `content/Archive/`, and updates the database:
+
+- A word list is a vocabulary, found by its [File ID](#file-id), so it keeps its statistics when you rename or move it. A new file adds a vocabulary.
+- The vocabulary takes the name, category, and notes of the file. A file moved into `content/Archive/` archives the vocabulary, which keeps its category; moved out, it is shown again.
+- The words of the file are matched to the words of the vocabulary: first by the same original and translation, then by the same original, then by the same translation. A matched word keeps its answers and takes the new text, tip, and recording. So you can fix a typo on one side of a word and keep its statistics.
+- A word no longer in the file is removed: it is not shown, not picked, and not counted, and its answers are kept. When you add it back, it returns with them. A word moved to another file starts there as a new word.
+- A deleted file hides its vocabulary; its data is kept, and the vocabulary is shown again when the file comes back with its ID.
+- When a file cannot be read, for example after an edit that breaks a line, the vocabulary keeps the words of the last good read, and the smart menu shows `PATH: MESSAGE` above `WELCOME TO VOCABDRILL!`, where `PATH` is the path of the file in `content/` and `MESSAGE` is one of the file [messages](#messages).
+
+Backups and recovery:
+
+- The first time you use Smart mode each day, vocabdrill copies the database to `.vocabdrill/backups/vocabdrill-DATE.db`, where `DATE` is `yyyy-MM-dd`. The 5 newest copies are kept.
+- When the database is damaged, vocabdrill renames it to `vocabdrill.corrupted-DATE.db`, where `DATE` is the local date and time as `yyyy-MM-dd-HHmmss`, and continues with the newest good backup, or with an empty database when there is none. A damaged file is never backed up.
+- When the database cannot be opened, created, or checked, for example because `.vocabdrill/` is read-only or another vocabdrill is using it, the file is left as it is, and Smart mode works with an empty database for this run: nothing is kept after you quit.
+- A database written by a newer version of vocabdrill is not changed: vocabdrill shows `The database was created by a newer version of vocabdrill. Press Enter to exit.`
+
+Backup and recovery show no messages.
+
 ## Messages
 
-In the messages, `NAME`, `NUMBERS`, and `N` stand for the name, the file numbers, and the line number that vocabdrill fills in.
+In the messages, `NAME`, `NUMBERS`, `N`, `PATH`, and `MESSAGE` stand for the name, the file or vocabulary numbers, the line number, the file path, and the file message that vocabdrill fills in.
 
 | Message | Meaning |
 |---|---|
@@ -357,3 +557,15 @@ In the messages, `NAME`, `NUMBERS`, and `N` stand for the name, the file numbers
 | `Theme file NAME.json is invalid. Using Dark.` | The custom theme has an error; Dark is used until you fix it |
 | `Voice is unavailable: no voice found for NAME.` | No installed voice matches `Voice` or `TargetLanguage` |
 | `Please widen the window to at least 80 columns.` | The window is narrower than the menu |
+| `Invalid input. Enter 1 or 2.` | At the mode screen, type `1` or `2` |
+| `Vocabulary not found.` | No vocabulary has that name or number; `-a` without a number |
+| `Several vocabularies are named "NAME": NUMBERS. Enter the vocabulary number.` | Type one of the listed numbers |
+| `No vocabularies found. Add .txt files to the content folder.` | `content/` has no word lists to show |
+| `Category not found.` | No shown category has that number or name; `-t` without a category |
+| `Several categories are named "NAME": NUMBERS. Enter the category number.` | Type `-t` with one of the listed category numbers |
+| `Only a combined vocabulary can be archived here. Move a file to content/Archive to archive it.` | `-a` was used with the number of a word list |
+| `Invalid input. Enter a number from 1 to 6.` | The criterion must be a number from 1 to 6 |
+| `Invalid input. Enter a number from 1 to 999.` | The number of words must be a number from 1 to 999 |
+| `No words to practice.` | The vocabulary has no words, or no word matches the criterion |
+| `PATH: MESSAGE` | Above the smart menu: the file `PATH` in `content/` cannot be read; its vocabulary keeps its last good words |
+| `The database was created by a newer version of vocabdrill. Press Enter to exit.` | Update vocabdrill; the database is not changed |

@@ -6,25 +6,25 @@
 
 Memorize foreign words and phrases in the terminal on macOS or Windows by typing their translations until they stick.
 
-vocabdrill drills words and phrases from your own plain-text word lists. It shows a word, you type the translation, and it tells you right away whether you got it. Each word repeats until you answer it correctly a set number of times. The menu tracks how often you finished each list and how much time you practiced, and it can read each translation aloud with a voice of your system, on request, as soon as a word appears, or after you answer; a list can ask for its originals to be read instead, or give words recordings of a real speaker.
+vocabdrill drills words and phrases from your own plain-text word lists. It shows a word, you type the translation, and it tells you right away whether you got it. Each word repeats until you answer it correctly a set number of times. In Simple mode the menu tracks how often you finished each list. In Smart mode vocabdrill records every answer, shows a success rate for each list, and builds practices from the words you need most across all lists: the weakest, the longest unpracticed, the new ones. Both modes count how much time you practiced, and vocabdrill can read each translation aloud with a voice of your system, on request, as soon as a word appears, or after you answer; a list can ask for its originals to be read instead, or give words recordings of a real speaker.
 
-Word lists are `.txt` files with one `word<Tab>translation` pair per line, grouped into folders as categories. Notes between `----` lines add theory for a list or a tip for a word, which you show with `tt` when you need a hint, or see after you answer. The app runs offline, with no account. Your word lists and progress stay in one folder on your computer.
+Word lists are `.txt` files with one `word<Tab>translation` pair per line, grouped into folders as categories. Notes between `----` lines add theory for a list or a tip for a word, which you show with `tt` when you need a hint, or see after you answer. The app runs offline, with no account. Your word lists and progress stay in one folder on your computer; Smart mode keeps its statistics in a local database file there, with daily backups.
 
-The start of the menu with the demo word lists looks like this:
+The start of the smart menu with the demo word lists looks like this:
 
 ```
 WELCOME TO VOCABDRILL!
 
-No.    File name                                              Words  Completions
+No.    Vocabulary                                 Words  Success  Last practiced
 ________________________________________________________________________________
-1      body                                                   13     0
-2      clothes                                                12     2
-3      family                                                 13     0
-4      people                                                 12     1
-5      school                                                 13     3
-===================================== HOME =====================================
-6      bathroom                                               11     0
-7      furniture                                              12     1
+1      body                                       13     92%      2026-12-22
+2      clothes                                    12     75%      2026-12-23
+3      family                                     13     0%
+4      people                                     12     41%      2026-12-20
+5      school                                     13     100%     2026-12-23
+=================================== 1. HOME ====================================
+6      bathroom                                   11     0%
+7      furniture                                  12     58%      2026-12-21
 ...
 ```
 
@@ -48,7 +48,7 @@ ________________________________________________________________________________
 - macOS on Apple silicon (M1 or later), with Terminal.app or iTerm2; or Windows 11 (x64, or Arm through x64 emulation), with Windows Terminal.
 - A terminal window at least 80 columns wide.
 
-The .NET runtime is not needed: vocabdrill is a single self-contained executable.
+The .NET runtime is not needed: vocabdrill is a single self-contained executable. Smart mode needs no database software either: SQLite is built in.
 
 ### Quick install
 
@@ -61,7 +61,7 @@ curl -fsSL https://github.com/mdev-m/vocabdrill/releases/latest/download/install
 The script does the following:
 
 1. Downloads the latest release and checks its SHA-256 checksum.
-2. Installs vocabdrill into `~/vocabdrill`. On a first install, it also adds 15 English–French demo word lists and a configuration for French.
+2. Installs vocabdrill into `~/vocabdrill`. On a first install, it also adds 15 English–French demo word lists and a configuration for French that asks for Simple or Smart mode at every start.
 3. Links the `vocabdrill` command into `~/.local/bin`.
 
 The script does not use `sudo` and changes nothing outside these two folders. To read it before running it, download [install.sh](https://github.com/mdev-m/vocabdrill/releases/latest/download/install.sh) from the latest release.
@@ -130,7 +130,7 @@ gh attestation verify vocabdrill-win-x64.zip --repo mdev-m/vocabdrill
 
 ### Update
 
-Run the quick install command again. It replaces the executable and the license file. Your word lists, configuration, and progress stay as they are. At its next start, vocabdrill adds settings introduced by the new version to your configuration, with their default values. On Windows, quit vocabdrill first: a running `vocabdrill.exe` cannot be replaced, and the script tells you so.
+Run the quick install command again. It replaces the executable and the license file. Your word lists, configuration, and progress stay as they are. At its next start, vocabdrill adds settings introduced by the new version to your configuration, with their default values. After an update from 1.x, vocabdrill opens in Smart mode, the default of 2.0; to keep the 1.x menu, set `"Mode": "Simple"` in `configuration/config.json`, or `"Mode": "Both"` to choose at every start. See [Choose Simple or Smart mode](docs/user-guide.md#choose-simple-or-smart-mode). On Windows, quit vocabdrill first: a running `vocabdrill.exe` cannot be replaced, and the script tells you so.
 
 ### Uninstall
 
@@ -159,19 +159,23 @@ Start vocabdrill from any folder:
 vocabdrill
 ```
 
-1. Type a file name or number from the menu, for example `fruit`, and press Enter.
-2. Press Enter to accept the suggested number of repetitions per word, or type another number from 1 to 99.
-3. Press Enter to shuffle the words, or `n` to practice them in the order of the file.
-4. Type the translation of each word and press Enter.
+1. With the demo configuration, vocabdrill asks for a mode: type `1` for Simple or `2` for Smart and press Enter.
+2. Type a file name or number from the menu, for example `fruit`, and press Enter.
+3. Press Enter to accept the suggested number of repetitions per word, or type another number from 1 to 99.
+4. Press Enter to shuffle the words, or `n` to practice them in the order of the file.
+5. Type the translation of each word and press Enter.
 
 | Key | Action |
 |---|---|
 | Enter on empty input | Shows the correct answer |
 | `p` `p` on empty input | Reads the translation aloud, or the original in a list with `# vocabdrill-speak: original`; plays the word's recording instead when it has one and the file exists |
-| Esc | Asks whether to end the practice; at the menu, asks whether to quit |
+| Esc | Asks whether to end the practice; at the menu, asks whether to quit, or returns to the mode screen |
 | ← / → | Switches menu pages when there are more than 100 files |
 | F5 or Control-R | At the menu, shows word lists added while vocabdrill is running |
 | `-s` and Enter | At the menu, shows your practice time day by day; Esc or Enter returns |
+| `-c` and Enter | At the smart menu, starts a new practice of the words you need most; at its end, `y` saves it as a combined vocabulary |
+| `-t NUMBER` and Enter | At the smart menu, collapses or expands the category with that number |
+| `-a NUMBER` and Enter | At the smart menu, archives the combined vocabulary with that number |
 
 To add your own words, create a `.txt` file in `~/vocabdrill/content` (on Windows, `%USERPROFILE%\vocabdrill\content`) with one pair per line, separated by a Tab:
 
@@ -185,14 +189,14 @@ For a guided first session, see [Getting started](docs/getting-started.md).
 ## Documentation
 
 - [Getting started](docs/getting-started.md): install vocabdrill and finish your first practice.
-- [User guide](docs/user-guide.md): add word lists, organize categories, choose a voice and a theme, reset progress, fix common problems.
-- [Reference](docs/reference.md): word list format, configuration, themes, keys, folder layout, and messages.
-- [How practice works](docs/how-it-works.md): repetitions, completions, practice time, and how progress follows your files.
+- [User guide](docs/user-guide.md): choose a mode, add word lists, organize categories, practice the words you need most, choose a voice and a theme, reset progress, fix common problems.
+- [Reference](docs/reference.md): word list format, modes, menus, new practice, configuration, themes, keys, folder layout, database, and messages.
+- [How practice works](docs/how-it-works.md): repetitions, completions, success rates, how a new practice picks words, practice time, and how progress follows your files.
 - [Changelog](CHANGELOG.md)
 
 For developers:
 
-- [Specification](docs/spec.md): the exact behavior the code and tests implement.
+- [Specification](docs/spec.md): the exact behavior the code and tests implement; [Smart mode specification](docs/spec-smart.md) extends it.
 - [Design decisions](docs/decisions.md): what was decided and why.
 
 ## Contributing

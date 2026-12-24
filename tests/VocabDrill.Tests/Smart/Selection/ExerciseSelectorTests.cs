@@ -750,6 +750,16 @@ public sealed class ExerciseSelectorTests
     }
 
     [Fact]
+    public void SelectFromCategories_RecommendedFirstCategoryGroupsRunOutWithinItsQuota_EachCategoryGivesExactlyItsQuota()
+    {
+        var pool = Categories((1, 20), (2, 10));
+
+        var selected = SelectFromCategories(pool, [1L, 2L], SelectionCriterion.Recommended, 20);
+
+        Assert.Equal(Grouped((1, 10), (2, 10)), VocabularyIds(selected));
+    }
+
+    [Fact]
     public void SelectFromCategories_InputOrder_GroupsAndQuotasFollowInputOrder()
     {
         var pool = Categories((1, 5), (2, 5));

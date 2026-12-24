@@ -230,6 +230,75 @@ public sealed class AppNewPracticeTests : IDisposable
     }
 
     [Fact]
+    public void Run_ModeSmartNewPracticeChosenVocabularyFromSecondPage_PracticesItsWords()
+    {
+        WriteSmartConfig();
+        _folder.AddPagedFiles();
+        _folder.AddContentFile("file101.txt", "00000065", "owl\thibou");
+        _terminal.Press(Keys.RightArrow);
+        StartChosenPractice("101").Answer("hibou").Press(Keys.Char('n'), Keys.Char('x')).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(
+            ShufflePrompt + "n\n" + ClearScreen + Correct("owl", "hibou") + Congratulations,
+            _terminal.Output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartNewPracticeChosenVocabularyWithoutLiveWords_PrintsNoWordsAndCriterionPromptAgain()
+    {
+        WriteSmartConfig();
+        _folder.AddContentFile("animals.txt", "7f3a9c2e");
+        StartChosenPractice("1").Press(Keys.Escape).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(ShufflePrompt + "n\nNo words to practice.\n" + CriterionPrompt + MenuClear, _terminal.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartNewPracticeChosenVocabularyWithoutLiveWordsThenCriterionSeven_AsksVocabularyNumbersAgain()
+    {
+        WriteSmartConfig();
+        _folder.AddContentFile("animals.txt", "7f3a9c2e");
+        StartChosenPractice("1").Type("7").Press(Keys.Enter, Keys.Escape).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains("No words to practice.\n" + CriterionPrompt + "7\n" + VocabulariesPrompt + MenuClear, _terminal.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartNewPracticeChosenVocabularyAfterCollapsedCategory_PracticesVocabularyWithShownNumber()
+    {
+        WriteSmartConfig();
+        AddCategoryFiles();
+        _terminal.Type("-t 1").Press(Keys.Enter);
+        StartChosenPractice("2").Answer("hibou").Press(Keys.Char('n'), Keys.Char('x')).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(
+            ShufflePrompt + "n\n" + ClearScreen + Correct("owl", "hibou") + Congratulations,
+            _terminal.Output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartNewPracticeChosenVocabularyNumberBeyondShownListWithCollapsedCategory_PrintsInvalidVocabulariesAndPromptsAgain()
+    {
+        WriteSmartConfig();
+        AddCategoryFiles();
+        _terminal.Type("-t 1").Press(Keys.Enter).Type("-c").Press(Keys.Enter).Type("7").Press(Keys.Enter).Type("3").Press(Keys.Enter, Keys.Escape).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(VocabulariesPrompt + "3\n" + InvalidVocabularies + VocabulariesPrompt + MenuClear, _terminal.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
     public void Run_ModeSmartNewPracticeChosenVocabulariesFinishThenYes_SavesCombinedVocabularyWithSelectedExercisesInSelectionOrder()
     {
         WriteSmartConfig();
@@ -865,6 +934,14 @@ public sealed class AppNewPracticeTests : IDisposable
         _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
         _folder.AddContentFile("French/food.txt", "c1d2e3f4", "bread\tpain");
         _folder.AddCombined(_clock, ("cat", 1));
+    }
+
+    private void AddCategoryFiles()
+    {
+        AddAnimals();
+        _folder.AddContentFile("French/drinks.txt", "a1b2c3d4", "water\teau");
+        _folder.AddContentFile("French/food.txt", "c1d2e3f4", "bread\tpain");
+        _folder.AddContentFile("Nature/birds.txt", "0b4d1e85", "owl\thibou");
     }
 
     private ScriptedTerminal StartChosenPractice(string vocabularies) =>

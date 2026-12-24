@@ -22,11 +22,10 @@ public sealed class CombinedRowsTests : IDisposable
 
         var id = Rows().Save([cat, dog]);
 
-        var combined = SmartRows.Vocabularies(Connection)[1];
         var category = Assert.Single(SmartRows.Categories(Connection));
         Assert.Equal(
             new VocabularyRow(id!.Value, "", "food Combined 1", category.Id, true, false, false, "", "", 0, 0, false),
-            combined);
+            Saved(id));
     }
 
     [Fact]
@@ -36,9 +35,9 @@ public sealed class CombinedRowsTests : IDisposable
         SmartRows.SetNotes(Connection, food, "Les noms des animaux");
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
 
-        Rows().Save([cat]);
+        var id = Rows().Save([cat]);
 
-        Assert.Equal("", SmartRows.Vocabularies(Connection)[1].Notes);
+        Assert.Equal("", Saved(id).Notes);
     }
 
     [Fact]
@@ -71,9 +70,9 @@ public sealed class CombinedRowsTests : IDisposable
         var food = SmartRows.InsertFood(Connection);
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
 
-        Rows().Save([cat]);
+        var id = Rows().Save([cat]);
 
-        Assert.Equal(existing, SmartRows.Vocabularies(Connection)[1].CategoryId);
+        Assert.Equal(existing, Saved(id).CategoryId);
     }
 
     [Fact]
@@ -95,13 +94,12 @@ public sealed class CombinedRowsTests : IDisposable
         var food = SmartRows.InsertFood(Connection);
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
 
-        Rows().Save([cat]);
+        var id = Rows().Save([cat]);
 
-        var categories = SmartRows.Categories(Connection);
-        Assert.Equal(2, categories.Count);
-        Assert.Equal(new CategoryRow(ordinary, "Combined", false, false), categories[0]);
-        Assert.Equal(new CategoryRow(categories[1].Id, "Combined", true, true), categories[1]);
-        Assert.Equal(categories[1].Id, SmartRows.Vocabularies(Connection)[1].CategoryId);
+        var categoryId = Saved(id).CategoryId!.Value;
+        Assert.Equal(
+            [new CategoryRow(ordinary, "Combined", false, false), new CategoryRow(categoryId, "Combined", true, true)],
+            SmartRows.Categories(Connection));
     }
 
     [Fact]
@@ -130,9 +128,9 @@ public sealed class CombinedRowsTests : IDisposable
         var apple = SmartRows.InsertExercise(Connection, food, 3, "an apple", "une pomme");
         var summer = SmartRows.InsertExercise(Connection, seasons, 1, "summer", "été");
 
-        Rows().Save([summer, cat, dog, apple]);
+        var id = Rows().Save([summer, cat, dog, apple]);
 
-        Assert.Equal("food Combined 1", SmartRows.Vocabularies(Connection)[2].Name);
+        Assert.Equal("food Combined 1", Saved(id).Name);
     }
 
     [Fact]
@@ -144,9 +142,9 @@ public sealed class CombinedRowsTests : IDisposable
         var summer = SmartRows.InsertExercise(Connection, seasons, 1, "summer", "été");
         var winter = SmartRows.InsertExercise(Connection, seasons, 2, "winter", "hiver");
 
-        Rows().Save([cat, summer, winter]);
+        var id = Rows().Save([cat, summer, winter]);
 
-        Assert.Equal("seasons and food Combined 1", SmartRows.Vocabularies(Connection)[2].Name);
+        Assert.Equal("seasons and food Combined 1", Saved(id).Name);
     }
 
     [Fact]
@@ -156,9 +154,9 @@ public sealed class CombinedRowsTests : IDisposable
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
         SqliteFile.Execute(Connection, "UPDATE Vocabulary SET Name = 'animals' WHERE Id = $id", ("$id", food));
 
-        Rows().Save([cat]);
+        var id = Rows().Save([cat]);
 
-        Assert.Equal("animals Combined 1", SmartRows.Vocabularies(Connection)[1].Name);
+        Assert.Equal("animals Combined 1", Saved(id).Name);
     }
 
     [Fact]
@@ -167,9 +165,9 @@ public sealed class CombinedRowsTests : IDisposable
         var food = SmartRows.InsertFood(Connection, isArchived: true);
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
 
-        Rows().Save([cat]);
+        var id = Rows().Save([cat]);
 
-        Assert.Equal("food Combined 1", SmartRows.Vocabularies(Connection)[1].Name);
+        Assert.Equal("food Combined 1", Saved(id).Name);
     }
 
     [Fact]
@@ -180,9 +178,9 @@ public sealed class CombinedRowsTests : IDisposable
         var food = SmartRows.InsertFood(Connection);
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
 
-        Rows().Save([cat]);
+        var id = Rows().Save([cat]);
 
-        Assert.Equal("food Combined 4", SmartRows.Vocabularies(Connection)[3].Name);
+        Assert.Equal("food Combined 4", Saved(id).Name);
     }
 
     [Fact]
@@ -192,9 +190,9 @@ public sealed class CombinedRowsTests : IDisposable
         var food = SmartRows.InsertFood(Connection);
         var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
 
-        Rows().Save([cat]);
+        var id = Rows().Save([cat]);
 
-        Assert.Equal("food Combined 1", SmartRows.Vocabularies(Connection)[2].Name);
+        Assert.Equal("food Combined 1", Saved(id).Name);
     }
 
     [Fact]
@@ -270,4 +268,6 @@ public sealed class CombinedRowsTests : IDisposable
     private SqliteConnection Connection => _store.Connection;
 
     private CombinedRows Rows() => new(Connection);
+
+    private VocabularyRow Saved(long? id) => SmartRows.Vocabularies(Connection).Single(vocabulary => vocabulary.Id == id);
 }

@@ -14,7 +14,7 @@ if [[ $label == true ]]; then
   exit 0
 fi
 
-pattern='(\.csproj$|^Directory\.Build\.props$|^global\.json$|^install\.sh$|^install\.ps1$|^tests/e2e/|^\.github/scripts/package-release\.sh$|^examples/)'
+pattern='(\.csproj$|^Directory\.Build\.props$|^global\.json$|^install\.sh$|^install\.ps1$|^tests/e2e/|^\.github/scripts/package-release\.sh$|^\.github/workflows/release\.yml$|^examples/)'
 matched=$(git diff --name-only "$base...$head" | grep -E "$pattern" || true)
 if [[ -n $matched ]]; then
   echo "Files that affect the build or the packaging changed:"

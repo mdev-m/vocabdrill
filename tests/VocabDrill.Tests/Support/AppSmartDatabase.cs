@@ -39,6 +39,12 @@ internal static class AppSmartDatabase
         SmartRows.InsertSession(database.Connection, savedAt, practiceSeconds);
     }
 
+    internal static void FailCombinedExerciseInserts(this TemporaryFolder folder)
+    {
+        using var connection = SqliteFile.Open(folder.DatabasePath());
+        SmartRows.FailCombinedExerciseInserts(connection);
+    }
+
     internal static T Stored<T>(this TemporaryFolder folder, Func<SqliteConnection, T> read)
     {
         using var connection = SqliteFile.Open(folder.DatabasePath());

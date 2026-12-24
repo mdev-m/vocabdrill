@@ -25,10 +25,9 @@ internal static class SmartPractice
             () =>
             {
                 terminal.Write(Messages.SaveCombined + " ");
-                if (InputReader.ReadYesNo(terminal))
-                {
-                    savedId = new CombinedRows(database.Connection).Save([.. items.Select(item => item.Id)]);
-                }
+                return InputReader.ReadYesNo(terminal)
+                    ? () => savedId = new CombinedRows(database.Connection).Save([.. items.Select(item => item.Id)])
+                    : null;
             });
     }
 
@@ -38,7 +37,7 @@ internal static class SmartPractice
         PracticeContent content,
         PracticeSetup setup,
         Func<long?> vocabularyId,
-        Action? ending)
+        Func<Action?>? ending)
     {
         var sides = PracticeItemLookup.ByExercise(content.Items, item => item.SpokenSide);
         var attempts = new AttemptRecorder(database.Connection, timeProvider, content.Items);

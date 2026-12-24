@@ -14,7 +14,7 @@ internal sealed class PracticeModule
     private readonly PracticeOptions _options;
     private readonly Action<long, bool> _record;
     private readonly Action<Exercise, bool>? _answered;
-    private readonly Action? _ending;
+    private readonly Func<Action?>? _ending;
     private readonly string _notes;
     private readonly Lock _gate = new();
     private long? _stoppedSeconds;
@@ -230,7 +230,7 @@ internal sealed class PracticeModule
     {
         if (!IsRecorded())
         {
-            _ending?.Invoke();
+            _ending?.Invoke()?.Invoke();
         }
 
         Record(seconds);

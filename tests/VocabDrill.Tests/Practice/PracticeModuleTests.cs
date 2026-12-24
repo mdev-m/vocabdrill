@@ -859,6 +859,7 @@ public sealed class PracticeModuleTests
                 ending.Set();
                 release.Wait(CallbackTimeout);
                 events.Enqueue("ended");
+                return null;
             });
         var run = Task.Run(module.Run);
         Assert.True(ending.Wait(CallbackTimeout));
@@ -874,6 +875,86 @@ public sealed class PracticeModuleTests
 
         await run.WaitAsync(CallbackTimeout);
         Assert.Equal(["saved 9 True", "ended"], events);
+    }
+
+    [Fact]
+    public void Run_LastExerciseRemovedWithEndingWrite_RunsWriteAfterQuestionAndBeforeRecord()
+    {
+        var events = new List<string>();
+        var terminal = new ScriptedTerminal().Type("chat").Press(Keys.Enter).Press(Keys.Char('x'));
+        var module = Create(terminal, [Cat()], 1, new ScriptedRandom(1, 0), saved: SaveEvent(events), ending: AskThenWrite(events));
+
+        module.Run();
+
+        Assert.Equal(["asked", "written", "saved 0 True"], events);
+    }
+
+    [Fact]
+    public void Run_EscThenYesWithEndingWrite_RunsWriteAfterQuestionAndBeforeRecord()
+    {
+        var events = new List<string>();
+        var terminal = new ScriptedTerminal().Do(Advance(4)).Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Hello(), Dog()], 2, new ScriptedRandom(2, 0), saved: SaveEvent(events), ending: AskThenWrite(events));
+
+        module.Run();
+
+        Assert.Equal(["asked", "written", "saved 4 False"], events);
+    }
+
+    [Fact]
+    public void Interrupt_DuringEndingQuestion_SkipsEndingWrite()
+    {
+        PracticeModule? module = null;
+        var events = new List<string>();
+        var terminal = new ScriptedTerminal().Do(Advance(9)).Type("chat").Press(Keys.Enter).Press(Keys.Char('x'));
+        module = Create(
+            terminal,
+            [Cat()],
+            1,
+            new UnusedRandom(),
+            shuffle: false,
+            saved: SaveEvent(events),
+            ending: () =>
+            {
+                module!.Interrupt();
+                return () => events.Add("written");
+            });
+
+        module.Run();
+
+        Assert.Equal(["saved 9 True"], events);
+    }
+
+    [Fact]
+    public async Task Interrupt_WhileEndingWriteRuns_RecordsAfterWrite()
+    {
+        using var writing = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        var events = new ConcurrentQueue<string>();
+        var terminal = new ScriptedTerminal().Type("chat").Press(Keys.Enter).Press(Keys.Char('x'));
+        var module = Create(
+            terminal,
+            [Cat()],
+            1,
+            new UnusedRandom(),
+            shuffle: false,
+            saved: (_, _) => events.Enqueue("saved"),
+            ending: () => () =>
+            {
+                writing.Set();
+                release.Wait(CallbackTimeout);
+                events.Enqueue("written");
+            });
+        var run = Task.Run(module.Run);
+        Assert.True(writing.Wait(CallbackTimeout));
+
+        var interrupt = Task.Run(module.Interrupt);
+        var firstDone = await Task.WhenAny(interrupt, Task.Delay(TimeSpan.FromMilliseconds(200)));
+        release.Set();
+        await Task.WhenAll(run, interrupt).WaitAsync(CallbackTimeout);
+
+        Assert.NotSame(interrupt, firstDone);
+        Assert.Equal(["written", "saved"], events);
     }
 
     [Fact]
@@ -2384,7 +2465,7 @@ public sealed class PracticeModuleTests
         Func<string, bool>? fileExists = null,
         Action<long, bool>? saved = null,
         Action<Exercise, bool>? answered = null,
-        Action? ending = null)
+        Func<Action?>? ending = null)
     {
         return new PracticeModule(
             terminal,
@@ -2412,15 +2493,23 @@ public sealed class PracticeModuleTests
 
     private static Action<long, bool> SaveEvent(List<string> events) => (seconds, completed) => events.Add($"saved {seconds} {completed}");
 
-    private Action SlowEnding(List<string> events) => () =>
+    private static Func<Action?> AskThenWrite(List<string> events) => () =>
+    {
+        events.Add("asked");
+        return () => events.Add("written");
+    };
+
+    private Func<Action?> SlowEnding(List<string> events) => () =>
     {
         _clock.Advance(TimeSpan.FromSeconds(40));
         events.Add("ended");
+        return null;
     };
 
-    private Action WriteEnding(ScriptedTerminal terminal) => () =>
+    private Func<Action?> WriteEnding(ScriptedTerminal terminal) => () =>
     {
         _outputsAtEnding.Add(terminal.Output);
         terminal.Write("ENDING\n");
+        return null;
     };
 }

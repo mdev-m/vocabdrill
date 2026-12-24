@@ -247,6 +247,7 @@ Esc at any step clears the screen and shows the smart menu at its first page.
 2. **Shares** — only after `Combined`: the list of step 1 stays on screen; `Enter the share of each type:`; the input follows S10.
 3. **Criterion** — the screen is not cleared: the smart menu stays above, and after an empty line the list of S9.1 is shown with numbers, one per line as `{n}. {text}`, followed by an empty line; `Enter a criterion number (1):`. The input is trimmed. Enter on empty input selects 1. A number from 1 to 7 is accepted; other input prints `Invalid input. Enter a number from 1 to 7.`
    - **Vocabularies** — only after criterion 7: `Enter vocabulary numbers:`; the input follows S9.4.
+   - **Categories** — only after criteria 1–6: `Enter category numbers (all):`; the input follows S9.5.
 4. **Words** — `Enter the number of words ({default}):`, default SessionWordsAmount. The input is trimmed. Enter on empty input uses the default; ASCII digits without a leading zero, 1 to 999, are accepted; other input prints `Invalid input. Enter a number from 1 to 999.`
 5. **Repetitions** and **Shuffle** — as in §9.4.
 
@@ -274,7 +275,7 @@ Ties are ordered at random. By last practice date, an exercise never practiced c
 
 ### S9.2 Pool and duplicates
 
-- The pool: live exercises of the chosen type in synced vocabularies that are not archived. Combined vocabularies add nothing.
+- The pool: live exercises of the chosen type in synced vocabularies that are not archived, narrowed by the chosen categories (S9.5). Combined vocabularies add nothing.
 - Exercises are taken in the order of the criterion until the number of words is reached. An exercise whose `Translation` equals (§5.6) the translation of an exercise already taken is skipped.
 - When the pool has fewer exercises, all of them are taken.
 
@@ -289,6 +290,14 @@ The number of words `N` is split into four quotas of 40 %, 30 %, 20 %, and 10 % 
 - Any other input (another character, an empty item, empty input), or a list where every number is skipped, prints `Invalid input. Enter vocabulary numbers from the list, separated by commas.` and asks again.
 - The pool: live exercises of the chosen type in the chosen vocabularies. `N` is split evenly between them in input order by the largest remainder (S10.3); a tie gives the extra word to the earlier vocabulary. Each vocabulary gives its quota in random order; an exercise whose translation was already taken is skipped (S9.2). When a vocabulary runs out, the remaining places are filled from the vocabularies in input order until `N` is reached or every one is exhausted.
 - The selection order is by vocabulary in input order.
+
+### S9.5 Categories
+
+- Empty input, or input of spaces only, keeps every category: the pool of S9.2, vocabularies without a category included, selected as one pool.
+- Other input follows the format of S9.4, with category numbers of the smart menu (S6.2) as shown when `-c` was entered. A number that is not the number of a shown category other than the combined category is skipped; a collapsed category can be chosen. A repeated number counts once.
+- Any other input, or a list where every number is skipped, prints `Invalid input. Enter category numbers from the list, separated by commas.` and asks again.
+- One category: the criterion selects from the vocabularies of that category only.
+- Several categories: `N` is split evenly between them in input order, as in S9.4. Each category gives its quota by the criterion from its own vocabularies (S9.1, S9.3); an exercise whose translation was already taken is skipped (S9.2). When a category runs out, the remaining places are filled from the categories in input order, each in the order its criterion gives with no limit on the number of words, until `N` is reached or every one is exhausted. The selection order is by category in input order.
 
 ## S10. Type shares
 
@@ -405,6 +414,8 @@ The practice loop of §10 (PracticeModule) is shared by both modes; Smart mode p
 | InvalidCriterion | `Invalid input. Enter a number from 1 to 7.` |
 | VocabulariesPrompt | `Enter vocabulary numbers:` |
 | InvalidVocabularies | `Invalid input. Enter vocabulary numbers from the list, separated by commas.` |
+| CategoriesPrompt | `Enter category numbers (all):` |
+| InvalidCategories | `Invalid input. Enter category numbers from the list, separated by commas.` |
 | MenuCommands | `Commands: -s statistics, -t toggle category, -c new practice` |
 | WordsPrompt | `Enter the number of words ({default}):` |
 | InvalidWords | `Invalid input. Enter a number from 1 to 999.` |
@@ -475,7 +486,19 @@ Quotas: 8 weakest, 6 not practiced for long, 4 new, 2 known. The pool has 2 new 
 
 `N` = 20, `1, 2, 3` → quotas 7, 7, 6. Vocabulary 2 has 4 words → 7, 4, 6, and the 3 places left go to vocabulary 1 → 10, 4, 6.
 
-### S17.6 Combined name
+### S17.6 Categories (the menu numbers 1. FRENCH, 2. PRONUNCIATION, 3. COMBINED)
+
+| Input | Categories |
+|---|---|
+| (empty), `   ` | every category, one pool |
+| `1` | FRENCH |
+| `2; 1,` | PRONUNCIATION, FRENCH |
+| `1, 3, 9` | FRENCH |
+| `3`, `1 2`, `1-2`, `a` | `Invalid input. Enter category numbers from the list, separated by commas.` |
+
+`N` = 20, `1, 2`, criterion Weakest → 10 weakest of FRENCH, then 10 weakest of PRONUNCIATION. PRONUNCIATION has 4 practiced words → 10, 4, and the 6 places left go to the next weakest of FRENCH → 16, 4.
+
+### S17.7 Combined name
 
 | Saved exercises by source | Name |
 |---|---|

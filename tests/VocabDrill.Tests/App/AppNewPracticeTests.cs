@@ -152,6 +152,18 @@ public sealed class AppNewPracticeTests : IDisposable
         Assert.Contains(ShufflePrompt + "n\n" + ClearScreen + Correct("dog", "chien") + Congratulations, _terminal.Output, StringComparison.Ordinal);
     }
 
+    [Fact]
+    public void Run_ModeSmartNewPracticeWhitespaceOnlyNumberOfWords_SelectsSessionWordsAmount()
+    {
+        WriteSmartConfig(sessionWordsAmount: 1);
+        AddWeakestAnimals();
+        StartWeakestPractice("   ").Answer("chien").Press(Keys.Char('n'), Keys.Char('x')).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(ShufflePrompt + "n\n" + ClearScreen + Correct("dog", "chien") + Congratulations, _terminal.Output, StringComparison.Ordinal);
+    }
+
     [Theory]
     [InlineData("1", 1)]
     [InlineData("2", 2)]

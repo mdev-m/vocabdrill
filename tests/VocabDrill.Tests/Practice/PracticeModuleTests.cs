@@ -657,24 +657,19 @@ public sealed class PracticeModuleTests
         using var release = new ManualResetEventSlim();
         var events = new ConcurrentQueue<string>();
         var terminal = new ScriptedTerminal().Type("chat").Press(Keys.Enter).Press(Keys.Escape, Keys.Char('y'));
-        var module = new PracticeModule(
+        var module = Create(
             terminal,
             [Cat(), Dog()],
-            string.Empty,
             1,
             new UnusedRandom(),
-            _clock,
-            Colors,
-            _ => null,
-            new PracticeOptions(false, true, false, false, false),
-            new PracticeCallbacks(
-                (_, _) => events.Enqueue("saved"),
-                (_, _) =>
-                {
-                    answering.Set();
-                    release.Wait(CallbackTimeout);
-                    events.Enqueue("answered");
-                }));
+            shuffle: false,
+            saved: (_, _) => events.Enqueue("saved"),
+            answered: (_, _) =>
+            {
+                answering.Set();
+                release.Wait(CallbackTimeout);
+                events.Enqueue("answered");
+            });
         var run = Task.Run(module.Run);
         Assert.True(answering.Wait(CallbackTimeout));
 
@@ -742,7 +737,7 @@ public sealed class PracticeModuleTests
             .Do(Advance(30)).Type("chat")
             .Do(Advance(35)).Press(Keys.Enter)
             .Press(Keys.Char('x'));
-        var module = CreateWithEvents(terminal, [Cat()], new ScriptedRandom(1, 0), events);
+        var module = Create(terminal, [Cat()], 1, new ScriptedRandom(1, 0), saved: SaveEvent(events), ending: SlowEnding(events));
 
         module.Run();
 
@@ -777,7 +772,7 @@ public sealed class PracticeModuleTests
     {
         var events = new List<string>();
         var terminal = new ScriptedTerminal().Do(Advance(4)).Type("bonj").Press(Keys.Escape, Keys.Char('y'));
-        var module = CreateWithEvents(terminal, [Hello(), Dog()], new ScriptedRandom(2, 0), events);
+        var module = Create(terminal, [Hello(), Dog()], 2, new ScriptedRandom(2, 0), saved: SaveEvent(events), ending: SlowEnding(events));
 
         module.Run();
 
@@ -852,25 +847,19 @@ public sealed class PracticeModuleTests
         using var release = new ManualResetEventSlim();
         var events = new ConcurrentQueue<string>();
         var terminal = new ScriptedTerminal().Do(Advance(9)).Type("chat").Press(Keys.Enter).Press(Keys.Char('x'));
-        var module = new PracticeModule(
+        var module = Create(
             terminal,
             [Cat()],
-            string.Empty,
             1,
             new UnusedRandom(),
-            _clock,
-            Colors,
-            _ => null,
-            new PracticeOptions(false, true, false, false, false),
-            new PracticeCallbacks(
-                (seconds, completed) => events.Enqueue($"saved {seconds} {completed}"),
-                null,
-                () =>
-                {
-                    ending.Set();
-                    release.Wait(CallbackTimeout);
-                    events.Enqueue("ended");
-                }));
+            shuffle: false,
+            saved: (seconds, completed) => events.Enqueue($"saved {seconds} {completed}"),
+            ending: () =>
+            {
+                ending.Set();
+                release.Wait(CallbackTimeout);
+                events.Enqueue("ended");
+            });
         var run = Task.Run(module.Run);
         Assert.True(ending.Wait(CallbackTimeout));
 
@@ -2393,6 +2382,8 @@ public sealed class PracticeModuleTests
         bool shuffle = true,
         SpokenSide spokenSide = SpokenSide.Translation,
         Func<string, bool>? fileExists = null,
+        Action<long, bool>? saved = null,
+        Action<Exercise, bool>? answered = null,
         Action? ending = null)
     {
         return new PracticeModule(
@@ -2406,38 +2397,26 @@ public sealed class PracticeModuleTests
             new ExerciseSound(fileExists ?? (_ => false), _player, speak, spokenSide).For,
             new PracticeOptions(autoPlay, playAtStart, displayVocabularyOnStart, autoTips, shuffle),
             new PracticeCallbacks(
-                (seconds, completed) =>
+                saved ?? ((seconds, completed) =>
                 {
                     _records.Add((seconds, completed));
                     _outputsAtRecord.Add(terminal.Output);
-                },
-                (exercise, correct) =>
+                }),
+                answered ?? ((exercise, correct) =>
                 {
                     _answers.Add((exercise, correct));
                     _outputsAtAnswer.Add(terminal.Output);
-                },
+                }),
                 ending));
     }
 
-    private PracticeModule CreateWithEvents(ScriptedTerminal terminal, IReadOnlyList<Exercise> exercises, Random random, List<string> events) =>
-        new(
-            terminal,
-            exercises,
-            string.Empty,
-            exercises.Count == 1 ? 1 : 2,
-            random,
-            _clock,
-            Colors,
-            _ => null,
-            new PracticeOptions(false, true, false, false, true),
-            new PracticeCallbacks(
-                (seconds, completed) => events.Add($"saved {seconds} {completed}"),
-                null,
-                () =>
-                {
-                    _clock.Advance(TimeSpan.FromSeconds(40));
-                    events.Add("ended");
-                }));
+    private static Action<long, bool> SaveEvent(List<string> events) => (seconds, completed) => events.Add($"saved {seconds} {completed}");
+
+    private Action SlowEnding(List<string> events) => () =>
+    {
+        _clock.Advance(TimeSpan.FromSeconds(40));
+        events.Add("ended");
+    };
 
     private Action WriteEnding(ScriptedTerminal terminal) => () =>
     {

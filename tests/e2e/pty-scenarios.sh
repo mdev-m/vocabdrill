@@ -172,7 +172,7 @@ scenario_success() {
 
 restore_input() {
   wait_for_text "$1/output.raw" "restore the default" || true; printf 'y'
-  wait_for_text "$1/output.raw" "Enter a vocabulary name or number:" || true; printf '\033'
+  wait_for_text "$1/output.raw" "Enter a vocabulary name or number, or command:" || true; printf '\033'
   wait_for_text "$1/output.raw" "Quit vocabdrill?" || true; printf 'y'
   sleep 1
 }
@@ -191,10 +191,10 @@ scenario_restore_default() {
     'Today practice time: 0 minutes' \
     'Week practice time: 0 minutes' \
     'Total practice time: 0 minutes' \
-    'Enter a vocabulary name or number:' \
+    'Enter a vocabulary name or number, or command:' \
     'Quit vocabdrill\? \(y/n\) y'
 
-  perl -0777 -ne 'exit(/Enter a vocabulary name or number: \r?\nQuit vocabdrill\? \(y\/n\) y\r?\n\e\[0m\e\[2J\e\[H/ ? 0 : 1)' "$folder/output.raw" \
+  perl -0777 -ne 'exit(/Enter a vocabulary name or number, or command: \r?\nQuit vocabdrill\? \(y\/n\) y\r?\n\e\[0m\e\[2J\e\[H/ ? 0 : 1)' "$folder/output.raw" \
     || fail "exit sequence after Esc and y at the smart menu"
 
   printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "en_US",\n  "Voice": "",\n  "AutoPlay": false,\n  "PlayAtStart": true,\n  "DisplayVocabularyOnStart": true,\n  "AutoTips": false,\n  "Mode": "Smart",\n  "SessionWordsAmount": 20,\n  "SuccessRateForSuccess": 80\n}\n' > "$work/expected-config.json"
@@ -314,7 +314,7 @@ scenario_file_order() {
 }
 
 smart_quit_input() {
-  wait_for_text "$1/output.raw" "Enter a vocabulary name or number:" || true; printf '\033'
+  wait_for_text "$1/output.raw" "Enter a vocabulary name or number, or command:" || true; printf '\033'
   sleep 0.5; printf 'y'
   sleep 1
 }
@@ -328,7 +328,7 @@ scenario_config_upgrade() {
 
   expect_lines_in_order "$folder/output.txt" \
     'WELCOME TO VOCABDRILL!' \
-    'Enter a vocabulary name or number:' \
+    'Enter a vocabulary name or number, or command:' \
     'Quit vocabdrill\? \(y/n\) y'
   grep -q 'The config file is invalid' "$folder/output.txt" && fail "1.0.0 config treated as invalid"
 
@@ -430,13 +430,13 @@ json.dump([{"FileId": "7f3a9c2e", "FileCompletions": 2, "TotalPracticeSeconds": 
 
 smart_practice_input() {
   local folder="$1"
-  wait_for_text "$folder/output.raw" "Enter a vocabulary name or number:" || true; printf '1\r'
+  wait_for_text "$folder/output.raw" "Enter a vocabulary name or number, or command:" || true; printf '1\r'
   wait_for_text "$folder/output.raw" "Enter repetitions per word" || true; printf '1\r'
   wait_for_text "$folder/output.raw" "Shuffle the words?" || true; printf 'n'
   wait_for_count "$folder/output.raw" "Enter the translation:" 1 || true; printf 'été\r'
   wait_for_count "$folder/output.raw" "Enter the translation:" 2 || true; printf 'hiver\r'
   wait_for_text "$folder/output.raw" "Press any key to return to the menu." || true; printf 'x'
-  wait_for_count "$folder/output.raw" "Enter a vocabulary name or number:" 2 || true; printf '\033'
+  wait_for_count "$folder/output.raw" "Enter a vocabulary name or number, or command:" 2 || true; printf '\033'
   wait_for_text "$folder/output.raw" "Quit vocabdrill?" || true; printf 'y'
   sleep 1
 }
@@ -452,7 +452,7 @@ scenario_smart_practice() {
     'WELCOME TO VOCABDRILL!' \
     'No\.    Vocabulary {33}Words  Success  Last practiced' \
     "$(printf '%-7s%-43s%-7s' 1 seasons 2)0%" \
-    'Enter a vocabulary name or number: 1' \
+    'Enter a vocabulary name or number, or command: 1' \
     'Enter repetitions per word \(5\): 1' \
     'Shuffle the words\? \(Y/n\) n' \
     'summer' \
@@ -466,7 +466,7 @@ scenario_smart_practice() {
     'Press any key to return to the menu\.' \
     'WELCOME TO VOCABDRILL!' \
     "$(printf '%-7s%-43s%-7s%-9s' 1 seasons 2 100%)$(date +%Y-%m-%d)" \
-    'Enter a vocabulary name or number:' \
+    'Enter a vocabulary name or number, or command:' \
     'Quit vocabdrill\? \(y/n\) y'
   grep -q 'Wrong\.' "$folder/output.txt" && fail "Position order not followed"
 
@@ -479,7 +479,7 @@ scenario_smart_practice() {
 
 smart_sigterm_input() {
   local folder="$1"
-  wait_for_text "$folder/output.raw" "Enter a vocabulary name or number:" || true; printf '1\r'
+  wait_for_text "$folder/output.raw" "Enter a vocabulary name or number, or command:" || true; printf '1\r'
   wait_for_text "$folder/output.raw" "Enter repetitions per word" || true; printf '3\r'
   wait_for_text "$folder/output.raw" "Shuffle the words?" || true; printf '\r'
   wait_for_text "$folder/output.raw" "Enter the translation:" || true; printf 'ét'
@@ -506,7 +506,7 @@ scenario_smart_sigterm() {
 both_mode_input() {
   local folder="$1"
   wait_for_text "$folder/output.raw" "Enter a mode number:" || true; printf '2\r'
-  wait_for_text "$folder/output.raw" "Enter a vocabulary name or number:" || true; printf '\033'
+  wait_for_text "$folder/output.raw" "Enter a vocabulary name or number, or command:" || true; printf '\033'
   wait_for_count "$folder/output.raw" "Enter a mode number:" 2 || true; printf '\033'
   wait_for_text "$folder/output.raw" "Quit vocabdrill?" || true; printf 'y'
   sleep 1
@@ -530,7 +530,7 @@ scenario_both_mode() {
     '2\. Smart' \
     'Enter a mode number:' \
     'Quit vocabdrill\? \(y/n\) y'
-  perl -0777 -ne 'exit(/Enter a vocabulary name or number: \e\[2J\e\[3J\e\[H/ ? 0 : 1)' "$folder/output.raw" \
+  perl -0777 -ne 'exit(/Enter a vocabulary name or number, or command: \e\[2J\e\[3J\e\[H/ ? 0 : 1)' "$folder/output.raw" \
     || fail "mode screen cleared right after Esc at the smart menu"
   [[ "$(grep -c 'Quit vocabdrill?' "$folder/output.txt")" == 1 ]] || fail "Esc at the smart menu asked to quit"
   [[ -f "$folder/.vocabdrill/vocabdrill.db" ]] || fail "Smart from the mode screen opened the database"
@@ -539,7 +539,7 @@ scenario_both_mode() {
 
 new_practice_input() {
   local folder="$1"
-  wait_for_text "$folder/output.raw" "Enter a vocabulary name or number:" || true; printf -- '-c\r'
+  wait_for_text "$folder/output.raw" "Enter a vocabulary name or number, or command:" || true; printf -- '-c\r'
   wait_for_text "$folder/output.raw" "Enter a criterion number (1):" || true; printf '\r'
   wait_for_text "$folder/output.raw" "Enter the number of words (20):" || true; printf '\r'
   wait_for_text "$folder/output.raw" "Enter repetitions per word" || true; printf '1\r'
@@ -547,7 +547,7 @@ new_practice_input() {
   wait_for_text "$folder/output.raw" "Enter the translation:" || true; printf 'été\r'
   wait_for_text "$folder/output.raw" "Save this vocabulary?" || true; printf 'y'
   wait_for_text "$folder/output.raw" "Press any key to return to the menu." || true; printf 'x'
-  wait_for_count "$folder/output.raw" "Enter a vocabulary name or number:" 2 || true; printf '\033'
+  wait_for_count "$folder/output.raw" "Enter a vocabulary name or number, or command:" 2 || true; printf '\033'
   wait_for_text "$folder/output.raw" "Quit vocabdrill?" || true; printf 'y'
   sleep 1
 }
@@ -559,7 +559,7 @@ scenario_new_practice() {
   run_in_pty "$folder" new_practice_input
 
   expect_lines_in_order "$folder/output.txt" \
-    'Enter a vocabulary name or number: -c' \
+    'Enter a vocabulary name or number, or command: -c' \
     '1\. Recommended: .*' \
     '6\. .*' \
     'Enter a criterion number \(1\):' \
@@ -574,7 +574,7 @@ scenario_new_practice() {
     'Press any key to return to the menu\.' \
     'WELCOME TO VOCABDRILL!' \
     '.*COMBINED.*' \
-    'Enter a vocabulary name or number:' \
+    'Enter a vocabulary name or number, or command:' \
     'Quit vocabdrill\? \(y/n\) y'
 
   [[ "$(database_query "$folder" 'SELECT Name FROM Vocabulary WHERE IsCombined = 1')" == 'seasons Combined 1' ]] || fail "combined vocabulary saved"

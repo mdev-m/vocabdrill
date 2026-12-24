@@ -24,11 +24,11 @@ internal static class AppScreens
 
     internal const string FilePrompt = "Enter a file name or number: ";
 
-    internal const string SmartPrompt = "Enter a vocabulary name or number: ";
+    internal const string SmartPrompt = "Enter a vocabulary name or number, or command: ";
 
     internal const string SmartHeader = "No.    Vocabulary                                 Words  Success  Last practiced";
 
-    internal const string SmartCommands = "Commands: -s statistics, -t category, -c new practice\n";
+    internal const string SmartCommands = "\nCommands: -s statistics, -t toggle category, -c new practice\n";
 
     internal const string FirstPageLine = "1–100 of 101. Press → for the next page.";
 

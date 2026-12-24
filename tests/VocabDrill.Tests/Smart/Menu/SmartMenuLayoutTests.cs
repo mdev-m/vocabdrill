@@ -155,7 +155,8 @@ public sealed class SmartMenuLayoutTests
                 "Today practice time: 35 minutes",
                 "Week practice time: 2 hours, 10 minutes",
                 "Total practice time: 25 hours, 20 minutes",
-                "Commands: -s statistics, -t category, -c new practice",
+                "",
+                "Commands: -s statistics, -t toggle category, -c new practice",
             ],
             lines);
     }
@@ -166,7 +167,7 @@ public sealed class SmartMenuLayoutTests
         var lines = SmartMenuLayout.Render(LayoutExampleMenu(), 0, DefaultSuccessRate, LayoutExampleTotals, []);
 
         Assert.Equal(
-            [false, false, false, false, true, false, false, false, false, false, false, false, false, false],
+            [false, false, false, false, true, false, false, false, false, false, false, false, false, false, false],
             lines.Select(line => line.Success));
     }
 
@@ -207,7 +208,8 @@ public sealed class SmartMenuLayoutTests
                 "Today practice time: 0 minutes",
                 "Week practice time: 0 minutes",
                 "Total practice time: 0 minutes",
-                "Commands: -s statistics, -t category, -c new practice",
+                "",
+                "Commands: -s statistics, -t toggle category, -c new practice",
             ],
             lines);
     }
@@ -239,7 +241,8 @@ public sealed class SmartMenuLayoutTests
                 "Today practice time: 0 minutes",
                 "Week practice time: 0 minutes",
                 "Total practice time: 0 minutes",
-                "Commands: -s statistics, -t category, -c new practice",
+                "",
+                "Commands: -s statistics, -t toggle category, -c new practice",
             ],
             lines);
     }
@@ -286,7 +289,8 @@ public sealed class SmartMenuLayoutTests
                 "Today practice time: 0 minutes",
                 "Week practice time: 0 minutes",
                 "Total practice time: 0 minutes",
-                "Commands: -s statistics, -t category, -c new practice",
+                "",
+                "Commands: -s statistics, -t toggle category, -c new practice",
             ],
             lines);
     }
@@ -303,7 +307,7 @@ public sealed class SmartMenuLayoutTests
             NoPractice,
             ["French/food.txt: The file is empty.", "Please widen the window to at least 80 columns."]);
 
-        Assert.Equal([false, false, false, false, false, false, true, false, false, false, false, false], lines.Select(line => line.Success));
+        Assert.Equal([false, false, false, false, false, false, true, false, false, false, false, false, false], lines.Select(line => line.Success));
     }
 
     [Theory]
@@ -323,9 +327,10 @@ public sealed class SmartMenuLayoutTests
                 "Today practice time: " + today,
                 "Week practice time: " + week,
                 "Total practice time: " + total,
-                "Commands: -s statistics, -t category, -c new practice",
+                "",
+                "Commands: -s statistics, -t toggle category, -c new practice",
             ],
-            [.. lines.TakeLast(5)]);
+            [.. lines.TakeLast(6)]);
     }
 
     [Fact]
@@ -336,9 +341,10 @@ public sealed class SmartMenuLayoutTests
         AssertTexts(
             [
                 "Total practice time: 0 minutes",
-                "Commands: -s statistics, -t category, -c new practice",
+                "",
+                "Commands: -s statistics, -t toggle category, -c new practice",
             ],
-            [.. lines.TakeLast(2)]);
+            [.. lines.TakeLast(3)]);
     }
 
     [Fact]
@@ -350,8 +356,22 @@ public sealed class SmartMenuLayoutTests
 
         var commands = Assert.Single(
             lines,
-            line => string.Equals(line.Text, "Commands: -s statistics, -t category, -c new practice", StringComparison.Ordinal));
+            line => string.Equals(line.Text, "Commands: -s statistics, -t toggle category, -c new practice", StringComparison.Ordinal));
         Assert.False(commands.Success);
+    }
+
+    [Fact]
+    public void Render_RowsAtOrAboveZeroThreshold_PutsPlainEmptyLineBetweenTotalTimeAndCommandsLines()
+    {
+        var menu = new SmartMenu([Vocabulary(1, "cat", 2, 1.0, null)]);
+
+        var lines = SmartMenuLayout.Render(menu, 0, 0, NoPractice, []);
+
+        var commandsIndex = lines.ToList().FindIndex(
+            line => string.Equals(line.Text, "Commands: -s statistics, -t toggle category, -c new practice", StringComparison.Ordinal));
+        Assert.Equal("", lines[commandsIndex - 1].Text, StringComparer.Ordinal);
+        Assert.False(lines[commandsIndex - 1].Success);
+        Assert.Equal("Total practice time: 0 minutes", lines[commandsIndex - 2].Text, StringComparer.Ordinal);
     }
 
     [Fact]
@@ -410,7 +430,7 @@ public sealed class SmartMenuLayoutTests
     {
         var lines = SmartMenuLayout.Render(new SmartMenu([.. Lessons(250)]), 0, DefaultSuccessRate, NoPractice, []);
 
-        Assert.Equal(110, lines.Count);
+        Assert.Equal(111, lines.Count);
         Assert.Equal("1      lesson 1                                   10     0%", lines[4].Text, StringComparer.Ordinal);
         Assert.Equal("100    lesson 100                                 10     0%", lines[103].Text, StringComparer.Ordinal);
         Assert.Equal("1–100 of 250. Press → for the next page.", lines[104].Text, StringComparer.Ordinal);
@@ -423,7 +443,7 @@ public sealed class SmartMenuLayoutTests
     {
         var lines = SmartMenuLayout.Render(new SmartMenu([.. Lessons(250)]), 1, DefaultSuccessRate, NoPractice, []);
 
-        Assert.Equal(110, lines.Count);
+        Assert.Equal(111, lines.Count);
         Assert.Equal("101    lesson 101                                 10     0%", lines[4].Text, StringComparer.Ordinal);
         Assert.Equal("200    lesson 200                                 10     0%", lines[103].Text, StringComparer.Ordinal);
         Assert.Equal(
@@ -437,7 +457,7 @@ public sealed class SmartMenuLayoutTests
     {
         var lines = SmartMenuLayout.Render(new SmartMenu([.. Lessons(250)]), 2, DefaultSuccessRate, NoPractice, []);
 
-        Assert.Equal(60, lines.Count);
+        Assert.Equal(61, lines.Count);
         Assert.Equal("201    lesson 201                                 10     0%", lines[4].Text, StringComparer.Ordinal);
         Assert.Equal("250    lesson 250                                 10     0%", lines[53].Text, StringComparer.Ordinal);
         Assert.Equal("201–250 of 250. Press ← for the previous page.", lines[54].Text, StringComparer.Ordinal);
@@ -448,7 +468,7 @@ public sealed class SmartMenuLayoutTests
     {
         var lines = SmartMenuLayout.Render(new SmartMenu([.. Lessons(100)]), 0, DefaultSuccessRate, NoPractice, []);
 
-        Assert.Equal(109, lines.Count);
+        Assert.Equal(110, lines.Count);
         Assert.Equal("100    lesson 100                                 10     0%", lines[103].Text, StringComparer.Ordinal);
         Assert.Equal("", lines[104].Text, StringComparer.Ordinal);
     }
@@ -479,7 +499,8 @@ public sealed class SmartMenuLayoutTests
                 "Today practice time: 0 minutes",
                 "Week practice time: 0 minutes",
                 "Total practice time: 0 minutes",
-                "Commands: -s statistics, -t category, -c new practice",
+                "",
+                "Commands: -s statistics, -t toggle category, -c new practice",
             ],
             lines);
     }
@@ -552,7 +573,8 @@ public sealed class SmartMenuLayoutTests
                 "Today practice time: 0 minutes",
                 "Week practice time: 0 minutes",
                 "Total practice time: 0 minutes",
-                "Commands: -s statistics, -t category, -c new practice",
+                "",
+                "Commands: -s statistics, -t toggle category, -c new practice",
             ],
             lines);
     }

@@ -214,6 +214,7 @@ ________________________________________________________________________________
 Today practice time: 35 minutes
 Week practice time: 2 hours, 10 minutes
 Total practice time: 25 hours, 20 minutes
+
 Commands: -s statistics, -t category, -c new practice
 Enter a vocabulary name or number:
 ```

@@ -89,7 +89,13 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
         SelectionCriterion.ChosenVocabularies => AskChosenVocabularies() is { } vocabularyIds
             ? (pool, words) => ExerciseSelector.SelectFromVocabularies(pool, vocabularyIds, words, Services.Random)
             : null,
-        { } criterion => (pool, words) => ExerciseSelector.Select(pool, criterion, words, successRateForSuccess, Services.Random),
+        { } criterion => AskCategories() switch
+        {
+            CategoryChoice.All => (pool, words) => ExerciseSelector.Select(pool, criterion, words, successRateForSuccess, Services.Random),
+            CategoryChoice.Chosen chosen => (pool, words) =>
+                ExerciseSelector.SelectFromCategories(pool, chosen.CategoryIds, criterion, words, successRateForSuccess, Services.Random),
+            _ => null,
+        },
     };
 
     private SelectionCriterion? AskCriterion() =>
@@ -100,6 +106,9 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
 
     private IReadOnlyList<long>? AskChosenVocabularies() =>
         Ask(Messages.VocabulariesPrompt, input => ChosenVocabularies.Parse(input, _menu), Messages.InvalidVocabularies);
+
+    private CategoryChoice? AskCategories() =>
+        Ask(Messages.CategoriesPrompt, input => ChosenCategories.Parse(input, _menu), Messages.InvalidCategories);
 
     private int? AskWords() =>
         Ask<int?>(

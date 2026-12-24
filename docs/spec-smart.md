@@ -85,7 +85,7 @@ Exercise
   string Original
   string Translation
   string Tip
-  string Recording       // path relative to the app folder; empty when none
+  string Recording       // path relative to the app folder, resolved against the app folder when played; empty when none
   string SpokenSide      // "translation" or "original" (§5.8)
   string ExerciseType    // "Translation" in 2.0
   string Metadata        // empty; reserved

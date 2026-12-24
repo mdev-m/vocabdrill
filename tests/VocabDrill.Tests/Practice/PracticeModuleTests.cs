@@ -39,6 +39,7 @@ public sealed class PracticeModuleTests
     private readonly FakeAudioPlayer _player = new();
     private readonly List<(Exercise Exercise, bool Correct)> _answers = [];
     private readonly List<string> _outputsAtAnswer = [];
+    private readonly List<string> _outputsAtEnding = [];
 
     [Fact]
     public void Run_ExampleTranscript_WritesPromptsInputsAndResults()
@@ -684,6 +685,206 @@ public sealed class PracticeModuleTests
 
         Assert.NotSame(interrupt, firstDone);
         Assert.Equal(["answered", "saved"], events);
+    }
+
+    [Fact]
+    public void Run_LastExerciseRemovedWithEnding_RunsEndingBetweenPracticeTimeAndReturnPrompt()
+    {
+        var terminal = new ScriptedTerminal()
+            .Do(Advance(30)).Type("chat")
+            .Do(Advance(35)).Press(Keys.Enter)
+            .Press(Keys.Char('x'));
+        var module = Create(terminal, [Cat()], 1, new ScriptedRandom(1, 0), ending: WriteEnding(terminal));
+
+        module.Run();
+
+        Assert.Equal(
+            Clear
+            + "Cat\n<M>Enter the translation:<T> chat\n<S>Great!<T>\n\n"
+            + "<S>CONGRATULATIONS!!!<T>\n"
+            + "Practice time: 1 minute, 5 seconds\n"
+            + "ENDING\n"
+            + "Press any key to return to the menu.\n",
+            terminal.Output);
+    }
+
+    [Fact]
+    public void Run_LastExerciseRemovedWithEnding_RunsEndingOnce()
+    {
+        var terminal = new ScriptedTerminal().Type("chat").Press(Keys.Enter).Press(Keys.Char('x'));
+        var module = Create(terminal, [Cat()], 1, new ScriptedRandom(1, 0), ending: WriteEnding(terminal));
+
+        module.Run();
+
+        Assert.Single(_outputsAtEnding);
+    }
+
+    [Fact]
+    public void Run_LastExerciseRemovedWithEnding_RecordsAfterEnding()
+    {
+        var terminal = new ScriptedTerminal()
+            .Do(Advance(30)).Type("chat")
+            .Do(Advance(35)).Press(Keys.Enter)
+            .Press(Keys.Char('x'));
+        var module = Create(terminal, [Cat()], 1, new ScriptedRandom(1, 0), ending: WriteEnding(terminal));
+
+        module.Run();
+
+        var output = Assert.Single(_outputsAtRecord);
+        Assert.EndsWith("Practice time: 1 minute, 5 seconds\nENDING\n", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_LastExerciseRemovedWithSlowEnding_RecordsFinishTimeAfterEnding()
+    {
+        var events = new List<string>();
+        var terminal = new ScriptedTerminal()
+            .Do(Advance(30)).Type("chat")
+            .Do(Advance(35)).Press(Keys.Enter)
+            .Press(Keys.Char('x'));
+        var module = CreateWithEvents(terminal, [Cat()], new ScriptedRandom(1, 0), events);
+
+        module.Run();
+
+        Assert.Equal(["ended", "saved 65 True"], events);
+    }
+
+    [Fact]
+    public void Run_EscThenYesWithEnding_RunsEndingAfterExitAnswer()
+    {
+        var terminal = new ScriptedTerminal().Type("bonj").Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Hello(), Dog()], 2, new ScriptedRandom(2, 0), ending: WriteEnding(terminal));
+
+        module.Run();
+
+        Assert.Equal(Clear + "Hello\n<M>Enter the translation:<T> bonj\nEnd this session? (y/n) y\nENDING\n", terminal.Output);
+    }
+
+    [Fact]
+    public void Run_EscThenYesWithEnding_RecordsAfterEnding()
+    {
+        var terminal = new ScriptedTerminal().Do(Advance(4)).Type("bonj").Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Hello(), Dog()], 2, new ScriptedRandom(2, 0), ending: WriteEnding(terminal));
+
+        module.Run();
+
+        var output = Assert.Single(_outputsAtRecord);
+        Assert.EndsWith("End this session? (y/n) y\nENDING\n", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_EscThenYesWithSlowEnding_RecordsTimeAtExitAnswerAfterEnding()
+    {
+        var events = new List<string>();
+        var terminal = new ScriptedTerminal().Do(Advance(4)).Type("bonj").Press(Keys.Escape, Keys.Char('y'));
+        var module = CreateWithEvents(terminal, [Hello(), Dog()], new ScriptedRandom(2, 0), events);
+
+        module.Run();
+
+        Assert.Equal(["ended", "saved 4 False"], events);
+    }
+
+    [Fact]
+    public void Run_EscThenNoWithEnding_RunsEndingOnlyAtFinish()
+    {
+        var terminal = new ScriptedTerminal()
+            .Do(Advance(5)).Press(Keys.Escape, Keys.Char('n'))
+            .Type("bonjour").Press(Keys.Enter)
+            .Type("chien").Press(Keys.Enter)
+            .Press(Keys.Char('x'));
+        var module = Create(terminal, [Hello(), Dog()], 1, new UnusedRandom(), shuffle: false, ending: WriteEnding(terminal));
+
+        module.Run();
+
+        var output = Assert.Single(_outputsAtEnding);
+        Assert.EndsWith("<S>CONGRATULATIONS!!!<T>\nPractice time: 0 minutes, 5 seconds\n", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_AutoPlayEscThenYesDuringPauseWithEnding_RunsEndingAfterExitAnswer()
+    {
+        var terminal = new ScriptedTerminal()
+            .Type("shien").Press(Keys.Enter)
+            .Press(Keys.Escape, Keys.Char('y'));
+        var module = Create(terminal, [Dog(), Cat()], 2, new ScriptedRandom(2, 0, 1, 0), _spoken.Add, autoPlay: true, ending: WriteEnding(terminal));
+
+        module.Run();
+
+        var output = Assert.Single(_outputsAtEnding);
+        Assert.EndsWith("End this session? (y/n) y\n", output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Interrupt_DuringInputWithEnding_DoesNotRunEnding()
+    {
+        PracticeModule? module = null;
+        var terminal = new ScriptedTerminal()
+            .Do(Advance(10)).Type("ch")
+            .Do(() => module!.Interrupt())
+            .Press(Keys.Escape, Keys.Char('y'));
+        module = Create(terminal, [Cat(), Dog()], 2, new ScriptedRandom(2, 0), ending: WriteEnding(terminal));
+
+        module.Run();
+
+        Assert.Empty(_outputsAtEnding);
+    }
+
+    [Fact]
+    public void Interrupt_BeforeFinishWithEnding_DoesNotRunEnding()
+    {
+        PracticeModule? module = null;
+        var terminal = new ScriptedTerminal()
+            .Type("chat")
+            .Do(() => module!.Interrupt())
+            .Press(Keys.Enter)
+            .Press(Keys.Char('x'));
+        module = Create(terminal, [Cat()], 1, new ScriptedRandom(1, 0), ending: WriteEnding(terminal));
+
+        module.Run();
+
+        Assert.Empty(_outputsAtEnding);
+    }
+
+    [Fact]
+    public async Task Interrupt_WhileEndingRuns_RecordsWithoutWaitingForEnding()
+    {
+        using var ending = new ManualResetEventSlim();
+        using var release = new ManualResetEventSlim();
+        var events = new ConcurrentQueue<string>();
+        var terminal = new ScriptedTerminal().Do(Advance(9)).Type("chat").Press(Keys.Enter).Press(Keys.Char('x'));
+        var module = new PracticeModule(
+            terminal,
+            [Cat()],
+            string.Empty,
+            1,
+            new UnusedRandom(),
+            _clock,
+            Colors,
+            _ => null,
+            new PracticeOptions(false, true, false, false, false),
+            new PracticeCallbacks(
+                (seconds, completed) => events.Enqueue($"saved {seconds} {completed}"),
+                null,
+                () =>
+                {
+                    ending.Set();
+                    release.Wait(CallbackTimeout);
+                    events.Enqueue("ended");
+                }));
+        var run = Task.Run(module.Run);
+        Assert.True(ending.Wait(CallbackTimeout));
+
+        try
+        {
+            await Task.Run(module.Interrupt).WaitAsync(CallbackTimeout);
+        }
+        finally
+        {
+            release.Set();
+        }
+
+        await run.WaitAsync(CallbackTimeout);
+        Assert.Equal(["saved 9 True", "ended"], events);
     }
 
     [Fact]
@@ -2191,7 +2392,8 @@ public sealed class PracticeModuleTests
         string notes = "",
         bool shuffle = true,
         SpokenSide spokenSide = SpokenSide.Translation,
-        Func<string, bool>? fileExists = null)
+        Func<string, bool>? fileExists = null,
+        Action? ending = null)
     {
         return new PracticeModule(
             terminal,
@@ -2213,6 +2415,33 @@ public sealed class PracticeModuleTests
                 {
                     _answers.Add((exercise, correct));
                     _outputsAtAnswer.Add(terminal.Output);
-                }));
+                },
+                ending));
     }
+
+    private PracticeModule CreateWithEvents(ScriptedTerminal terminal, IReadOnlyList<Exercise> exercises, Random random, List<string> events) =>
+        new(
+            terminal,
+            exercises,
+            string.Empty,
+            exercises.Count == 1 ? 1 : 2,
+            random,
+            _clock,
+            Colors,
+            _ => null,
+            new PracticeOptions(false, true, false, false, true),
+            new PracticeCallbacks(
+                (seconds, completed) => events.Add($"saved {seconds} {completed}"),
+                null,
+                () =>
+                {
+                    _clock.Advance(TimeSpan.FromSeconds(40));
+                    events.Add("ended");
+                }));
+
+    private Action WriteEnding(ScriptedTerminal terminal) => () =>
+    {
+        _outputsAtEnding.Add(terminal.Output);
+        terminal.Write("ENDING\n");
+    };
 }

@@ -22,6 +22,7 @@ internal static class SmartMenuLayout
         var lines = MenuScreen.Opening(messages, HeaderLine());
         AddList(lines, menu, page, successRateForSuccess);
         MenuScreen.AddClosing(lines, MenuScreen.Pages.PageLine(VocabularyCount(menu), page), totals);
+        lines.Add(MenuLine.Plain(Messages.MenuCommands));
         return lines;
     }
 

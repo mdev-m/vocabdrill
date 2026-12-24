@@ -48,4 +48,4 @@ internal sealed class SelectionPoolRows(SqliteConnection connection)
     }
 }
 
-internal sealed record SelectionCandidate(PracticeItem Item, long VocabularyId, double SuccessRate, int Attempts, DateOnly? LastPracticed);
+internal sealed record SelectionCandidate(PracticeItem Item, long VocabularyId, long? CategoryId, double SuccessRate, int Attempts, DateOnly? LastPracticed);

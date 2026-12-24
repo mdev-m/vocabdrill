@@ -586,6 +586,183 @@ public sealed class ExerciseSelectorTests
         Assert.Equal([1L, 3L, 3L], VocabularyIds(selected));
     }
 
+    [Fact]
+    public void SelectFromCategories_OneCategoryWeakest_TakesOnlyItsPracticedWordsByRate()
+    {
+        SelectionCandidate[] pool =
+        [
+            InCategory(1, 101, "chat", 0.5, Date(12, 1)),
+            InCategory(1, 102, "chien", 0.3, Date(12, 1)),
+            InCategory(2, 201, "été", 0.1, Date(12, 1)),
+            InCategory(1, 103, "oiseau", 0d, null),
+        ];
+
+        var selected = SelectFromCategories(pool, [1L], SelectionCriterion.Weakest, 20);
+
+        Assert.Equal([102L, 101L], Ids(selected));
+    }
+
+    [Fact]
+    public void SelectFromCategories_OneCategoryNewOnly_TakesOnlyItsNewWords()
+    {
+        SelectionCandidate[] pool =
+        [
+            InCategory(1, 101, "chat", 0d, null),
+            InCategory(1, 102, "chien", 0.5, Date(12, 1)),
+            InCategory(2, 201, "été", 0d, null),
+        ];
+
+        var selected = SelectFromCategories(pool, [1L], SelectionCriterion.NewOnly, 20);
+
+        Assert.Equal([101L], Ids(selected));
+    }
+
+    [Fact]
+    public void SelectFromCategories_OneCategoryRecommended_TakesOnlyItsWords()
+    {
+        SelectionCandidate[] pool =
+        [
+            InCategory(1, 101, "chat", 0.1, Date(12, 1)),
+            InCategory(2, 201, "été", 0.05, Date(1, 1)),
+            InCategory(1, 102, "chien", 0d, null),
+            InCategory(2, 202, "hiver", 0d, null),
+            InCategory(1, 103, "oiseau", 0.9, Date(6, 1)),
+            InCategory(2, 203, "soleil", 0.95, Date(2, 1)),
+        ];
+
+        var selected = SelectFromCategories(pool, [2L], SelectionCriterion.Recommended, 20);
+
+        Assert.Equal([201L, 202L, 203L], Ids(selected).Order());
+    }
+
+    [Fact]
+    public void SelectFromCategories_UncategorizedVocabularyWhenCategoryChosen_IsNeverTaken()
+    {
+        SelectionCandidate[] pool =
+        [
+            Member(1, 11, "chat", 0.1, Date(12, 1)),
+            InCategory(1, 101, "chien", 0.5, Date(12, 1)),
+        ];
+
+        var selected = SelectFromCategories(pool, [1L], SelectionCriterion.Weakest, 20);
+
+        Assert.Equal([101L], Ids(selected));
+    }
+
+    [Fact]
+    public void SelectFromCategories_WordCount20WeakestAndSecondCategoryHasFourPracticedWords_Takes16And4GroupedInInputOrder()
+    {
+        SelectionCandidate[] pool = [.. Categories((1, 20), (2, 4)), InCategory(2, 205, "mot 2-5", 0d, null)];
+
+        var selected = SelectFromCategories(pool, [1L, 2L], SelectionCriterion.Weakest, 20);
+
+        Assert.Equal(
+            [101L, 102L, 103L, 104L, 105L, 106L, 107L, 108L, 109L, 110L, 111L, 112L, 113L, 114L, 115L, 116L, 201L, 202L, 203L, 204L],
+            Ids(selected));
+    }
+
+    [Fact]
+    public void SelectFromCategories_SeveralCategories_EachGivesItsQuotaInItsOwnCriterionOrder()
+    {
+        SelectionCandidate[] pool =
+        [
+            InCategory(1, 101, "chat", 0.1, Date(12, 1)),
+            InCategory(1, 102, "chien", 0.2, Date(12, 1)),
+            InCategory(1, 103, "oiseau", 0.3, Date(12, 1)),
+            InCategory(2, 201, "été", 0.5, Date(12, 1)),
+            InCategory(2, 202, "hiver", 0.6, Date(12, 1)),
+            InCategory(2, 203, "soleil", 0.7, Date(12, 1)),
+        ];
+
+        var selected = SelectFromCategories(pool, [1L, 2L], SelectionCriterion.Weakest, 4);
+
+        Assert.Equal([101L, 102L, 201L, 202L], Ids(selected));
+    }
+
+    [Fact]
+    public void SelectFromCategories_SeveralCategoriesRecommended_EachGivesItsQuotaByRecommended()
+    {
+        SelectionCandidate[] pool =
+        [
+            InCategory(1, 101, "chat", 0.1, Date(12, 20)),
+            InCategory(1, 102, "chien", 0.5, Date(1, 1)),
+            InCategory(2, 201, "été", 0.2, Date(12, 20)),
+        ];
+
+        var selected = SelectFromCategories(pool, [1L, 2L], SelectionCriterion.Recommended, 2);
+
+        Assert.Equal([101L, 201L], Ids(selected));
+    }
+
+    [Fact]
+    public void SelectFromCategories_InputOrder_GroupsAndQuotasFollowInputOrder()
+    {
+        var pool = Categories((1, 5), (2, 5));
+
+        var selected = SelectFromCategories(pool, [2L, 1L], SelectionCriterion.Weakest, 5);
+
+        Assert.Equal([201L, 202L, 203L, 101L, 102L], Ids(selected));
+    }
+
+    [Fact]
+    public void SelectFromCategories_FirstCategoryRunsOut_FillsFromNextCategoryInInputOrderKeepingGroups()
+    {
+        var pool = Categories((1, 1), (2, 10), (3, 10));
+
+        var selected = SelectFromCategories(pool, [1L, 2L, 3L], SelectionCriterion.Weakest, 9);
+
+        Assert.Equal([101L, 201L, 202L, 203L, 204L, 205L, 301L, 302L, 303L], Ids(selected));
+    }
+
+    [Fact]
+    public void SelectFromCategories_WordCount4AndThreeCategories_GivesTiedExtraWordToEarlierCategory()
+    {
+        var pool = Categories((1, 5), (2, 5), (3, 5));
+
+        var selected = SelectFromCategories(pool, [1L, 2L, 3L], SelectionCriterion.Weakest, 4);
+
+        Assert.Equal([101L, 102L, 201L, 301L], Ids(selected));
+    }
+
+    [Fact]
+    public void SelectFromCategories_TranslationEqualToOneTakenFromEarlierCategory_IsSkipped()
+    {
+        SelectionCandidate[] pool =
+        [
+            InCategory(1, 101, "chat", 0.1, Date(12, 1)),
+            InCategory(2, 201, " Chat", 0.1, Date(12, 1)),
+            InCategory(2, 202, "chien", 0.2, Date(12, 1)),
+        ];
+
+        var selected = SelectFromCategories(pool, [1L, 2L], SelectionCriterion.Weakest, 2);
+
+        Assert.Equal([101L, 202L], Ids(selected));
+    }
+
+    [Fact]
+    public void SelectFromCategories_ChosenCategoriesWithoutExercises_ReturnsEmpty()
+    {
+        var pool = Categories((1, 3));
+
+        var selected = SelectFromCategories(pool, [2L, 3L], SelectionCriterion.Weakest, 20);
+
+        Assert.Empty(selected);
+    }
+
+    private static IReadOnlyList<PracticeItem> SelectFromCategories(
+        SelectionCandidate[] pool,
+        long[] categoryIds,
+        SelectionCriterion criterion,
+        int wordCount) =>
+        ExerciseSelector.SelectFromCategories(pool, categoryIds, criterion, wordCount, SuccessRateForSuccess, new Random(0));
+
+    private static SelectionCandidate[] Categories(params (long CategoryId, int Count)[] categories) =>
+        [.. categories.SelectMany(category => Enumerable.Range(1, category.Count)
+            .Select(index => InCategory(category.CategoryId, (category.CategoryId * 100) + index, $"mot {category.CategoryId}-{index}", 0.01 * index, Date(12, 1))))];
+
+    private static SelectionCandidate InCategory(long categoryId, long id, string translation, double rate, DateOnly? lastPracticed) =>
+        new(new PracticeItem(id, new Exercise($"word {id}", translation), SpokenSide.Translation), categoryId * 10, categoryId, rate, 4, lastPracticed);
+
     private static SelectionCandidate[] RecommendedPool() =>
     [
         Practiced(1, 0.10, Date(12, 22)),
@@ -619,7 +796,7 @@ public sealed class ExerciseSelectorTests
             .Select(index => Member(vocabulary.VocabularyId, (vocabulary.VocabularyId * 100) + index, $"mot {vocabulary.VocabularyId}-{index}", 0.5, Date(12, 1))))];
 
     private static SelectionCandidate Member(long vocabularyId, long id, string translation, double rate, DateOnly? lastPracticed) =>
-        new(new PracticeItem(id, new Exercise($"word {id}", translation), SpokenSide.Translation), vocabularyId, rate, 4, lastPracticed);
+        new(new PracticeItem(id, new Exercise($"word {id}", translation), SpokenSide.Translation), vocabularyId, null, rate, 4, lastPracticed);
 
     private static long[] Grouped(params (long VocabularyId, int Count)[] groups) =>
         [.. groups.SelectMany(group => Enumerable.Repeat(group.VocabularyId, group.Count))];
@@ -646,7 +823,7 @@ public sealed class ExerciseSelectorTests
     private static SelectionCandidate New(long id) => Candidate(id, Words[id - 1].Translation, 0d, 0, null);
 
     private static SelectionCandidate Candidate(long id, string translation, double rate, int attempts, DateOnly? lastPracticed) =>
-        new(new PracticeItem(id, new Exercise(Words[id - 1].Original, translation), SpokenSide.Translation), 1L, rate, attempts, lastPracticed);
+        new(new PracticeItem(id, new Exercise(Words[id - 1].Original, translation), SpokenSide.Translation), 1L, null, rate, attempts, lastPracticed);
 
     private static DateOnly Date(int month, int day) => new(2026, month, day);
 

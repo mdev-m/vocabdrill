@@ -12,7 +12,7 @@ internal sealed class ExerciseDayHistory
 
     internal DateOnly? LastPracticed { get; private set; }
 
-    internal SelectionCandidate Candidate(PracticeItem item, long vocabularyId) => new(item, vocabularyId, Rate, Attempts, LastPracticed);
+    internal SelectionCandidate Candidate(PracticeItem item, long vocabularyId) => new(item, vocabularyId, null, Rate, Attempts, LastPracticed);
 
     internal void Add(string date, int correct, int wrong)
     {

@@ -39,6 +39,14 @@ internal static class ExerciseSelector
         return [.. vocabularyIds.SelectMany(id => selection.Taken.Where(candidate => candidate.VocabularyId == id)).Select(candidate => candidate.Item)];
     }
 
+    internal static IReadOnlyList<PracticeItem> SelectFromCategories(
+        IReadOnlyList<SelectionCandidate> pool,
+        IReadOnlyList<long> categoryIds,
+        SelectionCriterion criterion,
+        int wordCount,
+        int successRateForSuccess,
+        Random random) => throw new NotImplementedException();
+
     private static SelectionCandidate[] Shuffled(IReadOnlyList<SelectionCandidate> pool, Random random)
     {
         var shuffled = pool.ToArray();

@@ -51,6 +51,34 @@ public sealed class SelectionPoolRowsTests : IDisposable
     }
 
     [Fact]
+    public void Load_ExercisesOfVocabularyInCategoryAndOfVocabularyWithoutCategory_ReturnsCategoryIdOrNull()
+    {
+        var french = SmartRows.InsertCategory(Connection, "French");
+        var food = SmartRows.InsertSyncedVocabularyAt(Connection, "7f3a9c2e", "French/food.txt", french);
+        var animals = SmartRows.InsertSyncedVocabularyAt(Connection, "0b1c2d3e", "animals.txt", null);
+        SmartRows.InsertExercise(Connection, food, 1, "bread", "pain");
+        SmartRows.InsertExercise(Connection, animals, 1, "cat", "chat");
+
+        var pool = Load();
+
+        Assert.Equal([french, (long?)null], pool.Select(candidate => candidate.CategoryId));
+    }
+
+    [Fact]
+    public void Load_ExerciseOfCollapsedCategoryReferredToByCombinedVocabularyInCombinedCategory_ReturnsCategoryIdOfItsSyncedVocabulary()
+    {
+        var french = SmartRows.InsertCategory(Connection, "French", isCollapsed: true);
+        var food = SmartRows.InsertSyncedVocabularyAt(Connection, "7f3a9c2e", "French/food.txt", french);
+        var bread = SmartRows.InsertExercise(Connection, food, 1, "bread", "pain");
+        var combined = SmartRows.InsertCombinedVocabulary(Connection, "food Combined 1", SmartRows.InsertCombinedCategory(Connection));
+        SmartRows.InsertCombinedExercise(Connection, combined, bread, 1);
+
+        var candidate = Assert.Single(Load());
+
+        Assert.Equal(french, candidate.CategoryId);
+    }
+
+    [Fact]
     public void Load_ExerciseReferredToByCombinedVocabulary_ReturnsIdOfItsSyncedVocabulary()
     {
         var food = SmartRows.InsertFood(Connection);

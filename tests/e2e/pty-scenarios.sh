@@ -541,6 +541,7 @@ new_practice_input() {
   local folder="$1"
   wait_for_text "$folder/output.raw" "Enter a vocabulary name or number, or command:" || true; printf -- '-c\r'
   wait_for_text "$folder/output.raw" "Enter a criterion number (1):" || true; printf '\r'
+  wait_for_text "$folder/output.raw" "Enter category numbers (all):" || true; printf '\r'
   wait_for_text "$folder/output.raw" "Enter the number of words (20):" || true; printf '\r'
   wait_for_text "$folder/output.raw" "Enter repetitions per word" || true; printf '1\r'
   wait_for_text "$folder/output.raw" "Shuffle the words?" || true; printf 'n'
@@ -563,6 +564,7 @@ scenario_new_practice() {
     '1\. Recommended: .*' \
     '6\. .*' \
     'Enter a criterion number \(1\):' \
+    'Enter category numbers \(all\):' \
     'Enter the number of words \(20\):' \
     'Enter repetitions per word \(5\): 1' \
     'Shuffle the words\? \(Y/n\) n' \

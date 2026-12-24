@@ -235,4 +235,17 @@ internal static class SmartRows
             "INSERT INTO Session (SavedAt, PracticeSeconds, ExerciseType, VocabularyId) VALUES ($savedAt, $seconds, 'Translation', NULL)",
             ("$savedAt", savedAt),
             ("$seconds", practiceSeconds));
+
+    public static IReadOnlyList<CombinedExerciseRow> CombinedExercises(SqliteConnection connection) =>
+        SqliteFile.Rows(
+            connection,
+            "SELECT VocabularyId, ExerciseId, Position FROM CombinedExercise ORDER BY VocabularyId, Position",
+            reader => new CombinedExerciseRow(reader.GetInt64(0), reader.GetInt64(1), reader.GetInt64(2)));
+
+    public static void FailCombinedExerciseInserts(SqliteConnection connection) =>
+        SqliteFile.Execute(
+            connection,
+            "CREATE TRIGGER FailCombinedExercise BEFORE INSERT ON CombinedExercise BEGIN SELECT RAISE(ABORT, 'failed'); END");
 }
+
+internal sealed record CombinedExerciseRow(long VocabularyId, long ExerciseId, long Position);

@@ -18,7 +18,7 @@ for file in "$@"; do
     status=1
     continue
   fi
-  if ! iconv -f UTF-8 -t UTF-8 "$file" >/dev/null 2>&1; then
+  if ! perl -MEncode -0777 -ne 'eval { decode("UTF-8", $_, Encode::FB_CROAK); 1 } or exit 1' "$file"; then
     echo "$file: not valid UTF-8"
     status=1
     continue

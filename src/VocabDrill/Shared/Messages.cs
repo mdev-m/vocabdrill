@@ -39,7 +39,9 @@ internal static class Messages
     internal const string MenuCommands = "Commands: -s statistics, -t category, -c new practice";
     internal const string NoWords = "No words to practice.";
     internal const string CriterionPrompt = "Enter a criterion number (1):";
-    internal const string InvalidCriterion = "Invalid input. Enter a number from 1 to 6.";
+    internal const string InvalidCriterion = "Invalid input. Enter a number from 1 to 7.";
+    internal const string VocabulariesPrompt = "Enter vocabulary numbers:";
+    internal const string InvalidVocabularies = "Invalid input. Enter vocabulary numbers from the list, separated by commas.";
     internal const string InvalidWords = "Invalid input. Enter a number from 1 to 999.";
     internal const string SaveCombined = "Save this vocabulary? (y/n)";
 
@@ -51,6 +53,7 @@ internal static class Messages
         "Not practiced for long: words with the oldest last practice, new words excluded",
         "New only: words you do not know yet",
         "Review known: well-known words not practiced for the longest time",
+        "Chosen vocabularies: words taken evenly from the vocabularies you list",
     ];
 
     internal const string FileEmpty = "The file is empty.";

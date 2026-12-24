@@ -28,7 +28,7 @@ internal static class TypeShares
                 return null;
             }
 
-            SkipSpaces(input, ref position);
+            ListScanner.SkipSpaces(input, ref position);
             int? percent = null;
             if (position < input.Length && input[position] == '-')
             {
@@ -38,32 +38,21 @@ internal static class TypeShares
                 {
                     return null;
                 }
-
-                SkipSpaces(input, ref position);
             }
 
             pairs.Add((type.Value, percent));
-            if (position == input.Length)
+            switch (ListScanner.NextItem(input, ref position, Separators))
             {
-                break;
-            }
-
-            if (!Separators.Contains(input[position], StringComparison.Ordinal))
-            {
-                return null;
-            }
-
-            position++;
-            SkipSpaces(input, ref position);
-            if (position == input.Length)
-            {
-                break;
+                case null:
+                    return null;
+                case false:
+                    return LastPairOnlyMayBeAlone(pairs);
             }
         }
-
-        var typeAloneBeforeEnd = pairs.Take(pairs.Count - 1).Any(pair => pair.Percent is null);
-        return typeAloneBeforeEnd ? null : pairs;
     }
+
+    private static List<(int Type, int? Percent)>? LastPairOnlyMayBeAlone(List<(int Type, int? Percent)> pairs) =>
+        pairs.Take(pairs.Count - 1).Any(pair => pair.Percent is null) ? null : pairs;
 
     private static int[] Percents(List<(int Type, int? Percent)> pairs, int typeCount)
     {
@@ -80,24 +69,6 @@ internal static class TypeShares
         return shares;
     }
 
-    private static int? ReadNumber(string input, ref int position)
-    {
-        SkipSpaces(input, ref position);
-        var start = position;
-        while (position < input.Length && char.IsAsciiDigit(input[position]))
-        {
-            position++;
-        }
-
-        var digits = input.AsSpan(start, position - start);
-        return int.TryParse(digits, NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : null;
-    }
-
-    private static void SkipSpaces(string input, ref int position)
-    {
-        while (position < input.Length && input[position] == ' ')
-        {
-            position++;
-        }
-    }
+    private static int? ReadNumber(string input, ref int position) =>
+        int.TryParse(ListScanner.ReadDigits(input, ref position), NumberStyles.None, CultureInfo.InvariantCulture, out var number) ? number : null;
 }

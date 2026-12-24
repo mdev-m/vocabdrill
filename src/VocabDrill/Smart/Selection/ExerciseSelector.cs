@@ -30,8 +30,19 @@ internal static class ExerciseSelector
         IReadOnlyList<SelectionCandidate> pool,
         IReadOnlyList<long> vocabularyIds,
         int wordCount,
-        Random random) =>
-        throw new NotImplementedException();
+        Random random)
+    {
+        var shuffled = pool.ToArray();
+        random.Shuffle(shuffled);
+        IReadOnlyList<SelectionCandidate>[] groups =
+            [.. vocabularyIds.Select(id => (IReadOnlyList<SelectionCandidate>)[.. shuffled.Where(candidate => candidate.VocabularyId == id)])];
+        var selection = new Selection(wordCount);
+        selection.FillByQuotas(groups, LargestRemainder.SplitEvenly(wordCount, groups.Length));
+        var groupOf = groups
+            .SelectMany((group, index) => group.Select(candidate => (candidate.Item.Id, Index: index)))
+            .ToDictionary(entry => entry.Id, entry => entry.Index);
+        return [.. selection.Items.OrderBy(item => groupOf[item.Id])];
+    }
 
     private static void FillRecommended(Selection selection, SelectionCandidate[] shuffled, int successRateForSuccess)
     {
@@ -42,16 +53,7 @@ internal static class ExerciseSelector
             Ordered(shuffled, SelectionCriterion.NewOnly, successRateForSuccess),
             Known(shuffled, successRateForSuccess),
         ];
-        var quotas = LargestRemainder.Split(selection.WordCount, RecommendedPercents);
-        for (var index = 0; index < groups.Length; index++)
-        {
-            selection.Fill(groups[index], quotas[index]);
-        }
-
-        foreach (var group in groups)
-        {
-            selection.Fill(group, selection.WordCount);
-        }
+        selection.FillByQuotas(groups, LargestRemainder.Split(selection.WordCount, RecommendedPercents));
     }
 
     private static IReadOnlyList<SelectionCandidate> Ordered(
@@ -80,6 +82,19 @@ internal static class ExerciseSelector
         internal int WordCount => wordCount;
 
         internal IReadOnlyList<PracticeItem> Items => _items;
+
+        internal void FillByQuotas(IReadOnlyList<SelectionCandidate>[] groups, IReadOnlyList<int> quotas)
+        {
+            for (var index = 0; index < groups.Length; index++)
+            {
+                Fill(groups[index], quotas[index]);
+            }
+
+            foreach (var group in groups)
+            {
+                Fill(group, wordCount);
+            }
+        }
 
         internal void Fill(IReadOnlyList<SelectionCandidate> group, int limit)
         {

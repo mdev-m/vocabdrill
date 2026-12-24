@@ -103,6 +103,49 @@ public sealed class CombinedRowsTests : IDisposable
     }
 
     [Fact]
+    public void Save_OrdinaryCategoryWithLowerIdAndCombinedCategory_PutsVocabularyIntoCombinedCategory()
+    {
+        SmartRows.InsertCategory(Connection, "animals");
+        var combined = SmartRows.InsertCombinedCategory(Connection);
+        var food = SmartRows.InsertFood(Connection);
+        var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
+
+        var id = Rows().Save([cat]);
+
+        Assert.Equal(combined, Saved(id).CategoryId);
+    }
+
+    [Fact]
+    public void Save_OrdinaryCategoryWithLowerIdAndCombinedCategory_LeavesCategoriesUnchanged()
+    {
+        var ordinary = SmartRows.InsertCategory(Connection, "animals");
+        var combined = SmartRows.InsertCombinedCategory(Connection);
+        var food = SmartRows.InsertFood(Connection);
+        var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
+
+        Rows().Save([cat]);
+
+        Assert.Equal(
+            [new CategoryRow(ordinary, "animals", false, false), new CategoryRow(combined, "Combined", true, true)],
+            SmartRows.Categories(Connection));
+    }
+
+    [Fact]
+    public void Save_OnlyOrdinaryCategoryWithLowerId_PutsVocabularyIntoNewCombinedCategory()
+    {
+        var ordinary = SmartRows.InsertCategory(Connection, "animals");
+        var food = SmartRows.InsertFood(Connection);
+        var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
+
+        var id = Rows().Save([cat]);
+
+        var categoryId = Saved(id).CategoryId!.Value;
+        Assert.Equal(
+            [new CategoryRow(ordinary, "animals", false, false), new CategoryRow(categoryId, "Combined", true, true)],
+            SmartRows.Categories(Connection));
+    }
+
+    [Fact]
     public void Save_ExercisesInSelectionOrder_InsertsCombinedExercisesWithPositionsFromOne()
     {
         var food = SmartRows.InsertFood(Connection);

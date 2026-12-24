@@ -59,6 +59,9 @@ public sealed class TypeSharesTests
     [InlineData("1-30, 2-70 /", new[] { 30, 70, 0, 0 })]
     [InlineData("1-30, 2-70 &", new[] { 30, 70, 0, 0 })]
     [InlineData("2-70, 1,", new[] { 30, 70, 0, 0 })]
+    [InlineData("1-30, 2-70, ", new[] { 30, 70, 0, 0 })]
+    [InlineData("1-30, 2-70;   ", new[] { 30, 70, 0, 0 })]
+    [InlineData("2-70, 1, ", new[] { 30, 70, 0, 0 })]
     public void Parse_OneSeparatorAfterLastPair_ReturnsShares(string input, int[] expected)
     {
         var shares = TypeShares.Parse(input, TypeCount);
@@ -88,6 +91,32 @@ public sealed class TypeSharesTests
         var shares = TypeShares.Parse(input, TypeCount);
 
         Assert.Equal(expected, shares);
+    }
+
+    [Theory]
+    [InlineData(" 1-30, 2-70 ", new[] { 30, 70, 0, 0 })]
+    [InlineData("   1-30, 2-70,   ", new[] { 30, 70, 0, 0 })]
+    [InlineData(" 4 ", new[] { 0, 0, 0, 100 })]
+    public void Parse_SpacesAtBothEdges_ReturnsShares(string input, int[] expected)
+    {
+        var shares = TypeShares.Parse(input, TypeCount);
+
+        Assert.Equal(expected, shares);
+    }
+
+    [Theory]
+    [InlineData("1-30,\t2-70")]
+    [InlineData("1\t-30, 2-70")]
+    [InlineData("1-\t30, 2-70")]
+    [InlineData("\t1-30, 2-70")]
+    [InlineData("1-30, 2-70\t")]
+    [InlineData("1-30, 2-70,\t")]
+    [InlineData("\t")]
+    public void Parse_Tabs_ReturnsNull(string input)
+    {
+        var shares = TypeShares.Parse(input, TypeCount);
+
+        Assert.Null(shares);
     }
 
     [Theory]

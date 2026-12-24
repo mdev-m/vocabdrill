@@ -87,6 +87,9 @@ public sealed class SmartMenuInputTests
     [InlineData("-c")]
     [InlineData("-C")]
     [InlineData("  -c  ")]
+    [InlineData("-combined")]
+    [InlineData("-COMBINED")]
+    [InlineData("  -Combined  ")]
     public void Resolve_NewPracticeCommand_ReturnsNewPractice(string input)
     {
         var result = SmartMenuInput.Resolve(Menu(), input);
@@ -100,6 +103,16 @@ public sealed class SmartMenuInputTests
         var menu = new SmartMenu([Vocabulary(1, 101, "-c")]);
 
         var result = SmartMenuInput.Resolve(menu, "-c");
+
+        Assert.IsType<SmartMenuSelection.NewPractice>(result);
+    }
+
+    [Fact]
+    public void Resolve_CombinedCommandWithVocabularyNamedLikeIt_ReturnsNewPractice()
+    {
+        var menu = new SmartMenu([Vocabulary(1, 101, "-combined")]);
+
+        var result = SmartMenuInput.Resolve(menu, "-combined");
 
         Assert.IsType<SmartMenuSelection.NewPractice>(result);
     }

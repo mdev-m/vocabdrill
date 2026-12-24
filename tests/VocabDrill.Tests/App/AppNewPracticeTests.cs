@@ -37,16 +37,22 @@ public sealed class AppNewPracticeTests : IDisposable
 
     public void Dispose() => _folder.Dispose();
 
-    [Fact]
-    public void Run_ModeSmartNewPracticeCommand_ClearsScreenAndScrollbackThenListsCriteriaAndPrompt()
+    [Theory]
+    [InlineData("-c")]
+    [InlineData("-combined")]
+    public void Run_ModeSmartNewPracticeCommand_KeepsMenuThenListsCriteriaAfterEmptyLineAndPrompt(string command)
     {
         WriteSmartConfig();
         AddAnimals();
-        _terminal.Type("-c").Press(Keys.Enter, Keys.Escape).QuitMenu();
+        _terminal.Type(command).Press(Keys.Enter, Keys.Escape).QuitMenu();
 
         CreateApp().Run();
 
-        Assert.Contains(SmartPrompt + "-c\n" + MenuClear + CriteriaList + CriterionPrompt, _terminal.Output, StringComparison.Ordinal);
+        Assert.Contains(
+            SmartMenuOpening("1      animals" + Spaces(36) + "2      0%") + "\n" + NoPracticeTimes + SmartCommands + SmartPrompt
+            + command + "\n\n" + CriteriaList + CriterionPrompt,
+            _terminal.Output,
+            StringComparison.Ordinal);
     }
 
     [Fact]
@@ -258,7 +264,7 @@ public sealed class AppNewPracticeTests : IDisposable
         CreateApp().Run();
 
         Assert.EndsWith(
-            prompt + SmartMenuOpening("1      animals" + Spaces(36) + "2      0%") + "\n" + NoPracticeTimes + SmartPrompt + QuitAnswered + ExitSequence,
+            prompt + SmartMenuOpening("1      animals" + Spaces(36) + "2      0%") + "\n" + NoPracticeTimes + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
             _terminal.Output,
             StringComparison.Ordinal);
     }
@@ -288,7 +294,7 @@ public sealed class AppNewPracticeTests : IDisposable
 
         var lastScreen = LastMenuScreen();
         Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
-        Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + SmartPrompt + QuitAnswered + ExitSequence, lastScreen, StringComparison.Ordinal);
+        Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence, lastScreen, StringComparison.Ordinal);
     }
 
     [Fact]

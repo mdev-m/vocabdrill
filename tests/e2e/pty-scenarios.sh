@@ -537,6 +537,52 @@ scenario_both_mode() {
   echo "PASS: Esc at the smart menu returns to the mode screen in Both"
 }
 
+new_practice_input() {
+  local folder="$1"
+  wait_for_text "$folder/output.raw" "Enter a vocabulary name or number:" || true; printf -- '-c\r'
+  wait_for_text "$folder/output.raw" "Enter a criterion number (1):" || true; printf '\r'
+  wait_for_text "$folder/output.raw" "Enter the number of words (20):" || true; printf '\r'
+  wait_for_text "$folder/output.raw" "Enter repetitions per word" || true; printf '1\r'
+  wait_for_text "$folder/output.raw" "Shuffle the words?" || true; printf 'n'
+  wait_for_text "$folder/output.raw" "Enter the translation:" || true; printf 'été\r'
+  wait_for_text "$folder/output.raw" "Save this vocabulary?" || true; printf 'y'
+  wait_for_text "$folder/output.raw" "Press any key to return to the menu." || true; printf 'x'
+  wait_for_count "$folder/output.raw" "Enter a vocabulary name or number:" 2 || true; printf '\033'
+  wait_for_text "$folder/output.raw" "Quit vocabdrill?" || true; printf 'y'
+  sleep 1
+}
+
+scenario_new_practice() {
+  local folder
+  folder="$(new_app_folder new-practice)"
+  write_smart_config "$folder" Smart
+  run_in_pty "$folder" new_practice_input
+
+  expect_lines_in_order "$folder/output.txt" \
+    'Enter a vocabulary name or number: -c' \
+    '1\. Recommended: .*' \
+    '6\. .*' \
+    'Enter a criterion number \(1\):' \
+    'Enter the number of words \(20\):' \
+    'Enter repetitions per word \(5\): 1' \
+    'Shuffle the words\? \(Y/n\) n' \
+    'summer' \
+    'Enter the translation: été' \
+    'CONGRATULATIONS!!!' \
+    'Practice time: 0 minutes, [0-9]+ seconds?' \
+    'Save this vocabulary\? \(y/n\) y' \
+    'Press any key to return to the menu\.' \
+    'WELCOME TO VOCABDRILL!' \
+    '.*COMBINED.*' \
+    'Enter a vocabulary name or number:' \
+    'Quit vocabdrill\? \(y/n\) y'
+
+  [[ "$(database_query "$folder" 'SELECT Name FROM Vocabulary WHERE IsCombined = 1')" == 'seasons Combined 1' ]] || fail "combined vocabulary saved"
+  [[ "$(database_query "$folder" 'SELECT COUNT(*) FROM CombinedExercise')" == 1 ]] || fail "combined exercises saved"
+  [[ "$(database_query "$folder" 'SELECT COUNT(*) FROM Session s JOIN Vocabulary v ON v.Id = s.VocabularyId WHERE v.IsCombined = 1')" == 1 ]] || fail "session linked to the combined vocabulary"
+  echo "PASS: new practice saved as a combined vocabulary"
+}
+
 scenario_success
 scenario_restore_default
 scenario_statistics
@@ -548,3 +594,4 @@ scenario_refresh
 scenario_smart_practice
 scenario_smart_sigterm
 scenario_both_mode
+scenario_new_practice

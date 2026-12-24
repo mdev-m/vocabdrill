@@ -236,6 +236,31 @@ public sealed class AppSmartPracticeTests : IDisposable
     }
 
     [Fact]
+    public void Run_ModeSmartVocabularyRecordingExistsAndDoubleP_PlaysRecordingUnderAppFolder()
+    {
+        WriteSmartConfig();
+        AddCatWithRecording();
+        StartPractice("1").Type("pp").Type("chat").Press(Keys.Enter, Keys.Char('x')).QuitMenu();
+
+        CreateApp().Run();
+
+        AssertPlaysCatRecording();
+    }
+
+    [Fact]
+    public void Run_ModeSmartNewPracticeRecordingExistsAndDoubleP_PlaysRecordingUnderAppFolder()
+    {
+        WriteSmartConfig();
+        AddCatWithRecording();
+        _terminal.Type("-c").Press(Keys.Enter).Type("5").Press(Keys.Enter).Type("1").Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Char('n'))
+            .Type("pp").Type("chat").Press(Keys.Enter, Keys.Char('n'), Keys.Char('x')).QuitMenu();
+
+        CreateApp().Run();
+
+        AssertPlaysCatRecording();
+    }
+
+    [Fact]
     public void HandleSignal_DuringSmartPractice_AddsSessionOnceWithPracticeTimeAtSignal()
     {
         WriteSmartConfig();
@@ -429,6 +454,19 @@ public sealed class AppSmartPracticeTests : IDisposable
     private void WriteSmartConfig() => _folder.WriteAppConfig("Smart", displayVocabularyOnStart: "false");
 
     private void AddAnimals() => _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien");
+
+    private void AddCatWithRecording()
+    {
+        _folder.AddContentFile("French/cat/cat.txt", "7f3a9c2e", "# vocabdrill-audio: cat.wav", "cat\tchat");
+        _folder.CreateFile([0x52, 0x49, 0x46, 0x46], "content/French/cat/cat.wav");
+    }
+
+    private void AssertPlaysCatRecording()
+    {
+        var call = Assert.Single(_processes.StartCalls);
+        Assert.Equal("/usr/bin/afplay", call.FileName);
+        Assert.Equal([Path.Combine(_folder.Path, "content", "French", "cat", "cat.wav")], call.Arguments);
+    }
 
     private ScriptedTerminal StartPractice(string vocabulary) =>
         _terminal.Type(vocabulary).Press(Keys.Enter).Type("1").Press(Keys.Enter, Keys.Char('n'));

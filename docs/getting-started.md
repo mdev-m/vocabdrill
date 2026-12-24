@@ -1,6 +1,6 @@
 # Getting started
 
-In this tutorial you install vocabdrill, practice the demo list of fruit in French, and add a word list of your own. It takes about ten minutes.
+In this tutorial you install vocabdrill, practice the demo list of fruit in French, try Smart mode, and add a word list of your own. It takes about fifteen minutes.
 
 You need a Mac with Apple silicon (M1 or later) and Terminal.app or iTerm2, or a Windows 11 computer with Windows Terminal.
 
@@ -40,6 +40,19 @@ vocabdrill is now in `%USERPROFILE%\vocabdrill`, with the same demo word lists. 
    ```sh
    vocabdrill
    ```
+
+   vocabdrill asks which mode to use:
+
+   ```
+   WELCOME TO VOCABDRILL!
+
+   1. Simple
+   2. Smart
+
+   Enter a mode number:
+   ```
+
+3. Type `1` and press Enter to open the menu of Simple mode. You will try Smart mode later.
 
 The menu lists every word list with its number, the number of words, and how many times you completed it. Lists in a folder are grouped under the folder name, such as `HOME` and `NATURE`. Part of the menu looks like this:
 
@@ -95,9 +108,47 @@ The `fruit` row now shows `1` under Completions, and the practice time lines for
 
 vocabdrill saves the time you practiced and returns to the menu. The practice counts as a completion only if every word of the list was shown at least once.
 
+## Try Smart mode
+
+Smart mode records every answer and shows how well you know each list.
+
+1. At the menu, press Esc. vocabdrill returns to the mode screen.
+2. Type `2` and press Enter. The smart menu lists the same word lists, now as vocabularies with a success rate. Categories are numbered:
+
+   ```
+   No.    Vocabulary                                 Words  Success  Last practiced
+   ________________________________________________________________________________
+   1      body                                       13     0%
+   ...
+   ================================== 2. NATURE ===================================
+   11     farm animals                               13     0%
+   12     fruit                                      13     0%
+   ```
+
+   Every row shows `0%`: Smart mode counts only the answers you give in Smart mode. The practice time lines include the time you just practiced.
+
+3. Type `fruit` and press Enter, then press Enter at the two questions, as before.
+4. Answer a few words, some right and some wrong, then press Esc and `y`.
+
+   The `fruit` row now shows a percent under Success, the share of your answers that were correct, and today's date under Last practiced.
+
+## Practice the words you need most
+
+1. At `Enter a vocabulary name or number:`, type `-c` and press Enter. vocabdrill lists six ways to pick words.
+2. At `Enter a criterion number (1):`, press Enter for `Recommended`: a mix of weak, long unpracticed, new, and well-known words from all lists.
+3. At `Enter the number of words (20):`, type `5` and press Enter.
+4. At `Enter repetitions per word (5):`, type `1` and press Enter, then press Enter at `Shuffle the words? (Y/n)`.
+5. Answer the five words. After your practice time, vocabdrill asks `Save this vocabulary? (y/n)`. Press `y`, then any key.
+
+   The smart menu now ends with a `3. COMBINED` line. Your saved practice is in this category, which is collapsed.
+
+6. Type `-t 3` and press Enter. The category opens and shows your combined vocabulary, named after the lists its words come from, for example `fruit and body Combined 1`. You can practice it like any other vocabulary.
+
+To leave, press Esc at the smart menu to return to the mode screen, then Esc and `y` to quit.
+
 ## Add your own word list
 
-Keep vocabdrill open at the menu.
+Start vocabdrill again, choose a mode, and keep it open at the menu.
 
 1. Create a file `colors.txt` in `~/vocabdrill/content`, and write each pair on its own line, with a Tab between the English word and the French translation:
 
@@ -113,5 +164,6 @@ Keep vocabdrill open at the menu.
 
 ## Next steps
 
-- [User guide](user-guide.md): organize lists into categories, archive finished lists, practice another language, choose a voice and a theme.
+- [User guide](user-guide.md): choose a mode, organize lists into categories, archive finished lists, practice another language, choose a voice and a theme.
+- [How practice works](how-it-works.md): how the success rate is computed and how a new practice picks words.
 - [Reference](reference.md): the full word list format, all settings, and all keys.

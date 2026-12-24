@@ -38,6 +38,32 @@ public sealed class SelectionPoolRowsTests : IDisposable
     }
 
     [Fact]
+    public void Load_ExercisesOfTwoSyncedVocabularies_ReturnsTheirVocabularyIds()
+    {
+        var food = SmartRows.InsertFood(Connection);
+        var seasons = SmartRows.InsertSeasons(Connection);
+        SmartRows.InsertExercise(Connection, seasons, 1, "summer", "été");
+        SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
+
+        var pool = Load();
+
+        Assert.Equal([seasons, food], pool.Select(candidate => candidate.VocabularyId));
+    }
+
+    [Fact]
+    public void Load_ExerciseReferredToByCombinedVocabulary_ReturnsIdOfItsSyncedVocabulary()
+    {
+        var food = SmartRows.InsertFood(Connection);
+        var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
+        var combined = SmartRows.InsertCombinedVocabulary(Connection, "Combined 1");
+        SmartRows.InsertCombinedExercise(Connection, combined, cat, 1);
+
+        var candidate = Assert.Single(Load());
+
+        Assert.Equal(food, candidate.VocabularyId);
+    }
+
+    [Fact]
     public void Load_RemovedExercise_IsExcluded()
     {
         var food = SmartRows.InsertFood(Connection);

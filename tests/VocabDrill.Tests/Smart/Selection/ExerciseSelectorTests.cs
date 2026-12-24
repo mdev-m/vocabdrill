@@ -447,6 +447,145 @@ public sealed class ExerciseSelectorTests
         Assert.Equal([1L, 2L, 3L], Ids(selected));
     }
 
+    [Fact]
+    public void SelectFromVocabularies_WordCount20AndThreeVocabularies_Takes7And7And6GroupedInInputOrder()
+    {
+        var pool = Vocabularies((1, 10), (2, 10), (3, 10));
+
+        var selected = SelectFromVocabularies(pool, [1L, 2L, 3L], 20);
+
+        Assert.Equal(Grouped((1, 7), (2, 7), (3, 6)), VocabularyIds(selected));
+    }
+
+    [Fact]
+    public void SelectFromVocabularies_SecondVocabularyHasFourWords_GivesItsPlacesToFirstVocabulary()
+    {
+        var pool = Vocabularies((1, 12), (2, 4), (3, 12));
+
+        var selected = SelectFromVocabularies(pool, [1L, 2L, 3L], 20);
+
+        Assert.Equal(Grouped((1, 10), (2, 4), (3, 6)), VocabularyIds(selected));
+    }
+
+    [Fact]
+    public void SelectFromVocabularies_FirstVocabularyRunsOut_FillsFromNextVocabularyInInputOrderKeepingGroups()
+    {
+        var pool = Vocabularies((1, 1), (2, 10), (3, 10));
+
+        var selected = SelectFromVocabularies(pool, [1L, 2L, 3L], 9);
+
+        Assert.Equal(Grouped((1, 1), (2, 5), (3, 3)), VocabularyIds(selected));
+    }
+
+    [Fact]
+    public void SelectFromVocabularies_InputOrder_GroupsAndQuotasFollowInputOrder()
+    {
+        var pool = Vocabularies((1, 5), (2, 5));
+
+        var selected = SelectFromVocabularies(pool, [2L, 1L], 5);
+
+        Assert.Equal(Grouped((2, 3), (1, 2)), VocabularyIds(selected));
+    }
+
+    [Fact]
+    public void SelectFromVocabularies_WordCount4AndThreeVocabularies_GivesTiedExtraWordToEarlierVocabulary()
+    {
+        var pool = Vocabularies((1, 5), (2, 5), (3, 5));
+
+        var selected = SelectFromVocabularies(pool, [1L, 2L, 3L], 4);
+
+        Assert.Equal(Grouped((1, 2), (2, 1), (3, 1)), VocabularyIds(selected));
+    }
+
+    [Fact]
+    public void SelectFromVocabularies_WordCount1AndThreeVocabularies_TakesOneWordOfFirstVocabulary()
+    {
+        var pool = Vocabularies((1, 5), (2, 5), (3, 5));
+
+        var selected = SelectFromVocabularies(pool, [3L, 1L, 2L], 1);
+
+        Assert.Equal([3L], VocabularyIds(selected));
+    }
+
+    [Fact]
+    public void SelectFromVocabularies_VocabularyNotChosen_IsNeverTaken()
+    {
+        var pool = Vocabularies((1, 2), (2, 10), (3, 10));
+
+        var selected = SelectFromVocabularies(pool, [1L], 20);
+
+        Assert.Equal([101L, 102L], Ids(selected).Order());
+    }
+
+    [Fact]
+    public void SelectFromVocabularies_PoolSmallerThanWordCount_TakesAllOfChosenVocabularies()
+    {
+        var pool = Vocabularies((1, 3), (2, 2));
+
+        var selected = SelectFromVocabularies(pool, [1L, 2L], 20);
+
+        Assert.Equal(Grouped((1, 3), (2, 2)), VocabularyIds(selected));
+    }
+
+    [Fact]
+    public void SelectFromVocabularies_ChosenVocabulariesWithoutExercises_ReturnsEmpty()
+    {
+        var pool = Vocabularies((1, 3));
+
+        var selected = SelectFromVocabularies(pool, [2L, 3L], 20);
+
+        Assert.Empty(selected);
+    }
+
+    [Fact]
+    public void SelectFromVocabularies_WithinVocabulary_TakesWordsAtRandomRegardlessOfSuccessRate()
+    {
+        SelectionCandidate[] pool =
+        [
+            Member(1, 101, "chat", 0.9, Date(1, 1)),
+            Member(1, 102, "chien", 0.1, Date(12, 1)),
+            Member(1, 103, "oiseau", 0d, null),
+        ];
+
+        var firsts = Enumerable.Range(0, Seeds)
+            .Select(seed => Ids(ExerciseSelector.SelectFromVocabularies(pool, [1L], 1, new Random(seed)))[0])
+            .Distinct()
+            .Order();
+
+        Assert.Equal([101L, 102L, 103L], firsts);
+    }
+
+    [Fact]
+    public void SelectFromVocabularies_TranslationEqualToTakenOne_IsSkipped()
+    {
+        SelectionCandidate[] pool =
+        [
+            Member(1, 101, "chat", 0.5, Date(12, 1)),
+            Member(2, 201, " Chat", 0.5, Date(12, 1)),
+            Member(2, 202, "chien", 0.5, Date(12, 1)),
+        ];
+
+        var selected = SelectFromVocabularies(pool, [1L, 2L], 2);
+
+        Assert.Equal([101L, 202L], Ids(selected));
+    }
+
+    [Fact]
+    public void SelectFromVocabularies_VocabularyOfOnlyDuplicateTranslations_GivesItsPlacesToOthers()
+    {
+        SelectionCandidate[] pool =
+        [
+            Member(1, 101, "chat", 0.5, Date(12, 1)),
+            Member(2, 201, "CHAT", 0.5, Date(12, 1)),
+            Member(3, 301, "chien", 0.5, Date(12, 1)),
+            Member(3, 302, "oiseau", 0.5, Date(12, 1)),
+        ];
+
+        var selected = SelectFromVocabularies(pool, [1L, 2L, 3L], 3);
+
+        Assert.Equal([1L, 3L, 3L], VocabularyIds(selected));
+    }
+
     private static SelectionCandidate[] RecommendedPool() =>
     [
         Practiced(1, 0.10, Date(12, 22)),
@@ -472,6 +611,21 @@ public sealed class ExerciseSelectorTests
         Practiced(21, 0.9, Date(12, 17)),
     ];
 
+    private static IReadOnlyList<PracticeItem> SelectFromVocabularies(SelectionCandidate[] pool, long[] vocabularyIds, int wordCount) =>
+        ExerciseSelector.SelectFromVocabularies(pool, vocabularyIds, wordCount, new Random(0));
+
+    private static SelectionCandidate[] Vocabularies(params (long VocabularyId, int Count)[] vocabularies) =>
+        [.. vocabularies.SelectMany(vocabulary => Enumerable.Range(1, vocabulary.Count)
+            .Select(index => Member(vocabulary.VocabularyId, (vocabulary.VocabularyId * 100) + index, $"mot {vocabulary.VocabularyId}-{index}", 0.5, Date(12, 1))))];
+
+    private static SelectionCandidate Member(long vocabularyId, long id, string translation, double rate, DateOnly? lastPracticed) =>
+        new(new PracticeItem(id, new Exercise($"word {id}", translation), SpokenSide.Translation), vocabularyId, rate, 4, lastPracticed);
+
+    private static long[] Grouped(params (long VocabularyId, int Count)[] groups) =>
+        [.. groups.SelectMany(group => Enumerable.Repeat(group.VocabularyId, group.Count))];
+
+    private static long[] VocabularyIds(IReadOnlyList<PracticeItem> items) => items.Select(item => item.Id / 100).ToArray();
+
     private static IReadOnlyList<PracticeItem> Select(SelectionCriterion criterion, int wordCount, params SelectionCandidate[] pool) =>
         ExerciseSelector.Select(pool, criterion, wordCount, SuccessRateForSuccess, new Random(0));
 
@@ -492,7 +646,7 @@ public sealed class ExerciseSelectorTests
     private static SelectionCandidate New(long id) => Candidate(id, Words[id - 1].Translation, 0d, 0, null);
 
     private static SelectionCandidate Candidate(long id, string translation, double rate, int attempts, DateOnly? lastPracticed) =>
-        new(new PracticeItem(id, new Exercise(Words[id - 1].Original, translation), SpokenSide.Translation), rate, attempts, lastPracticed);
+        new(new PracticeItem(id, new Exercise(Words[id - 1].Original, translation), SpokenSide.Translation), 1L, rate, attempts, lastPracticed);
 
     private static DateOnly Date(int month, int day) => new(2026, month, day);
 

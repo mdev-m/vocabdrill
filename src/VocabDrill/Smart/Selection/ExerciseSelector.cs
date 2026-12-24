@@ -11,8 +11,7 @@ internal static class ExerciseSelector
         int successRateForSuccess,
         Random random)
     {
-        var shuffled = pool.ToArray();
-        random.Shuffle(shuffled);
+        var shuffled = Shuffled(pool, random);
         var selection = new Selection(wordCount);
         if (criterion == SelectionCriterion.Recommended)
         {
@@ -32,16 +31,19 @@ internal static class ExerciseSelector
         int wordCount,
         Random random)
     {
-        var shuffled = pool.ToArray();
-        random.Shuffle(shuffled);
+        var shuffled = Shuffled(pool, random);
         IReadOnlyList<SelectionCandidate>[] groups =
             [.. vocabularyIds.Select(id => (IReadOnlyList<SelectionCandidate>)[.. shuffled.Where(candidate => candidate.VocabularyId == id)])];
         var selection = new Selection(wordCount);
         selection.FillByQuotas(groups, LargestRemainder.SplitEvenly(wordCount, groups.Length));
-        var groupOf = groups
-            .SelectMany((group, index) => group.Select(candidate => (candidate.Item.Id, Index: index)))
-            .ToDictionary(entry => entry.Id, entry => entry.Index);
-        return [.. selection.Items.OrderBy(item => groupOf[item.Id])];
+        return [.. vocabularyIds.SelectMany(id => selection.Taken.Where(candidate => candidate.VocabularyId == id)).Select(candidate => candidate.Item)];
+    }
+
+    private static SelectionCandidate[] Shuffled(IReadOnlyList<SelectionCandidate> pool, Random random)
+    {
+        var shuffled = pool.ToArray();
+        random.Shuffle(shuffled);
+        return shuffled;
     }
 
     private static void FillRecommended(Selection selection, SelectionCandidate[] shuffled, int successRateForSuccess)
@@ -76,12 +78,14 @@ internal static class ExerciseSelector
 
     private sealed class Selection(int wordCount)
     {
-        private readonly List<PracticeItem> _items = [];
+        private readonly List<SelectionCandidate> _taken = [];
         private readonly HashSet<string> _translationKeys = new(TextComparison.KeyComparer);
 
         internal int WordCount => wordCount;
 
-        internal IReadOnlyList<PracticeItem> Items => _items;
+        internal IReadOnlyList<SelectionCandidate> Taken => _taken;
+
+        internal IReadOnlyList<PracticeItem> Items => [.. _taken.Select(candidate => candidate.Item)];
 
         internal void FillByQuotas(IReadOnlyList<SelectionCandidate>[] groups, IReadOnlyList<int> quotas)
         {
@@ -101,26 +105,26 @@ internal static class ExerciseSelector
             var taken = 0;
             foreach (var candidate in group)
             {
-                if (taken == limit || _items.Count == wordCount)
+                if (taken == limit || _taken.Count == wordCount)
                 {
                     return;
                 }
 
-                if (TryTake(candidate.Item))
+                if (TryTake(candidate))
                 {
                     taken++;
                 }
             }
         }
 
-        private bool TryTake(PracticeItem item)
+        private bool TryTake(SelectionCandidate candidate)
         {
-            if (!_translationKeys.Add(TextComparison.ComparisonKey(item.Exercise.Translation)))
+            if (!_translationKeys.Add(TextComparison.ComparisonKey(candidate.Item.Exercise.Translation)))
             {
                 return false;
             }
 
-            _items.Add(item);
+            _taken.Add(candidate);
             return true;
         }
     }

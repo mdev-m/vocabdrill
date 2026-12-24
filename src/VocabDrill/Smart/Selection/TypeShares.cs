@@ -43,9 +43,9 @@ internal static class TypeShares
             pairs.Add((type.Value, percent));
             switch (ListScanner.NextItem(input, ref position, Separators))
             {
-                case null:
+                case ListStep.Invalid:
                     return null;
-                case false:
+                case ListStep.End:
                     return LastPairOnlyMayBeAlone(pairs);
             }
         }

@@ -9,7 +9,7 @@ internal static class ChosenVocabularies
         var synced = menu.Entries
             .OfType<SmartMenuEntry.Vocabulary>()
             .Where(vocabulary => !vocabulary.IsCombined)
-            .ToDictionary(vocabulary => InvariantNumber.Format(vocabulary.Number), vocabulary => vocabulary.Id, StringComparer.Ordinal);
+            .ToDictionary(vocabulary => vocabulary.Number, vocabulary => vocabulary.Id);
         var chosen = new List<long>();
         var position = 0;
         while (true)
@@ -20,16 +20,18 @@ internal static class ChosenVocabularies
                 return null;
             }
 
-            if (synced.TryGetValue(digits.ToString(), out var id) && !chosen.Contains(id))
+            if (MenuInput.ParseNumber(digits.ToString(), int.MaxValue) is { } number
+                && synced.TryGetValue(number, out var id)
+                && !chosen.Contains(id))
             {
                 chosen.Add(id);
             }
 
             switch (ListScanner.NextItem(input, ref position, Separators))
             {
-                case null:
+                case ListStep.Invalid:
                     return null;
-                case false:
+                case ListStep.End:
                     return chosen.Count == 0 ? null : chosen;
             }
         }

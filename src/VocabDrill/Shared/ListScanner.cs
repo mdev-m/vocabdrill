@@ -22,21 +22,21 @@ internal static class ListScanner
         return input.AsSpan(start, position - start);
     }
 
-    internal static bool? NextItem(string input, ref int position, string separators)
+    internal static ListStep NextItem(string input, ref int position, string separators)
     {
         SkipSpaces(input, ref position);
         if (position == input.Length)
         {
-            return false;
+            return ListStep.End;
         }
 
         if (!separators.Contains(input[position], StringComparison.Ordinal))
         {
-            return null;
+            return ListStep.Invalid;
         }
 
         position++;
         SkipSpaces(input, ref position);
-        return position < input.Length;
+        return position < input.Length ? ListStep.Next : ListStep.End;
     }
 }

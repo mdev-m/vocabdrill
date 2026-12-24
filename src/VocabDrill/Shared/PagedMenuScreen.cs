@@ -73,10 +73,16 @@ internal abstract class PagedMenuScreen(MenuServices services, MenuChrome chrome
     {
         if (AskPracticeSetup() is not { } setup)
         {
+            Terminal.Write("\n");
             return;
         }
 
-        launcher.Run(request(setup));
+        RunPractice(request(setup));
+    }
+
+    protected void RunPractice(PracticeRequest request)
+    {
+        launcher.Run(request);
         Redraw(0);
     }
 
@@ -90,34 +96,30 @@ internal abstract class PagedMenuScreen(MenuServices services, MenuChrome chrome
         }
     }
 
-    private PracticeSetup? AskPracticeSetup()
-    {
-        if (AskRepetitions(launcher.DefaultRepetitions) is { } repetitions && AskShuffle() is { } shuffle)
-        {
-            return new PracticeSetup(repetitions, shuffle);
-        }
+    protected PracticeSetup? AskPracticeSetup() =>
+        AskNumber(
+            Messages.RepetitionsPrompt(launcher.DefaultRepetitions),
+            input => MenuBuilder.ParseRepetitions(input, launcher.DefaultRepetitions),
+            Messages.InvalidRepetitions) is { } repetitions && AskShuffle() is { } shuffle
+            ? new PracticeSetup(repetitions, shuffle)
+            : null;
 
-        Terminal.Write("\n");
-        return null;
-    }
-
-    private int? AskRepetitions(int defaultRepetitions)
+    protected int? AskNumber(string numberPrompt, Func<string, int?> parse, string invalid)
     {
         while (true)
         {
-            Terminal.Write(Messages.RepetitionsPrompt(defaultRepetitions) + " ");
+            Terminal.Write(numberPrompt + " ");
             if (InputReader.ReadLine(Terminal, menuPrompt: false, play: null) is not InputLine.Entered entered)
             {
                 return null;
             }
 
-            var repetitions = MenuBuilder.ParseRepetitions(entered.Text, defaultRepetitions);
-            if (repetitions is not null)
+            if (parse(entered.Text) is { } number)
             {
-                return repetitions;
+                return number;
             }
 
-            Terminal.WriteLine(Messages.InvalidRepetitions);
+            Terminal.WriteLine(invalid);
         }
     }
 

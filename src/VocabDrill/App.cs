@@ -139,7 +139,7 @@ internal sealed class App(string appFolder, ITerminal terminal, ISpeechEngine sp
             return false;
         }
 
-        new SmartMenuScreen(_services, Chrome, database, Config.SuccessRateForSuccess, Launcher).Run();
+        new SmartMenuScreen(_services, Chrome, database, Config.SuccessRateForSuccess, Config.SessionWordsAmount, Launcher).Run();
         return true;
     }
 

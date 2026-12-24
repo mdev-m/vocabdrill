@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.1.1] - 2026-12-24
+
+### Changed
+
+- The smart menu puts an empty line after the practice time lines, then the commands line and the prompt. The commands line reads `Commands: -s statistics, -t toggle category, -c new practice`, and the prompt reads `Enter a vocabulary name or number, or command:`.
+
 ## [2.1.0] - 2026-12-24
 
 ### Added
@@ -187,7 +193,8 @@ First release.
 - Confirmation questions before ending a practice (`End this session? (y/n)`) and before quitting from the menu (`Quit vocabdrill? (y/n)`).
 - Install script for macOS on Apple silicon, with 15 English–French demo word lists.
 
-[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v2.1.0...HEAD
+[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v2.1.1...HEAD
+[2.1.1]: https://github.com/mdev-m/vocabdrill/compare/v2.1.0...v2.1.1
 [2.1.0]: https://github.com/mdev-m/vocabdrill/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/mdev-m/vocabdrill/compare/v1.14.0...v2.0.0
 [1.14.0]: https://github.com/mdev-m/vocabdrill/compare/v1.13.0...v1.14.0

@@ -695,6 +695,61 @@ public sealed class ExerciseSelectorTests
     }
 
     [Fact]
+    public void SelectFromCategories_RecommendedSecondCategoryRunsOut_FillsFromFirstCategoryGroupsOneAfterAnother()
+    {
+        SelectionCandidate[] pool =
+        [
+            InCategory(1, 101, "chat", 0.10, Date(12, 20)),
+            InCategory(1, 102, "chien", 0.11, Date(12, 20)),
+            InCategory(1, 103, "maison", 0.12, Date(12, 20)),
+            InCategory(1, 104, "arbre", 0.50, Date(1, 1)),
+            InCategory(1, 105, "livre", 0.51, Date(1, 2)),
+            InCategory(1, 106, "eau", 0.20, Date(12, 1)),
+            InCategory(1, 107, "pain", 0.30, Date(11, 1)),
+            InCategory(1, 108, "pomme", 0.40, Date(10, 1)),
+            InCategory(1, 109, "voiture", 0.45, Date(9, 1)),
+            InCategory(1, 110, "porte", 0.90, Date(12, 21)),
+            InCategory(1, 111, "fenêtre", 0d, null),
+            InCategory(1, 112, "chaise", 0d, null),
+            InCategory(1, 113, "école", 0d, null),
+            InCategory(2, 201, "été", 0.30, Date(12, 1)),
+        ];
+
+        var selected = Ids(SelectFromCategories(pool, [1L, 2L], SelectionCriterion.Recommended, 14));
+
+        Assert.Equal(14, selected.Length);
+        Assert.Equal([101L, 102L, 103L, 104L, 105L], selected[..5]);
+        Assert.Equal([110L, 106L, 107L, 108L, 109L], selected[6..11]);
+        Assert.Equal([111L, 112L, 113L], new[] { selected[5], selected[11], selected[12] }.Order());
+        Assert.Equal(201L, selected[13]);
+    }
+
+    [Fact]
+    public void SelectFromCategories_OneCategoryRecommendedNewGroupRunsOut_FillsItsPlacesFromWeakestOfThatCategory()
+    {
+        SelectionCandidate[] pool =
+        [
+            InCategory(1, 101, "chat", 0.10, Date(12, 20)),
+            InCategory(1, 102, "chien", 0.11, Date(12, 20)),
+            InCategory(1, 103, "maison", 0.12, Date(12, 20)),
+            InCategory(1, 104, "arbre", 0.13, Date(12, 20)),
+            InCategory(1, 105, "livre", 0.50, Date(1, 1)),
+            InCategory(1, 106, "eau", 0.51, Date(1, 2)),
+            InCategory(1, 107, "pain", 0.52, Date(1, 3)),
+            InCategory(1, 108, "pomme", 0d, null),
+            InCategory(1, 109, "voiture", 0.90, Date(12, 21)),
+            InCategory(1, 110, "porte", 0.20, Date(12, 19)),
+            InCategory(1, 111, "fenêtre", 0.60, Date(1, 10)),
+            InCategory(2, 201, "été", 0.05, Date(1, 1)),
+            InCategory(2, 202, "hiver", 0d, null),
+        ];
+
+        var selected = SelectFromCategories(pool, [1L], SelectionCriterion.Recommended, 10);
+
+        Assert.Equal([101L, 102L, 103L, 104L, 105L, 106L, 107L, 108L, 109L, 110L], Ids(selected));
+    }
+
+    [Fact]
     public void SelectFromCategories_InputOrder_GroupsAndQuotasFollowInputOrder()
     {
         var pool = Categories((1, 5), (2, 5));

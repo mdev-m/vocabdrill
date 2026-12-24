@@ -48,7 +48,7 @@ A word you have never answered has a rate of 0 %, and so does a word you have ne
 
 ## How a new practice picks words
 
-A new practice (`-c` in the smart menu) does not ask which lists to practice. The point is that a list you believe you know can still hold weak words, so it picks from all your lists that are not archived, by the criterion you choose.
+A new practice (`-c` in the smart menu) does not ask which lists to practice, except with its last criterion. The point is that a list you believe you know can still hold weak words, so it picks from all your lists that are not archived, by the criterion you choose. Only the last criterion, Chosen vocabularies, takes the lists you name, the same number of words from each, in random order: the weakest words already have a criterion of their own.
 
 The default, Recommended, mixes four groups: 40 % of the words are the weakest, 30 % are the ones not practiced for the longest time, 20 % are new, and 10 % are known words, picked at random so that they stay fresh. When a group runs short, for example when you have no new words left, the other groups fill the places. New words have a criterion of their own and are kept out of the weakest and least practiced ones, so a long list you have never opened does not flood every practice.
 

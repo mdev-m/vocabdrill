@@ -214,6 +214,7 @@ ________________________________________________________________________________
 Today practice time: 35 minutes
 Week practice time: 2 hours, 10 minutes
 Total practice time: 25 hours, 20 minutes
+Commands: -s statistics, -t category, -c new practice
 Enter a vocabulary name or number:
 ```
 
@@ -231,7 +232,7 @@ A row is shown in the Success color when its success rate reaches `SuccessRateFo
 
 A collapsed category shows only its category line. Its vocabularies have no numbers and cannot be selected, by number or by name, until you expand it. The `COMBINED` category is collapsed when it is created.
 
-Pages, the arrow keys, F5 or Control-R, and the practice time lines work as in the menu. Each time the smart menu is shown, vocabdrill first reads `content/` and updates the database from your word lists, see [Database](#database).
+Pages, the arrow keys, F5 or Control-R, and the practice time lines work as in the menu. The `Commands:` line above the prompt lists the short commands below. Each time the smart menu is shown, vocabdrill first reads `content/` and updates the database from your word lists, see [Database](#database).
 
 ### Selecting a vocabulary
 
@@ -243,7 +244,7 @@ At `Enter a vocabulary name or number:` the input is matched in this order:
    | Command | Action |
    |---|---|
    | `-s` or `-statistics` | Opens the [statistics screen](#statistics-screen) |
-   | `-c` | Starts a [new practice](#new-practice) |
+   | `-c` or `-combined` | Starts a [new practice](#new-practice) |
    | `-t NUMBER` or `-t NAME` | Collapses the category with that category number or name, or expands it when it is collapsed, and shows the smart menu from its first page |
    | `-a NUMBER` | Archives the combined vocabulary with that number and shows the smart menu from its first page |
 
@@ -262,7 +263,8 @@ Every answer is recorded for its word, see [Smart mode progress](#smart-mode-pro
 
 Type `-c` at `Enter a vocabulary name or number:` to practice words picked from all your word lists by their statistics.
 
-1. The criterion: vocabdrill lists the criteria below and asks `Enter a criterion number (1):`. Press Enter for 1, or type a number from 1 to 6.
+1. The criterion: the smart menu stays on screen; under it vocabdrill lists the criteria of the table below and asks `Enter a criterion number (1):`. Press Enter for 1, or type a number from 1 to 7.
+   With criterion 7, vocabdrill then asks `Enter vocabulary numbers:`, see [Chosen vocabularies](#chosen-vocabularies).
 2. The number of words: `Enter the number of words (N):`, where `N` is `SessionWordsAmount` (20 by default). Press Enter for `N`, or type a number from 1 to 999.
 3. `Enter repetitions per word (N):` and `Shuffle the words? (Y/n)`, as in the [menu](#repetitions). With `n` the words come in the order they were picked.
 
@@ -276,12 +278,23 @@ Esc at any of these steps returns to the smart menu.
 | 4 | `Not practiced for long: words with the oldest last practice, new words excluded` | Words above 0 %, oldest last practice first |
 | 5 | `New only: words you do not know yet` | Words at 0 %, in random order |
 | 6 | `Review known: well-known words not practiced for the longest time` | Known words, oldest last practice first |
+| 7 | `Chosen vocabularies: words taken evenly from the vocabularies you list` | Words of the word lists you list, the same number from each, in random order within each list |
 
 A new word is a word with a success rate of 0 %: one never answered, or never answered correctly in its last 30 days of practice. A known word has a success rate of at least `SuccessRateForSuccess`. Words with equal values come in random order.
 
-- Words are picked from every word list that is not in `content/Archive/`, including lists in collapsed categories. Combined vocabularies add no words of their own.
+- Criteria 1–6 pick words from every word list that is not in `content/Archive/`, including lists in collapsed categories. Combined vocabularies add no words of their own.
 - A word whose translation equals the translation of a word already picked is skipped, so the same answer is not asked twice.
 - When fewer words match, all of them are practiced. When none match, vocabdrill shows `No words to practice.` and asks for the criterion again.
+
+### Chosen vocabularies
+
+At `Enter vocabulary numbers:`, type the numbers of word lists in the smart menu, separated by `,` or `;`, for example `1, 3` or `3;1`.
+
+- Spaces before and after a number are allowed; a space between two numbers is not. One `,` or `;` after the last number is allowed. `-` is not a separator.
+- A number that is not a word list shown in the smart menu, such as a combined vocabulary, `0`, `01`, or a number past the last one, is skipped. A number typed twice counts once.
+- Any other input, or a list where every number is skipped, shows `Invalid input. Enter vocabulary numbers from the list, separated by commas.` and asks again.
+
+The number of words is split evenly between the lists in the order you typed them; the first lists get the extra words. When a list has fewer words than its share, the lists in the order you typed them fill its places. The words come grouped by list, in that order. For example, 20 words from `1, 2, 3` are 7, 7, and 6; when list 2 has only 4 words, they are 10, 4, and 6.
 
 After `Practice time` at the end of the practice, or after you end it with Esc and `y`, vocabdrill asks `Save this vocabulary? (y/n)`. `y` saves the picked words as a [combined vocabulary](#combined-vocabularies); `n` saves nothing. Then the practice ends as usual.
 
@@ -335,7 +348,7 @@ Accents count: `e`, `é`, `è`, and `ê` are different letters, as are `c` and `
 | Mode screen | Esc | Asks `Quit vocabdrill? (y/n)`: `y` quits, `n` shows the mode screen again |
 | Smart menu | Enter, ← / →, F5 or Control-R, Esc | As at the menu |
 | Smart menu | `-c`, `-t`, `-a`, `-s`, then Enter | See [Selecting a vocabulary](#selecting-a-vocabulary) |
-| New practice | Esc | At the criterion or the number of words, returns to the smart menu |
+| New practice | Esc | At the criterion, the vocabulary numbers, or the number of words, returns to the smart menu |
 | Save question | `y` or `n` | Saves the new practice as a combined vocabulary, or not |
 | Statistics screen | ← / → | Previous or next page |
 | Statistics screen | Esc or Enter | Returns to the menu or the smart menu, at its first page |
@@ -564,7 +577,8 @@ In the messages, `NAME`, `NUMBERS`, `N`, `PATH`, and `MESSAGE` stand for the nam
 | `Category not found.` | No shown category has that number or name; `-t` without a category |
 | `Several categories are named "NAME": NUMBERS. Enter the category number.` | Type `-t` with one of the listed category numbers |
 | `Only a combined vocabulary can be archived here. Move a file to content/Archive to archive it.` | `-a` was used with the number of a word list |
-| `Invalid input. Enter a number from 1 to 6.` | The criterion must be a number from 1 to 6 |
+| `Invalid input. Enter a number from 1 to 7.` | The criterion must be a number from 1 to 7 |
+| `Invalid input. Enter vocabulary numbers from the list, separated by commas.` | Type numbers of word lists in the smart menu, separated by `,` or `;` |
 | `Invalid input. Enter a number from 1 to 999.` | The number of words must be a number from 1 to 999 |
 | `No words to practice.` | The vocabulary has no words, or no word matches the criterion |
 | `PATH: MESSAGE` | Above the smart menu: the file `PATH` in `content/` cannot be read; its vocabulary keeps its last good words |

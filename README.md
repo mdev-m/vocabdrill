@@ -173,7 +173,7 @@ vocabdrill
 | ← / → | Switches menu pages when there are more than 100 files |
 | F5 or Control-R | At the menu, shows word lists added while vocabdrill is running |
 | `-s` and Enter | At the menu, shows your practice time day by day; Esc or Enter returns |
-| `-c` and Enter | At the smart menu, starts a new practice of the words you need most; at its end, `y` saves it as a combined vocabulary |
+| `-c` or `-combined` and Enter | At the smart menu, starts a new practice of the words you need most, or of the word lists you choose; at its end, `y` saves it as a combined vocabulary |
 | `-t NUMBER` and Enter | At the smart menu, collapses or expands the category with that number |
 | `-a NUMBER` and Enter | At the smart menu, archives the combined vocabulary with that number |
 

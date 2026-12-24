@@ -127,7 +127,7 @@ In Smart mode, the archived list is not shown in the smart menu, and a new pract
 
 In Smart mode, a new practice picks words from all your word lists by how well you know them.
 
-1. At `Enter a vocabulary name or number:`, type `-c` and press Enter.
+1. At `Enter a vocabulary name or number:`, type `-c` (or `-combined`) and press Enter. The smart menu stays on screen above the questions.
 2. At `Enter a criterion number (1):`, choose what to practice and press Enter:
 
    ```
@@ -137,14 +137,15 @@ In Smart mode, a new practice picks words from all your word lists by how well y
    4. Not practiced for long: words with the oldest last practice, new words excluded
    5. New only: words you do not know yet
    6. Review known: well-known words not practiced for the longest time
+   7. Chosen vocabularies: words taken evenly from the vocabularies you list
    ```
 
-   Press Enter alone for `1`, a good choice for every day.
+   Press Enter alone for `1`, a good choice for every day. With `7`, type the numbers of the word lists from the smart menu, separated by commas, for example `1, 3`; the words are taken evenly from them in random order.
 
 3. At `Enter the number of words (20):`, press Enter, or type a number from 1 to 999.
 4. Answer the repetitions and shuffle questions as usual.
 
-Words from archived lists are not picked, and a word whose translation was already picked is skipped. If no word matches, for example `Weakest` before your first practice, vocabdrill shows `No words to practice.` and asks for a criterion again. Press Esc at any question to return to the smart menu. See [New practice](reference.md#new-practice).
+Criteria 1–6 pick from all your word lists. Words from archived lists are not picked, and a word whose translation was already picked is skipped. If no word matches, for example `Weakest` before your first practice, vocabdrill shows `No words to practice.` and asks for a criterion again. Press Esc at any question to return to the smart menu. See [New practice](reference.md#new-practice).
 
 ## Save a practice as a combined vocabulary
 

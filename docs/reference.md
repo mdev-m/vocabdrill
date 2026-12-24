@@ -215,8 +215,8 @@ Today practice time: 35 minutes
 Week practice time: 2 hours, 10 minutes
 Total practice time: 25 hours, 20 minutes
 
-Commands: -s statistics, -t category, -c new practice
-Enter a vocabulary name or number:
+Commands: -s statistics, -t toggle category, -c new practice
+Enter a vocabulary name or number, or command:
 ```
 
 Vocabularies are listed and numbered as in the [menu](#menu): lists directly in `content/` first, then each category. After them comes the `COMBINED` category with your [combined vocabularies](#combined-vocabularies), sorted by name. Each category line holds a category number, used by `-t` below. A category without vocabularies to show is hidden, and so are lists in `content/Archive/` and lists whose file was deleted.
@@ -237,7 +237,7 @@ Pages, the arrow keys, F5 or Control-R, and the practice time lines work as in t
 
 ### Selecting a vocabulary
 
-At `Enter a vocabulary name or number:` the input is matched in this order:
+At `Enter a vocabulary name or number, or command:` the input is matched in this order:
 
 1. A number from 1 to the last vocabulary number selects that vocabulary.
 2. Otherwise, a command, in any case:
@@ -262,7 +262,7 @@ Every answer is recorded for its word, see [Smart mode progress](#smart-mode-pro
 
 ## New practice
 
-Type `-c` at `Enter a vocabulary name or number:` to practice words picked from all your word lists by their statistics.
+Type `-c` at `Enter a vocabulary name or number, or command:` to practice words picked from all your word lists by their statistics.
 
 1. The criterion: the smart menu stays on screen; under it vocabdrill lists the criteria of the table below and asks `Enter a criterion number (1):`. Press Enter for 1, or type a number from 1 to 7.
    With criterion 7, vocabdrill then asks `Enter vocabulary numbers:`, see [Chosen vocabularies](#chosen-vocabularies).
@@ -484,7 +484,7 @@ See [How practice works](how-it-works.md) for details.
 
 ### Statistics screen
 
-Type `-s` or `-statistics` at `Enter a file name or number:` or at `Enter a vocabulary name or number:` and press Enter.
+Type `-s` or `-statistics` at `Enter a file name or number:` or at `Enter a vocabulary name or number, or command:` and press Enter.
 
 ```
 ================================== STATISTICS ==================================

@@ -127,7 +127,7 @@ In Smart mode, the archived list is not shown in the smart menu, and a new pract
 
 In Smart mode, a new practice picks words from all your word lists by how well you know them.
 
-1. At `Enter a vocabulary name or number:`, type `-c` (or `-combined`) and press Enter. The smart menu stays on screen above the questions.
+1. At `Enter a vocabulary name or number, or command:`, type `-c` (or `-combined`) and press Enter. The smart menu stays on screen above the questions.
 2. At `Enter a criterion number (1):`, choose what to practice and press Enter:
 
    ```
@@ -370,7 +370,7 @@ If your file has no such lines, start vocabdrill once: it adds them with their d
 
 At `Enter a file name or number:`, type `-s` (or `-statistics`) and press Enter. The statistics screen lists every day you practiced, newest first, with its weekday, so you can see your rhythm: an hour every weekday, or three hours on Saturday. Press → and ← to see older days, 30 per page, and Esc or Enter to return to the menu.
 
-In Smart mode, type `-s` at `Enter a vocabulary name or number:`. The screen then adds the time of Smart mode practices to the time in `statistics.json`. Simple mode shows only the time in `statistics.json`.
+In Smart mode, type `-s` at `Enter a vocabulary name or number, or command:`. The screen then adds the time of Smart mode practices to the time in `statistics.json`. Simple mode shows only the time in `statistics.json`.
 
 ## Reset progress
 

@@ -62,14 +62,19 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
         Terminal.WriteLine(string.Empty);
         while (true)
         {
-            if (AskCriterion() is not { } criterion || AskWords() is not { } words || AskPracticeSetup() is not { } setup)
+            if (AskCriterion() is not { } criterion
+                || AskChosenVocabularies(criterion) is not { } vocabularyIds
+                || AskWords() is not { } words
+                || AskPracticeSetup() is not { } setup)
             {
                 Redraw(0);
                 return;
             }
 
             var pool = new SelectionPoolRows(database.Connection).Load(SmartPractice.ExerciseType);
-            var selected = ExerciseSelector.Select(pool, criterion, words, successRateForSuccess, Services.Random);
+            var selected = criterion == SelectionCriterion.ChosenVocabularies
+                ? ExerciseSelector.SelectFromVocabularies(pool, vocabularyIds, words, Services.Random)
+                : ExerciseSelector.Select(pool, criterion, words, successRateForSuccess, Services.Random);
             if (selected.Count > 0)
             {
                 RunPractice(SmartPractice.NewPractice(database, Services.TimeProvider, selected, setup, AskSaveCombined));
@@ -81,13 +86,18 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
     }
 
     private SelectionCriterion? AskCriterion() =>
-        (SelectionCriterion?)AskNumber(
+        (SelectionCriterion?)Ask<int?>(
             Messages.CriterionPrompt,
             input => MenuInput.ParseNumberOrDefault(input, (int)SelectionCriterion.Recommended, Messages.Criteria.Count),
             Messages.InvalidCriterion);
 
+    private IReadOnlyList<long>? AskChosenVocabularies(SelectionCriterion criterion) =>
+        criterion == SelectionCriterion.ChosenVocabularies
+            ? Ask(Messages.VocabulariesPrompt, input => ChosenVocabularies.Parse(input, _menu), Messages.InvalidVocabularies)
+            : [];
+
     private int? AskWords() =>
-        AskNumber(
+        Ask<int?>(
             Messages.WordsPrompt(sessionWordsAmount),
             input => MenuInput.ParseNumberOrDefault(input, sessionWordsAmount, ConfigurationModule.MaximumSessionWordsAmount),
             Messages.InvalidWords);

@@ -35,8 +35,8 @@ internal static class Messages
     internal const string InvalidMode = "Invalid input. Enter 1 or 2.";
     internal const string DatabaseNewer =
         "The database was created by a newer version of vocabdrill. Press Enter to exit.";
-    internal const string SmartMenuPrompt = "Enter a vocabulary name or number:";
-    internal const string MenuCommands = "Commands: -s statistics, -t category, -c new practice";
+    internal const string SmartMenuPrompt = "Enter a vocabulary name or number, or command:";
+    internal const string MenuCommands = "Commands: -s statistics, -t toggle category, -c new practice";
     internal const string NoWords = "No words to practice.";
     internal const string CriterionPrompt = "Enter a criterion number (1):";
     internal const string InvalidCriterion = "Invalid input. Enter a number from 1 to 7.";

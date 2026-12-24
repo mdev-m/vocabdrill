@@ -42,6 +42,8 @@ internal static class Messages
     internal const string InvalidCriterion = "Invalid input. Enter a number from 1 to 7.";
     internal const string VocabulariesPrompt = "Enter vocabulary numbers:";
     internal const string InvalidVocabularies = "Invalid input. Enter vocabulary numbers from the list, separated by commas.";
+    internal const string CategoriesPrompt = "Enter category numbers (all):";
+    internal const string InvalidCategories = "Invalid input. Enter category numbers from the list, separated by commas.";
     internal const string InvalidWords = "Invalid input. Enter a number from 1 to 999.";
     internal const string SaveCombined = "Save this vocabulary? (y/n)";
 

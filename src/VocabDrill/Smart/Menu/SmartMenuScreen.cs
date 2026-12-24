@@ -24,6 +24,9 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
             case SmartMenuSelection.Vocabulary vocabulary:
                 PracticeVocabulary(vocabulary.Id);
                 break;
+            case SmartMenuSelection.NewPractice:
+                PracticeNew();
+                break;
             case SmartMenuSelection.Statistics:
                 ShowStatistics();
                 break;
@@ -47,6 +50,8 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
             PracticeTotals(LoadStatistics()),
             [.. Chrome.MenuMessages(), .. errors.Select(error => Messages.SyncFileError(error.Path, error.Message))]);
     }
+
+    private void PracticeNew() => throw new NotImplementedException();
 
     private void PracticeVocabulary(long vocabularyId)
     {

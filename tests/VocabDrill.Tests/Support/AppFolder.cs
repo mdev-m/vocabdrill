@@ -12,7 +12,8 @@ internal static class AppFolder
         string? autoPlay = null,
         string? playAtStart = null,
         string? displayVocabularyOnStart = null,
-        string? autoTips = null)
+        string? autoTips = null,
+        int? sessionWordsAmount = null)
     {
         folder.CreateFolder("configuration");
         folder.CreateFile(
@@ -27,6 +28,7 @@ internal static class AppFolder
             (playAtStart is null ? string.Empty : $",\n  \"PlayAtStart\": {playAtStart}") +
             (displayVocabularyOnStart is null ? string.Empty : $",\n  \"DisplayVocabularyOnStart\": {displayVocabularyOnStart}") +
             (autoTips is null ? string.Empty : $",\n  \"AutoTips\": {autoTips}") +
+            (sessionWordsAmount is null ? string.Empty : $",\n  \"SessionWordsAmount\": {sessionWordsAmount}") +
             "\n}\n",
             "configuration/config.json");
     }

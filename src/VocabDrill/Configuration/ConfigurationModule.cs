@@ -10,7 +10,7 @@ internal static partial class ConfigurationModule
 {
     private const int MinimumCount = 1;
     private const int MaximumCount = 99;
-    private const int MaximumSessionWordsAmount = 999;
+    internal const int MaximumSessionWordsAmount = 999;
     private const int MinimumPercent = 0;
     private const int MaximumPercent = 100;
 

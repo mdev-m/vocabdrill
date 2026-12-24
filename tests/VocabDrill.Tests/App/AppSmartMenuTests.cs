@@ -54,7 +54,7 @@ public sealed class AppSmartMenuTests : IDisposable
                 "2      birds" + Spaces(38) + "1      0%")
             + "\n"
             + NoPracticeTimes
-            + SmartPrompt + QuitAnswered + ExitSequence,
+            + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
             _terminal.Output,
             StringComparison.Ordinal);
     }
@@ -95,7 +95,7 @@ public sealed class AppSmartMenuTests : IDisposable
                 "4      birds" + Spaces(38) + "1      0%")
             + "\n"
             + NoPracticeTimes
-            + SmartPrompt + QuitAnswered + ExitSequence,
+            + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
             _terminal.Output,
             StringComparison.Ordinal);
     }
@@ -114,7 +114,7 @@ public sealed class AppSmartMenuTests : IDisposable
         Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
         Assert.Contains("\n1      file001" + Spaces(36) + "1      0%\n", lastScreen, StringComparison.Ordinal);
         Assert.EndsWith(
-            FirstPageLine + "\n\n" + NoPracticeTimes + SmartPrompt + QuitAnswered + ExitSequence,
+            FirstPageLine + "\n\n" + NoPracticeTimes + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
             lastScreen,
             StringComparison.Ordinal);
     }
@@ -133,7 +133,7 @@ public sealed class AppSmartMenuTests : IDisposable
             + SmartMenuOpening(AnimalsRow, FrenchSeparator, "2      food" + Spaces(39) + "1      0%")
             + "\n"
             + NoPracticeTimes
-            + SmartPrompt + QuitAnswered + ExitSequence,
+            + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
             _terminal.Output,
             StringComparison.Ordinal);
     }
@@ -224,7 +224,7 @@ public sealed class AppSmartMenuTests : IDisposable
             + SmartMenuOpening(AnimalsRow)
             + "\n"
             + SessionsAndStatisticsTimes
-            + SmartPrompt + QuitAnswered + ExitSequence,
+            + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
             _terminal.Output,
             StringComparison.Ordinal);
     }
@@ -244,7 +244,7 @@ public sealed class AppSmartMenuTests : IDisposable
             + SmartMenuOpening(AnimalsRow)
             + "\n"
             + SessionsAndStatisticsTimes
-            + SmartPrompt + QuitAnswered + ExitSequence,
+            + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
             _terminal.Output,
             StringComparison.Ordinal);
     }
@@ -262,7 +262,7 @@ public sealed class AppSmartMenuTests : IDisposable
         Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
         Assert.Contains("\n1      file001" + Spaces(36) + "1      0%\n", lastScreen, StringComparison.Ordinal);
         Assert.EndsWith(
-            FirstPageLine + "\n\n" + NoPracticeTimes + SmartPrompt + QuitAnswered + ExitSequence,
+            FirstPageLine + "\n\n" + NoPracticeTimes + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
             lastScreen,
             StringComparison.Ordinal);
     }

@@ -20,7 +20,7 @@ public sealed class AppModeTests : IDisposable
 
     private static readonly string AnimalsRow = "1      animals" + Spaces(36) + "2      0%";
 
-    private static readonly string SmartAnimalsMenu = SmartMenuOpening(AnimalsRow) + "\n" + NoPracticeTimes + SmartPrompt;
+    private static readonly string SmartAnimalsMenu = SmartMenuOpening(AnimalsRow) + "\n" + NoPracticeTimes + SmartCommands + SmartPrompt;
 
     private readonly TemporaryFolder _folder = new();
     private readonly ScriptedTerminal _terminal = new();
@@ -247,7 +247,7 @@ public sealed class AppModeTests : IDisposable
                 "2      food" + Spaces(39) + "1      0%")
             + "\n"
             + NoPracticeTimes
-            + SmartPrompt + QuitAnswered + ExitSequence,
+            + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
             FromFirstMenuClear());
     }
 
@@ -445,7 +445,7 @@ public sealed class AppModeTests : IDisposable
             + SmartMenuOpening("101    file101" + Spaces(36) + "1      0%", LastPageLine)
             + "\n"
             + NoPracticeTimes
-            + SmartPrompt + QuitAnswered + ExitSequence,
+            + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
             _terminal.Output,
             StringComparison.Ordinal);
     }
@@ -463,7 +463,7 @@ public sealed class AppModeTests : IDisposable
         Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
         Assert.Contains("\n1      file001" + Spaces(36) + "1      0%\n", lastScreen, StringComparison.Ordinal);
         Assert.EndsWith(
-            FirstPageLine + "\n\n" + NoPracticeTimes + SmartPrompt + QuitAnswered + ExitSequence,
+            FirstPageLine + "\n\n" + NoPracticeTimes + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
             lastScreen,
             StringComparison.Ordinal);
     }
@@ -480,7 +480,7 @@ public sealed class AppModeTests : IDisposable
         Assert.Equal(1, Occurrences(_terminal.Output, Welcome));
         Assert.EndsWith(
             FirstPageLine + "\n\n" + NoPracticeTimes
-            + SmartPrompt + "drinks\nVocabulary not found.\n" + SmartPrompt + QuitAnswered + ExitSequence,
+            + SmartCommands + SmartPrompt + "drinks\nVocabulary not found.\n" + SmartPrompt + QuitAnswered + ExitSequence,
             _terminal.Output,
             StringComparison.Ordinal);
     }
@@ -497,7 +497,7 @@ public sealed class AppModeTests : IDisposable
         Assert.Equal(2, Occurrences(_terminal.Output, Welcome));
         Assert.EndsWith(
             LastPageLine + "\n\n" + NoPracticeTimes
-            + SmartPrompt + "drinks\nVocabulary not found.\n" + SmartPrompt + QuitAnswered + ExitSequence,
+            + SmartCommands + SmartPrompt + "drinks\nVocabulary not found.\n" + SmartPrompt + QuitAnswered + ExitSequence,
             _terminal.Output,
             StringComparison.Ordinal);
     }

@@ -28,6 +28,8 @@ internal static class AppScreens
 
     internal const string SmartHeader = "No.    Vocabulary                                 Words  Success  Last practiced";
 
+    internal const string SmartCommands = "Commands: -s statistics, -t category, -c new practice\n";
+
     internal const string FirstPageLine = "1–100 of 101. Press → for the next page.";
 
     internal const string LastPageLine = "101–101 of 101. Press ← for the previous page.";

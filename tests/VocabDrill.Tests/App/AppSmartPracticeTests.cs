@@ -168,7 +168,7 @@ public sealed class AppSmartPracticeTests : IDisposable
             + "Today practice time: 1 minute\n"
             + "Week practice time: 1 minute\n"
             + "Total practice time: 1 minute\n"
-            + SmartPrompt + QuitAnswered + ExitSequence,
+            + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
             _terminal.Output,
             StringComparison.Ordinal);
     }

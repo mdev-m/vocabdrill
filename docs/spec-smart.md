@@ -194,6 +194,7 @@ ________________________________________________________________________________
 Today practice time: 35 minutes
 Week practice time: 2 hours, 10 minutes
 Total practice time: 25 hours, 20 minutes
+Commands: -s statistics, -t category, -c new practice
 Enter a vocabulary name or number:
 ```
 
@@ -208,6 +209,7 @@ Enter a vocabulary name or number:
 - The separator of a category holds `{n}. {NAME}`, where `{n}` numbers the shown categories from 1 in menu order; otherwise it is the separator of §9.2, with the whole `{n}. {NAME}` cut as the name is there. The combined category is named `COMBINED`.
 - Pages split by vocabulary number (§9.3). The separator of a collapsed category stays on the page of the vocabulary before it (page 1 when there is none).
 - A row is drawn in the Success color when its success rate ≥ SuccessRateForSuccess.
+- The line `Commands: -s statistics, -t category, -c new practice` follows the practice time lines, directly above the prompt.
 - No vocabularies: the list area shows `No vocabularies found. Add .txt files to the content folder.`
 - Today, week, and total practice time follow S12. Pages, F5 / Ctrl+R, and the other rules of §9.2, §9.3, and §9.5 hold.
 
@@ -218,7 +220,7 @@ The prompt `Enter a vocabulary name or number:` accepts the keys of §9.4. On En
 1. A vocabulary number (as in §9.4 step 1).
 2. A command, compared under §5.6:
    - `-s` or `-statistics` — the smart statistics screen (S12.2).
-   - `-c` — a new practice (S8).
+   - `-c` or `-combined` — a new practice (S8).
    - `-t {category}` — collapse or expand a category. `{category}` is a category number of S6.2 or a category name (§5.6). One match: toggle it, then clear the screen and show the menu at its first page. Several categories with the name: `Several categories are named "{name}": {numbers}. Enter the category number.` No match: `Category not found.`
    - `-a {number}` — archive the combined vocabulary with that number; the screen is cleared and the menu shown at its first page. A number of a synced vocabulary: `Only a combined vocabulary can be archived here. Move a file to content/Archive to archive it.` Another value: `Vocabulary not found.` An archived combined vocabulary is not shown again in 2.0.
    - A command and its argument are separated by one or more spaces. A number argument is tried as a number before it is tried as a name; `{name}` is the trimmed argument. `-t` without an argument prints `Category not found.`; `-a` without one prints `Vocabulary not found.`
@@ -242,7 +244,8 @@ Esc at any step clears the screen and shows the smart menu at its first page.
 
 1. **Type** — shown only when at least two exercise types are visible; in 2.0 only `Translation` is visible, and the steps start at 3 with the type `Translation`. The visible types are listed with numbers, then `Combined`; `Enter a practice type number:`. A number of a type or of `Combined` is accepted; other input prints `Invalid input. Enter a number from 1 to {n}.`
 2. **Shares** — only after `Combined`: the list of step 1 stays on screen; `Enter the share of each type:`; the input follows S10.
-3. **Criterion** — the screen and the scrollback are cleared, then the list of S9.1 is shown with numbers, one per line as `{n}. {text}`, followed by an empty line; `Enter a criterion number (1):`. The input is trimmed. Enter on empty input selects 1. A number from 1 to 6 is accepted; other input prints `Invalid input. Enter a number from 1 to 6.`
+3. **Criterion** — the screen is not cleared: the smart menu stays above, and after an empty line the list of S9.1 is shown with numbers, one per line as `{n}. {text}`, followed by an empty line; `Enter a criterion number (1):`. The input is trimmed. Enter on empty input selects 1. A number from 1 to 7 is accepted; other input prints `Invalid input. Enter a number from 1 to 7.`
+   - **Vocabularies** — only after criterion 7: `Enter vocabulary numbers:`; the input follows S9.4.
 4. **Words** — `Enter the number of words ({default}):`, default SessionWordsAmount. The input is trimmed. Enter on empty input uses the default; ASCII digits without a leading zero, 1 to 999, are accepted; other input prints `Invalid input. Enter a number from 1 to 999.`
 5. **Repetitions** and **Shuffle** — as in §9.4.
 
@@ -264,6 +267,7 @@ After `Practice time: {time}` at the finish, and after Esc → y, print `Save th
 | 4 | `Not practiced for long: words with the oldest last practice, new words excluded` | Practiced exercises, last practice date ascending |
 | 5 | `New only: words you do not know yet` | New exercises, random order |
 | 6 | `Review known: well-known words not practiced for the longest time` | Known exercises, last practice date ascending |
+| 7 | `Chosen vocabularies: words taken evenly from the vocabularies you list` | S9.4 |
 
 Ties are ordered at random. By last practice date, an exercise never practiced counts as the oldest.
 
@@ -276,6 +280,14 @@ Ties are ordered at random. By last practice date, an exercise never practiced c
 ### S9.3 Recommended
 
 The number of words `N` is split into four quotas of 40 %, 30 %, 20 %, and 10 % by the largest remainder (S10.3): weakest (criterion 2), not practiced for long (criterion 4), new (criterion 5), and known exercises in random order. The groups are filled in this order; an exercise already taken is skipped. When a group runs out, the remaining places are filled from the groups in the same order until `N` is reached or every group is exhausted.
+
+### S9.4 Chosen vocabularies
+
+- The input is a list of vocabulary numbers of the smart menu (S6.2), as shown when `-c` was entered, separated by `,` or `;`. A number is ASCII digits. Spaces before and after a number are allowed; a space between two numbers is not. One separator after the last number is allowed.
+- A number that is not the number of a shown synced vocabulary (a combined vocabulary, `0`, a leading zero, a number beyond the list) is skipped. A repeated number counts once.
+- Any other input (another character, an empty item, empty input), or a list where every number is skipped, prints `Invalid input. Enter vocabulary numbers from the list, separated by commas.` and asks again.
+- The pool: live exercises of the chosen type in the chosen vocabularies. `N` is split evenly between them in input order by the largest remainder (S10.3); a tie gives the extra word to the earlier vocabulary. Each vocabulary gives its quota in random order; an exercise whose translation was already taken is skipped (S9.2). When a vocabulary runs out, the remaining places are filled from the vocabularies in input order until `N` is reached or every one is exhausted.
+- The selection order is by vocabulary in input order.
 
 ## S10. Type shares
 
@@ -389,12 +401,15 @@ The practice loop of §10 (PracticeModule) is shared by both modes; Smart mode p
 | SharesPrompt | `Enter the share of each type:` |
 | InvalidShares | `Invalid input. Example: 1-30, 2-70.` |
 | CriterionPrompt | `Enter a criterion number (1):` |
-| InvalidCriterion | `Invalid input. Enter a number from 1 to 6.` |
+| InvalidCriterion | `Invalid input. Enter a number from 1 to 7.` |
+| VocabulariesPrompt | `Enter vocabulary numbers:` |
+| InvalidVocabularies | `Invalid input. Enter vocabulary numbers from the list, separated by commas.` |
+| MenuCommands | `Commands: -s statistics, -t category, -c new practice` |
 | WordsPrompt | `Enter the number of words ({default}):` |
 | InvalidWords | `Invalid input. Enter a number from 1 to 999.` |
 | NoWords | `No words to practice.` |
 | SaveCombined | `Save this vocabulary? (y/n)` |
-| Criteria 1–6 | the texts of S9.1 |
+| Criteria 1–7 | the texts of S9.1 |
 
 ## S17. Examples
 
@@ -446,7 +461,20 @@ Vocabulary of three live exercises with rates 1, 0.5, 0 → `50%`.
 
 Quotas: 8 weakest, 6 not practiced for long, 4 new, 2 known. The pool has 2 new exercises → 8, 6, 2, 2, and the 2 places left go to further weakest exercises → 10, 6, 2, 2.
 
-### S17.5 Combined name
+### S17.5 Chosen vocabularies (the menu numbers 1–3 synced vocabularies, 4 a combined one)
+
+| Input | Vocabularies |
+|---|---|
+| `1, 3` | 1, 3 |
+| `3;1;` | 3, 1 |
+| `1 ,3 ,` | 1, 3 |
+| `1, 1, 3` | 1, 3 |
+| `1, 4, 9`, `01, 1` | 1 |
+| `1 3`, `1-3`, `1,,3`, `,1`, `a`, `1.`, (empty), `4`, `9, 0` | `Invalid input. Enter vocabulary numbers from the list, separated by commas.` |
+
+`N` = 20, `1, 2, 3` → quotas 7, 7, 6. Vocabulary 2 has 4 words → 7, 4, 6, and the 3 places left go to vocabulary 1 → 10, 4, 6.
+
+### S17.6 Combined name
 
 | Saved exercises by source | Name |
 |---|---|

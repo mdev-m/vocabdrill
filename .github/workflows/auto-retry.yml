@@ -1,0 +1,52 @@
+name: Auto-retry
+
+on:
+  workflow_run:
+    workflows: [CI, Release]
+    types: [completed]
+
+permissions:
+  actions: write
+  contents: read
+
+jobs:
+  retry:
+    name: Re-run jobs cancelled without a runner
+    if: github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'cancelled'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Re-run when a job got no runner
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPO: ${{ github.repository }}
+          RUN_ID: ${{ github.event.workflow_run.id }}
+          ATTEMPT: ${{ github.event.workflow_run.run_attempt }}
+          WORKFLOW_ID: ${{ github.event.workflow_run.workflow_id }}
+          HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
+          MAX_ATTEMPTS: '8'
+        run: |
+          set -euo pipefail
+          if (( ATTEMPT >= MAX_ATTEMPTS )); then
+            echo "Attempt $ATTEMPT reached the limit of $MAX_ATTEMPTS; not re-running."
+            exit 0
+          fi
+          latest=$(gh api "repos/$REPO/actions/workflows/$WORKFLOW_ID/runs?branch=$HEAD_BRANCH&per_page=1" --jq '.workflow_runs[0].id')
+          if [[ "$latest" != "$RUN_ID" ]]; then
+            echo "A newer run $latest exists for $HEAD_BRANCH; not re-running $RUN_ID."
+            exit 0
+          fi
+          stuck=$(gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" \
+            --jq '[.jobs[] | select((.conclusion == "cancelled" or .conclusion == "failure") and ((.steps // []) | map(select(.conclusion != null and .conclusion != "skipped")) | length) <= 1)] | length')
+          failed=$(gh api "repos/$REPO/actions/runs/$RUN_ID/attempts/$ATTEMPT/jobs?per_page=100" \
+            --jq '[.jobs[] | select((.conclusion == "cancelled" or .conclusion == "failure") and ((.steps // []) | map(select(.conclusion != null and .conclusion != "skipped")) | length) > 1)] | length')
+          if (( stuck == 0 )); then
+            echo "No job was cancelled without a runner."
+            exit 0
+          fi
+          if (( failed > 0 )); then
+            echo "A job failed after it ran; leaving the run for a person."
+            exit 0
+          fi
+          echo "$stuck job(s) got no runner in attempt $ATTEMPT; re-running."
+          gh run rerun "$RUN_ID" --repo "$REPO" --failed

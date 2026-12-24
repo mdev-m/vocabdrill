@@ -72,7 +72,7 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
                 return;
             }
 
-            var selected = select(new SelectionPoolRows(database.Connection).Load(SmartPractice.ExerciseType), words);
+            var selected = WithRecordings(select(new SelectionPoolRows(database.Connection).Load(SmartPractice.ExerciseType), words));
             if (selected.Count > 0)
             {
                 RunPractice(SmartPractice.NewPractice(database, Services.TimeProvider, selected, setup, AskSaveCombined));
@@ -115,7 +115,8 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
 
     private void PracticeVocabulary(long vocabularyId)
     {
-        var content = SmartPractice.Content(database, vocabularyId);
+        var stored = SmartPractice.Content(database, vocabularyId);
+        var content = stored with { Items = WithRecordings(stored.Items) };
         if (content.Items.Count == 0)
         {
             Terminal.WriteLine(Messages.NoWords);
@@ -124,4 +125,7 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
 
         Practice(setup => SmartPractice.Request(database, Services.TimeProvider, vocabularyId, content, setup));
     }
+
+    private IReadOnlyList<PracticeItem> WithRecordings(IReadOnlyList<PracticeItem> items) =>
+        [.. items.Select(item => StoredRecording.Resolve(item, Services.AppFolder))];
 }

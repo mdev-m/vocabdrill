@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.1.0] - 2026-12-24
+
 ### Added
 
 - A seventh criterion of a new practice, Chosen vocabularies: type the numbers of word lists from the smart menu, separated by commas, such as `1, 3`, and vocabdrill takes the same number of words from each, in random order. A number that is not a word list in the smart menu is skipped.
@@ -185,7 +187,8 @@ First release.
 - Confirmation questions before ending a practice (`End this session? (y/n)`) and before quitting from the menu (`Quit vocabdrill? (y/n)`).
 - Install script for macOS on Apple silicon, with 15 English–French demo word lists.
 
-[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v2.0.0...HEAD
+[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v2.1.0...HEAD
+[2.1.0]: https://github.com/mdev-m/vocabdrill/compare/v2.0.0...v2.1.0
 [2.0.0]: https://github.com/mdev-m/vocabdrill/compare/v1.14.0...v2.0.0
 [1.14.0]: https://github.com/mdev-m/vocabdrill/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/mdev-m/vocabdrill/compare/v1.12.0...v1.13.0

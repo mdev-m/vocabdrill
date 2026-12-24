@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- A seventh criterion of a new practice, Chosen vocabularies: type the numbers of word lists from the smart menu, separated by commas, such as `1, 3`, and vocabdrill takes the same number of words from each, in random order. A number that is not a word list in the smart menu is skipped.
+- The smart menu shows `Commands: -s statistics, -t category, -c new practice` above its prompt.
+- `-combined` starts a new practice, as `-c` does.
+
+### Changed
+
+- A new practice no longer clears the screen: the smart menu stays above the criteria, so you can see the numbers and success rates of your word lists while you choose.
+
 ## [2.0.0] - 2026-12-24
 
 ### Added

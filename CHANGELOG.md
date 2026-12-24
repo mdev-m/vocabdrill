@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-24
+
 ### Added
 
 - Smart mode. vocabdrill records every answer for its word and shows each word list as a vocabulary in the smart menu, with its number of words, its success rate, and the day it was last practiced. The success rate of a word is the share of correct answers over the last 30 days on which it was practiced; a row turns the Success color when its rate reaches `SuccessRateForSuccess`. Categories are numbered in the smart menu.
@@ -173,7 +175,9 @@ First release.
 - Confirmation questions before ending a practice (`End this session? (y/n)`) and before quitting from the menu (`Quit vocabdrill? (y/n)`).
 - Install script for macOS on Apple silicon, with 15 English–French demo word lists.
 
-[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v1.13.0...HEAD
+[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v2.0.0...HEAD
+[2.0.0]: https://github.com/mdev-m/vocabdrill/compare/v1.14.0...v2.0.0
+[1.14.0]: https://github.com/mdev-m/vocabdrill/compare/v1.13.0...v1.14.0
 [1.13.0]: https://github.com/mdev-m/vocabdrill/compare/v1.12.0...v1.13.0
 [1.12.0]: https://github.com/mdev-m/vocabdrill/compare/v1.11.0...v1.12.0
 [1.11.0]: https://github.com/mdev-m/vocabdrill/compare/v1.10.2...v1.11.0

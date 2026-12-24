@@ -26,6 +26,13 @@ internal static class ExerciseSelector
         return selection.Items;
     }
 
+    internal static IReadOnlyList<PracticeItem> SelectFromVocabularies(
+        IReadOnlyList<SelectionCandidate> pool,
+        IReadOnlyList<long> vocabularyIds,
+        int wordCount,
+        Random random) =>
+        throw new NotImplementedException();
+
     private static void FillRecommended(Selection selection, SelectionCandidate[] shuffled, int successRateForSuccess)
     {
         IReadOnlyList<SelectionCandidate>[] groups =

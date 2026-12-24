@@ -13,7 +13,11 @@ public sealed class AppNewPracticeTests : IDisposable
 
     private const string WordsPrompt = "Enter the number of words (20): ";
 
-    private const string InvalidCriterion = "Invalid input. Enter a number from 1 to 6.\n";
+    private const string InvalidCriterion = "Invalid input. Enter a number from 1 to 7.\n";
+
+    private const string VocabulariesPrompt = "Enter vocabulary numbers: ";
+
+    private const string InvalidVocabularies = "Invalid input. Enter vocabulary numbers from the list, separated by commas.\n";
 
     private const string InvalidWords = "Invalid input. Enter a number from 1 to 999.\n";
 
@@ -26,6 +30,7 @@ public sealed class AppNewPracticeTests : IDisposable
         + "4. Not practiced for long: words with the oldest last practice, new words excluded\n"
         + "5. New only: words you do not know yet\n"
         + "6. Review known: well-known words not practiced for the longest time\n"
+        + "7. Chosen vocabularies: words taken evenly from the vocabularies you list\n"
         + "\n";
 
     private static readonly (string Original, string Translation)[] WeakestOrder = [("dog", "chien"), ("cat", "chat"), ("bird", "oiseau")];
@@ -74,7 +79,7 @@ public sealed class AppNewPracticeTests : IDisposable
 
     [Theory]
     [InlineData("0")]
-    [InlineData("7")]
+    [InlineData("8")]
     [InlineData("x")]
     [InlineData("01")]
     public void Run_ModeSmartNewPracticeInvalidCriterion_PrintsInvalidCriterionAndPromptsAgain(string criterion)
@@ -131,6 +136,115 @@ public sealed class AppNewPracticeTests : IDisposable
         CreateApp().Run();
 
         Assert.Contains(CriterionPrompt + criterion + "\n" + WordsPrompt + MenuClear, _terminal.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartNewPracticeCriterionSeven_AsksVocabularyNumbers()
+    {
+        WriteSmartConfig();
+        AddChosenVocabularies();
+        _terminal.Type("-c").Press(Keys.Enter).Type("7").Press(Keys.Enter, Keys.Escape).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(CriterionPrompt + "7\n" + VocabulariesPrompt + MenuClear, _terminal.Output, StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("1 2")]
+    [InlineData("1-2")]
+    [InlineData("3")]
+    [InlineData("9, 0")]
+    [InlineData("x")]
+    public void Run_ModeSmartNewPracticeInvalidVocabularyNumbers_PrintsInvalidVocabulariesAndPromptsAgain(string vocabularies)
+    {
+        WriteSmartConfig();
+        AddChosenVocabularies();
+        _terminal.Type("-c").Press(Keys.Enter).Type("7").Press(Keys.Enter).Type(vocabularies).Press(Keys.Enter, Keys.Escape).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(
+            VocabulariesPrompt + vocabularies + "\n" + InvalidVocabularies + VocabulariesPrompt + MenuClear,
+            _terminal.Output,
+            StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("2, 1")]
+    [InlineData("2;")]
+    [InlineData("2, 3")]
+    public void Run_ModeSmartNewPracticeVocabularyNumbers_AsksNumberOfWords(string vocabularies)
+    {
+        WriteSmartConfig();
+        AddChosenVocabularies();
+        _terminal.Type("-c").Press(Keys.Enter).Type("7").Press(Keys.Enter).Type(vocabularies).Press(Keys.Enter, Keys.Escape).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(VocabulariesPrompt + vocabularies + "\n" + WordsPrompt + MenuClear, _terminal.Output, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartNewPracticeEscAtVocabularyNumbersFromSecondPage_ShowsSmartMenuAtFirstPage()
+    {
+        WriteSmartConfig();
+        _folder.AddPagedFiles();
+        _terminal.Press(Keys.RightArrow).Type("-c").Press(Keys.Enter).Type("7").Press(Keys.Enter, Keys.Escape).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(VocabulariesPrompt + MenuClear + Welcome, _terminal.Output, StringComparison.Ordinal);
+        Assert.EndsWith(FirstPageLine + "\n\n" + NoPracticeTimes + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence, LastMenuScreen(), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartNewPracticeChosenVocabularies_PracticesTheirWordsGroupedInInputOrder()
+    {
+        WriteSmartConfig();
+        AddChosenVocabularies();
+        StartChosenPractice("2, 1").Answer("pain", "chat").Press(Keys.Char('n'), Keys.Char('x')).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(
+            ShufflePrompt + "n\n" + ClearScreen + Correct("bread", "pain") + Correct("cat", "chat") + Congratulations,
+            _terminal.Output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartNewPracticeChosenVocabulariesWithCombinedNumber_SkipsCombinedVocabulary()
+    {
+        WriteSmartConfig();
+        AddChosenVocabularies();
+        StartChosenPractice("2, 3").Answer("pain").Press(Keys.Char('n'), Keys.Char('x')).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(
+            ShufflePrompt + "n\n" + ClearScreen + Correct("bread", "pain") + Congratulations,
+            _terminal.Output,
+            StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void Run_ModeSmartNewPracticeChosenVocabulariesFinishThenYes_SavesCombinedVocabularyWithSelectedExercisesInSelectionOrder()
+    {
+        WriteSmartConfig();
+        AddChosenVocabularies();
+        StartChosenPractice("2, 1").Answer("pain", "chat").Press(Keys.Char('y'), Keys.Char('x')).QuitMenu();
+
+        CreateApp().Run();
+
+        var saved = _folder.StoredCombinedVocabularies().MaxBy(vocabulary => vocabulary.Id)!;
+        Assert.Equal(
+            [
+                new CombinedExerciseRow(saved.Id, _folder.StoredExerciseId("bread"), 1),
+                new CombinedExerciseRow(saved.Id, _folder.StoredExerciseId("cat"), 2),
+            ],
+            _folder.StoredCombinedExercises().Where(row => row.VocabularyId == saved.Id));
     }
 
     [Fact]
@@ -745,6 +859,17 @@ public sealed class AppNewPracticeTests : IDisposable
         _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat", "dog\tchien", "bird\toiseau", "fish\tpoisson");
         _folder.AddDays(_clock, ("cat", Earlier, 1, 1), ("dog", Earlier, 1, 3), ("bird", Earlier, 3, 1));
     }
+
+    private void AddChosenVocabularies()
+    {
+        _folder.AddContentFile("animals.txt", "7f3a9c2e", "cat\tchat");
+        _folder.AddContentFile("French/food.txt", "c1d2e3f4", "bread\tpain");
+        _folder.AddCombined(_clock, ("cat", 1));
+    }
+
+    private ScriptedTerminal StartChosenPractice(string vocabularies) =>
+        _terminal.Type("-c").Press(Keys.Enter).Type("7").Press(Keys.Enter).Type(vocabularies).Press(Keys.Enter, Keys.Enter)
+            .Type("1").Press(Keys.Enter, Keys.Char('n'));
 
     private ScriptedTerminal StartWeakestPractice(string words) => StartPractice("2", words);
 

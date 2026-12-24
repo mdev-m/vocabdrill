@@ -8,4 +8,5 @@ internal enum SelectionCriterion
     NotPracticedForLong = 4,
     NewOnly = 5,
     ReviewKnown = 6,
+    ChosenVocabularies = 7,
 }

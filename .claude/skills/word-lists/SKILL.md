@@ -1,6 +1,6 @@
 ---
 name: word-lists
-description: Create vocabdrill word lists (content .txt files with original<Tab>translation lines) and write them into the app's content folder. Use when the user wants a new word list from (a) a plain list of words to translate, (b) an existing dictionary or vocabulary export from another source to convert, (c) pages of a PDF (text or scanned) to extract words from, or (d) exercises with recorded audio to cut and link to each word.
+description: Create vocabdrill word lists (content .txt files with original<Tab>translation lines) and write them into the app's content folder. Use when the user wants a new word list from (a) a plain list of words to translate, (b) an existing dictionary or vocabulary export from another source to convert, (c) pages of a PDF (text or scanned) to extract words from, (d) exercises with recorded audio to cut and link to each word, (e) the user's free-form notes, (f) screenshots, photos, or scans, or (g) a course book with audio recordings; and when the user wants grammar or pronunciation hints in the notes of a list.
 ---
 
 <!-- Layout follows anthropics/skills skills/skill-creator/SKILL.md, "Anatomy of a Skill" and
@@ -16,7 +16,7 @@ A word list is a `.txt` file in the app's `content/` folder. vocabdrill shows th
 1. **Find the app folder and target language.**
    - App folder: the directory of `readlink ~/.local/bin/vocabdrill`; if there is no link, `~/vocabdrill`; if neither has `configuration/config.json`, ask the user.
    - Target language: `TargetLanguage` in `configuration/config.json` (for example `fr_FR` → French).
-2. **Pick the mode and read its reference file.** Only that one.
+2. **Pick the mode and read its reference file.** Only that one; for grammar or pronunciation hints also read [references/hints.md](references/hints.md).
 
    | Source | Mode | Read |
    |---|---|---|
@@ -24,6 +24,9 @@ A word list is a `.txt` file in the app's `content/` folder. vocabdrill shows th
    | Pairs with translations from another app, book, or file (CSV, Anki, Quizlet, a table, a pasted glossary) | b | [references/convert.md](references/convert.md) |
    | Pages of a PDF, text or scanned | c | [references/from-pdf.md](references/from-pdf.md) |
    | Exercises with recorded audio (one recording per word or one long recording to cut) | d | [references/recordings.md](references/recordings.md) |
+| The user's own notes: lesson notes, a chat, a list mixed with comments | e | [references/from-notes.md](references/from-notes.md) |
+| Screenshots, photos, or scans (image files) | f | [references/from-images.md](references/from-images.md) |
+| A course book with a folder of recordings per section | g | [references/book-with-audio.md](references/book-with-audio.md) |
 
 3. **Detect the original language** (see below) and build the raw pairs as the mode file describes.
 4. **Normalize** every pair with the rules in [Pair rules](#pair-rules).
@@ -74,8 +77,8 @@ State the detected direction in one line before writing, for example `English �
 
 - UTF-8 without BOM, LF line endings, one `original<Tab>translation` per line, no header.
 - Do not write a `# vocabdrill-id:` line; vocabdrill adds it.
-- Recordings: only in mode d, as `# vocabdrill-audio: <name>.wav` right above the pair, with the file in the same folder.
-- Notes (theory, hints) go between two `----` lines: above the first pair for the whole file, or right below the pair they explain. Add them only when the user asks or the source has them; inside a block, lines are free text.
+- Recordings: only in modes d and g, as `# vocabdrill-audio: <name>.wav` right above the pair, with the file in the same folder.
+- Notes (theory, hints) go between two `----` lines: above the first pair for the whole file, or right below the pair they explain. Add them only when the user asks or the source has them; inside a block, lines are free text. Grammar and pronunciation hints follow [references/hints.md](references/hints.md).
 - Keep the source order. 10–25 pairs per file practice well; for a longer list propose splitting it into several files in one category (`food 1`, `food 2` or by topic).
 
 Example (English → French):
@@ -94,3 +97,11 @@ See you tomorrow!	À demain
 - Suggest a category from the topic of the words: an existing one when it fits, otherwise a new short name in the user's language of the existing categories. Suggest a file name the same way.
 - Ask once with AskUserQuestion: the suggested category first, then up to two existing ones and "No category" (file directly in `content/`); the user can type their own name through "Other". Ask the file name in the same call.
 - Never overwrite. If `<name>.txt` exists, ask whether to append the new pairs (skipping originals already in the file) or use another name.
+
+## Smart mode
+
+vocabdrill 2.0 also keeps statistics in a database, `.vocabdrill/vocabdrill.db`, synced from the `.txt` files every time its smart menu is shown. Never read, write, or delete anything in `.vocabdrill/`: the word lists are the only thing to edit.
+
+- Statistics follow the `# vocabdrill-id:` line of a file, so a file may be renamed or moved between categories; never remove or change that line.
+- A word keeps its statistics when only its original or only its translation changes. Changing both sides at once, or moving a pair to another file, makes it a new word. When fixing an existing list, say which pairs will start over.
+- A file moved into `content/Archive/` is archived; it is not deleted.

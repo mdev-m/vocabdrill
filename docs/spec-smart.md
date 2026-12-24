@@ -45,7 +45,7 @@ Enter a mode number:
 - Messages above the menu (§9.2: ThemeInvalid, NarrowWindow, VoiceUnavailable) are shown above the welcome line of the mode screen instead, and not on the menu or the smart menu reached from it. The screen and the scrollback are cleared before it, as before the menu (§9.5).
 - The prompt accepts text, Backspace, Enter, and Esc (§9.5). On Enter the trimmed input `1` opens the menu (§9), `2` opens the database (S3.3) and the smart menu (S6). Any other input prints `Invalid input. Enter 1 or 2.` and prompts again.
 - Esc prints `Quit vocabdrill? (y/n)`: `y` exits; `n` shows the mode screen again.
-- In `Both`, Esc at `Enter a file name or number:` (§9.4) and at `Enter a vocabulary name or number:` (S6.3) shows the mode screen without a question. In `Simple` and `Smart`, Esc at those prompts asks `Quit vocabdrill? (y/n)` as in §9.4.
+- In `Both`, Esc at `Enter a file name or number:` (§9.4) and at `Enter a vocabulary name or number, or command:` (S6.3) shows the mode screen without a question. In `Simple` and `Smart`, Esc at those prompts asks `Quit vocabdrill? (y/n)` as in §9.4.
 
 ## S3. Database
 
@@ -194,8 +194,9 @@ ________________________________________________________________________________
 Today practice time: 35 minutes
 Week practice time: 2 hours, 10 minutes
 Total practice time: 25 hours, 20 minutes
-Commands: -s statistics, -t category, -c new practice
-Enter a vocabulary name or number:
+
+Commands: -s statistics, -t toggle category, -c new practice
+Enter a vocabulary name or number, or command:
 ```
 
 | Column | Width | Content |
@@ -209,13 +210,13 @@ Enter a vocabulary name or number:
 - The separator of a category holds `{n}. {NAME}`, where `{n}` numbers the shown categories from 1 in menu order; otherwise it is the separator of §9.2, with the whole `{n}. {NAME}` cut as the name is there. The combined category is named `COMBINED`.
 - Pages split by vocabulary number (§9.3). The separator of a collapsed category stays on the page of the vocabulary before it (page 1 when there is none).
 - A row is drawn in the Success color when its success rate ≥ SuccessRateForSuccess.
-- The line `Commands: -s statistics, -t category, -c new practice` follows the practice time lines, directly above the prompt.
+- The line `Commands: -s statistics, -t toggle category, -c new practice` follows the practice time lines after an empty line, directly above the prompt.
 - No vocabularies: the list area shows `No vocabularies found. Add .txt files to the content folder.`
 - Today, week, and total practice time follow S12. Pages, F5 / Ctrl+R, and the other rules of §9.2, §9.3, and §9.5 hold.
 
 ### S6.3 Input
 
-The prompt `Enter a vocabulary name or number:` accepts the keys of §9.4. On Enter the trimmed input is resolved in this order:
+The prompt `Enter a vocabulary name or number, or command:` accepts the keys of §9.4. On Enter the trimmed input is resolved in this order:
 
 1. A vocabulary number (as in §9.4 step 1).
 2. A command, compared under §5.6:
@@ -388,7 +389,7 @@ The practice loop of §10 (PracticeModule) is shared by both modes; Smart mode p
 | InvalidMode | `Invalid input. Enter 1 or 2.` |
 | DatabaseNewer | `The database was created by a newer version of vocabdrill. Press Enter to exit.` |
 | SyncFileError | `{path}: {message}` |
-| SmartMenuPrompt | `Enter a vocabulary name or number:` |
+| SmartMenuPrompt | `Enter a vocabulary name or number, or command:` |
 | NoVocabularies | `No vocabularies found. Add .txt files to the content folder.` |
 | VocabularyNotFound | `Vocabulary not found.` |
 | DuplicateVocabularies | `Several vocabularies are named "{name}": {numbers}. Enter the vocabulary number.` |
@@ -404,7 +405,7 @@ The practice loop of §10 (PracticeModule) is shared by both modes; Smart mode p
 | InvalidCriterion | `Invalid input. Enter a number from 1 to 7.` |
 | VocabulariesPrompt | `Enter vocabulary numbers:` |
 | InvalidVocabularies | `Invalid input. Enter vocabulary numbers from the list, separated by commas.` |
-| MenuCommands | `Commands: -s statistics, -t category, -c new practice` |
+| MenuCommands | `Commands: -s statistics, -t toggle category, -c new practice` |
 | WordsPrompt | `Enter the number of words ({default}):` |
 | InvalidWords | `Invalid input. Enter a number from 1 to 999.` |
 | NoWords | `No words to practice.` |

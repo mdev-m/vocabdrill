@@ -285,7 +285,7 @@ Type `-c` at `Enter a vocabulary name or number, or command:` to practice words 
 
 1. The type, only when your word lists hold both translation and [pronunciation](#exercise-type) words, see [Practice types](#practice-types).
 2. The criterion: the smart menu stays on screen; under it vocabdrill lists the criteria of the table below and asks `Enter a criterion number (1):`. Press Enter for 1, or type a number from the list.
-   With criteria 1–6, vocabdrill then asks `Enter category numbers (all):`, see [Categories](#categories). With criterion 7, it asks `Enter vocabulary numbers:` instead, see [Chosen vocabularies](#chosen-vocabularies).
+   With Chosen vocabularies, vocabdrill then asks `Enter vocabulary numbers:`, see [Chosen vocabularies](#chosen-vocabularies). With any other criterion, it asks `Enter category numbers (all):`, see [Categories](#categories).
 3. The number of words: `Enter the number of words (N):`, where `N` is `SessionWordsAmount` (20 by default). Press Enter for `N`, or type a number from 1 to 999.
 4. `Enter repetitions per word (N):` and `Shuffle the words? (Y/n)`, as in the [menu](#repetitions). With `n` the words come in the order they were picked.
 
@@ -303,8 +303,8 @@ Esc at any of these steps returns to the smart menu.
 
 A new word is a word with a success rate of 0 %: one never answered, or never answered correctly in its last 30 days of practice. A known word has a success rate of at least `SuccessRateForSuccess`. Words with equal values come in random order.
 
-- Criteria 1–6 pick words from every word list that is not in `content/Archive/`, including lists in collapsed categories. Combined vocabularies add no words of their own.
-- A word whose translation equals the translation of a word already picked is skipped, so the same answer is not asked twice.
+- The other criteria pick words from every word list that is not in `content/Archive/`, including lists in collapsed categories. Combined vocabularies add no words of their own.
+- A word whose translation equals the translation of a word already picked is skipped, so the same answer is not asked twice. A translation word and a pronunciation word never exclude each other.
 - When fewer words match, all of them are practiced. When none match, vocabdrill shows `No words to practice.` and asks for the criterion again.
 
 ### Practice types
@@ -318,7 +318,7 @@ At `Enter a practice type number:`, type the number of the type:
 ```
 
 - `Translation` and `Pronunciation` pick only words of that type.
-- For `Pronunciation` the list of criteria is shorter, because every answer is correct and the success rate says nothing: `1` Least practiced, `2` Not practiced for long, `3` New only, `4` Chosen vocabularies.
+- For `Pronunciation` the list of criteria is shorter, because every answer is correct and the success rate says nothing: `1` New only, `2` Least practiced, `3` Not practiced for long, `4` Chosen vocabularies.
 - `Combined` asks `Enter the share of each type:`. Type the number of a type, `-`, and its percent, separated by `,`, `;`, `/`, or `&`, for example `1-70, 2-30`. The last type may stand alone and takes the rest: `1-70, 2`. When the percents add up to less than 100, the last type gets the rest; above 100, the extra is cut. Input in another format shows `Invalid input. Example: 1-30, 2-70.` and asks again.
 - Each type picks its share by the criterion. A type with fewer words gives what it has. The words come grouped by type; answer `y` to the shuffle question to mix them.
 

@@ -8,5 +8,6 @@ internal sealed class AfplayPlayer(IProcessRunner runner, CurrentSound sound) : 
 
     private readonly CurrentSound _sound = sound;
 
-    public void Play(string path) => _runner.StartIgnoringFailure(AfplayPath, [path]);
+    public void Play(string path) =>
+        _sound.Replace(() => _runner.StartIgnoringFailure(AfplayPath, [path]));
 }

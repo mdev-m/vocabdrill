@@ -25,9 +25,10 @@ internal sealed class ProcessRunner : IProcessRunner
         }
     }
 
-    public void Start(string fileName, IReadOnlyList<string> arguments)
+    public Action Start(string fileName, IReadOnlyList<string> arguments)
     {
         using var process = Process.Start(CreateStartInfo(fileName, arguments));
+        return () => throw new NotImplementedException();
     }
 
     private static ProcessStartInfo CreateStartInfo(string fileName, IReadOnlyList<string> arguments)

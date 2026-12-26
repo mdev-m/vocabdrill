@@ -22,8 +22,9 @@ internal static class Program
         else
         {
             terminal = new ConsoleTerminal();
-            speech = new SayEngine(new ProcessRunner());
-            audio = new AfplayPlayer(new ProcessRunner());
+            var sound = new CurrentSound();
+            speech = new SayEngine(new ProcessRunner(), sound);
+            audio = new AfplayPlayer(new ProcessRunner(), sound);
         }
 
         var app = new App(

@@ -13,6 +13,8 @@ public sealed class AppSmartPracticeTests : IDisposable
     private readonly ManualTimeProvider _clock = new();
     private readonly FakeProcessRunner _processes = FakeProcessRunner.Succeeding(Voices);
 
+    private readonly CurrentSound _sound = new();
+
     public void Dispose() => _folder.Dispose();
 
     [Fact]
@@ -467,7 +469,7 @@ public sealed class AppSmartPracticeTests : IDisposable
         original + "\n" + TranslationPrompt + translation + "\n" + SuccessColor + "Great!" + TextColor + "\n\n";
 
     private App CreateApp() =>
-        new(_folder.Path, _terminal, new SayEngine(_processes), new AfplayPlayer(_processes), _clock, _random, true);
+        new(_folder.Path, _terminal, new SayEngine(_processes, _sound), new AfplayPlayer(_processes, _sound), _clock, _random, true);
 
     private void WriteSmartConfig() => _folder.WriteAppConfig("Smart", displayVocabularyOnStart: "false");
 

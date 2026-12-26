@@ -116,6 +116,8 @@ internal static class InputReader
         }
     }
 
+    internal static bool ReadContinue(ITerminal terminal, Action? play) => throw new NotImplementedException();
+
     internal static void WaitForAnyKey(ITerminal terminal)
     {
         terminal.ReadKey();

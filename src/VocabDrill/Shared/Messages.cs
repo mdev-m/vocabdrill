@@ -17,6 +17,7 @@ internal static class Messages
     internal const string InvalidRepetitions = "Invalid input. Enter a number from 1 to 99.";
     internal const string Vocabulary = "VOCABULARY";
     internal const string TranslationPrompt = "Enter the translation:";
+    internal const string PronunciationPrompt = "Sounds good. Press Enter or Space for next word.";
     internal const string Correct = "Great!";
     internal const string WrongStatus = "Wrong.";
     internal const string ExitSession = "End this session? (y/n)";

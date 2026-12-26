@@ -110,6 +110,24 @@ public sealed class AppSmartPracticeTests : IDisposable
     }
 
     [Fact]
+    public void Run_ModeSmartPronunciationVocabulary_AddsCorrectAttemptForEveryWord()
+    {
+        WriteSmartConfig();
+        _folder.AddContentFile(
+            "animals.txt", "7f3a9c2e", "# vocabdrill-type: pronunciation", "un chat (a cat)\tun chat (a cat)", "un chien (a dog)\tun chien (a dog)");
+        StartPractice("1").Press(Keys.Enter, Keys.Char(' ')).Press(Keys.Char('x')).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Equal(
+            [
+                new ExerciseDayRow(_folder.StoredExerciseId("un chat (a cat)"), Today, 1, 0),
+                new ExerciseDayRow(_folder.StoredExerciseId("un chien (a dog)"), Today, 1, 0),
+            ],
+            _folder.StoredExerciseDays());
+    }
+
+    [Fact]
     public void Run_ModeSmartPracticeFinish_AddsSessionWithLocalTimePracticeTimeTypeAndVocabulary()
     {
         WriteSmartConfig();

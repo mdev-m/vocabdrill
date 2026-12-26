@@ -10,9 +10,11 @@ internal static class ProcessLaunch
         {
             return runner.Start(fileName, arguments);
         }
-        catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
+        catch (Exception exception) when (IsFailure(exception))
         {
             return null;
         }
     }
+
+    public static bool IsFailure(Exception exception) => exception is Win32Exception or InvalidOperationException;
 }

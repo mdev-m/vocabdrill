@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Diagnostics;
 using System.Text;
 
@@ -19,7 +18,7 @@ internal sealed class ProcessRunner : IProcessRunner
             process.WaitForExit();
             return process.ExitCode == 0;
         }
-        catch (Exception exception) when (exception is Win32Exception or InvalidOperationException)
+        catch (Exception exception) when (ProcessLaunch.IsFailure(exception))
         {
             return false;
         }
@@ -27,8 +26,34 @@ internal sealed class ProcessRunner : IProcessRunner
 
     public Action Start(string fileName, IReadOnlyList<string> arguments)
     {
-        using var process = Process.Start(CreateStartInfo(fileName, arguments));
-        return () => throw new NotImplementedException();
+        var gate = new Lock();
+        var process = Process.Start(CreateStartInfo(fileName, arguments))!;
+        process.Exited += (_, _) =>
+        {
+            lock (gate)
+            {
+                process.Dispose();
+            }
+        };
+        process.EnableRaisingEvents = true;
+        return () =>
+        {
+            lock (gate)
+            {
+                KillIgnoringFailure(process);
+            }
+        };
+    }
+
+    private static void KillIgnoringFailure(Process process)
+    {
+        try
+        {
+            process.Kill();
+        }
+        catch (Exception exception) when (ProcessLaunch.IsFailure(exception))
+        {
+        }
     }
 
     private static ProcessStartInfo CreateStartInfo(string fileName, IReadOnlyList<string> arguments)

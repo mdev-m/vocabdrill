@@ -18,7 +18,8 @@ internal sealed class SayEngine(IProcessRunner runner, CurrentSound sound) : ISp
         return output.Split('\n').Select(ParseLine).OfType<SystemVoice>().ToList();
     }
 
-    public void Speak(string voice, string text) => _runner.StartIgnoringFailure(SayPath, ["-v", voice, text]);
+    public void Speak(string voice, string text) =>
+        _sound.Replace(() => _runner.StartIgnoringFailure(SayPath, ["-v", voice, text]));
 
     private static SystemVoice? ParseLine(string line)
     {

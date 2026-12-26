@@ -6,8 +6,10 @@ using System.Speech.Synthesis;
 namespace VocabDrill;
 
 [SupportedOSPlatform("windows")]
-internal sealed class WindowsSpeechEngine : ISpeechEngine
+internal sealed class WindowsSpeechEngine(CurrentSound sound) : ISpeechEngine
 {
+    private readonly CurrentSound _sound = sound;
+
     [SuppressMessage("Globalization", "CA1304", Justification = "The culture overload filters voices to one culture; all installed voices are needed.")]
     public IReadOnlyList<SystemVoice> ListVoices()
     {
@@ -24,21 +26,33 @@ internal sealed class WindowsSpeechEngine : ISpeechEngine
         }
     }
 
-    public void Speak(string voice, string text)
+    public void Speak(string voice, string text) => _sound.Replace(() =>
     {
-        _ = Task.Run(() =>
+        var finished = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+        _ = Task.Run(() => SpeakUntilFinished(voice, text, finished));
+        return () => finished.TrySetResult();
+    });
+
+    private static async Task SpeakUntilFinished(string voice, string text, TaskCompletionSource finished)
+    {
+        try
         {
-            try
+            using var synthesizer = new SpeechSynthesizer();
+            synthesizer.SetOutputToDefaultAudioDevice();
+            synthesizer.SelectVoice(voice);
+            synthesizer.SpeakCompleted += (_, _) => finished.TrySetResult();
+            if (finished.Task.IsCompleted)
             {
-                using var synthesizer = new SpeechSynthesizer();
-                synthesizer.SetOutputToDefaultAudioDevice();
-                synthesizer.SelectVoice(voice);
-                synthesizer.Speak(text);
+                return;
             }
-            catch (Exception e) when (IsSpeechFailure(e))
-            {
-            }
-        });
+
+            synthesizer.SpeakAsync(text);
+            await finished.Task;
+            synthesizer.SpeakAsyncCancelAll();
+        }
+        catch (Exception e) when (IsSpeechFailure(e))
+        {
+        }
     }
 
     private static bool IsSpeechFailure(Exception e) =>

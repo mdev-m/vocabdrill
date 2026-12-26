@@ -42,9 +42,9 @@ public sealed class AppPracticeTypeTests : IDisposable
         + "\n";
 
     private const string PronunciationCriteria =
-        "1. Least practiced: words with the fewest answers, new words excluded\n"
-        + "2. Not practiced for long: words with the oldest last practice, new words excluded\n"
-        + "3. New only: words you do not know yet\n"
+        "1. New only: words you do not know yet\n"
+        + "2. Least practiced: words with the fewest answers, new words excluded\n"
+        + "3. Not practiced for long: words with the oldest last practice, new words excluded\n"
         + "4. Chosen vocabularies: words taken evenly from the vocabularies you list\n"
         + "\n";
 
@@ -189,10 +189,10 @@ public sealed class AppPracticeTypeTests : IDisposable
     }
 
     [Theory]
-    [InlineData("", Chien, Oiseau, Chat)]
-    [InlineData("1", Chien, Oiseau, Chat)]
-    [InlineData("2", Chat, Oiseau, Chien)]
-    [InlineData("3", Hibou)]
+    [InlineData("", Hibou)]
+    [InlineData("1", Hibou)]
+    [InlineData("2", Chien, Oiseau, Chat)]
+    [InlineData("3", Chat, Oiseau, Chien)]
     public void Run_NewPracticePronunciationCriterion_PracticesPronunciationWordsInCriterionOrder(string criterion, params string[] words)
     {
         AddPracticedWordsOfEachType();
@@ -312,7 +312,7 @@ public sealed class AppPracticeTypeTests : IDisposable
     public void Run_NewPracticePronunciationEmptySelection_AsksCriterionOfSameTypeAgain()
     {
         AddOneWordOfEachType();
-        StartPractice("2", "1", "", "20").Type("5").Press(Keys.Enter, Keys.Escape).QuitMenu();
+        StartPractice("2", "2", "", "20").Type("5").Press(Keys.Enter, Keys.Escape).QuitMenu();
 
         CreateApp().Run();
 
@@ -335,7 +335,7 @@ public sealed class AppPracticeTypeTests : IDisposable
 
     [Theory]
     [InlineData("Translation", "1", "5", "", "20")]
-    [InlineData("Pronunciation", "2", "3", "", "20")]
+    [InlineData("Pronunciation", "2", "1", "", "20")]
     [InlineData("Combined", "3", "1-50, 2", "5", "", "20")]
     [InlineData("Pronunciation", "3", "2", "5", "", "20")]
     public void Run_NewPracticeEnded_SavesSessionWithTypeOfItsWords(string expected, params string[] answers)

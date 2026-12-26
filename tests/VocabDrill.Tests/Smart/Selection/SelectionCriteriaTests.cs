@@ -9,9 +9,9 @@ public sealed class SelectionCriteriaTests
 
         Assert.Equal(
             [
+                SelectionCriterion.NewOnly,
                 SelectionCriterion.LeastPracticed,
                 SelectionCriterion.NotPracticedForLong,
-                SelectionCriterion.NewOnly,
                 SelectionCriterion.ChosenVocabularies,
             ],
             criteria);

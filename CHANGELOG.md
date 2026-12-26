@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-26
+
 ### Added
 
 - Pronunciation lists: with the line `# vocabdrill-type: pronunciation` above the first word, a list is practiced by listening. The word appears with its tip and sound, and Enter or Space goes to the next word; nothing is typed. `pp` plays the sound again. Add the line after updating: in Smart mode, a list that an older version has already read with it stays a translation list until you save the file again.

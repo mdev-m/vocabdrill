@@ -39,25 +39,17 @@ internal static class Messages
     internal const string SmartMenuPrompt = "Enter a vocabulary name or number, or command:";
     internal const string MenuCommands = "Commands: -s statistics, -t toggle category, -c new practice";
     internal const string NoWords = "No words to practice.";
+    internal const string TypePrompt = "Enter a practice type number:";
+    internal const string Combined = "Combined";
+    internal const string SharesPrompt = "Enter the share of each type:";
+    internal const string InvalidShares = "Invalid input. Example: 1-30, 2-70.";
     internal const string CriterionPrompt = "Enter a criterion number (1):";
-    internal const string InvalidCriterion = "Invalid input. Enter a number from 1 to 7.";
     internal const string VocabulariesPrompt = "Enter vocabulary numbers:";
     internal const string InvalidVocabularies = "Invalid input. Enter vocabulary numbers from the list, separated by commas.";
     internal const string CategoriesPrompt = "Enter category numbers (all):";
     internal const string InvalidCategories = "Invalid input. Enter category numbers from the list, separated by commas.";
     internal const string InvalidWords = "Invalid input. Enter a number from 1 to 999.";
     internal const string SaveCombined = "Save this vocabulary? (y/n)";
-
-    internal static readonly IReadOnlyList<string> Criteria =
-    [
-        "Recommended: a mix of weak, long unpracticed, new, and well-known words",
-        "Weakest: words with the lowest success rate, new words excluded",
-        "Least practiced: words with the fewest answers, new words excluded",
-        "Not practiced for long: words with the oldest last practice, new words excluded",
-        "New only: words you do not know yet",
-        "Review known: well-known words not practiced for the longest time",
-        "Chosen vocabularies: words taken evenly from the vocabularies you list",
-    ];
 
     internal const string FileEmpty = "The file is empty.";
     internal const string FileInvalidEncoding = "The file must be UTF-8 encoded.";
@@ -117,7 +109,23 @@ internal static class Messages
     internal static string WordsPrompt(int defaultWords) =>
         Format("Enter the number of words ({0}):", defaultWords);
 
-    internal static string Criterion(int number, string text) => Format("{0}. {1}", number, text);
+    internal static string InvalidNumber(int maximum) =>
+        Format("Invalid input. Enter a number from 1 to {0}.", maximum);
+
+    internal static string Criterion(SelectionCriterion criterion) => criterion switch
+    {
+        SelectionCriterion.Recommended => "Recommended: a mix of weak, long unpracticed, new, and well-known words",
+        SelectionCriterion.Weakest => "Weakest: words with the lowest success rate, new words excluded",
+        SelectionCriterion.LeastPracticed => "Least practiced: words with the fewest answers, new words excluded",
+        SelectionCriterion.NotPracticedForLong =>
+            "Not practiced for long: words with the oldest last practice, new words excluded",
+        SelectionCriterion.NewOnly => "New only: words you do not know yet",
+        SelectionCriterion.ReviewKnown => "Review known: well-known words not practiced for the longest time",
+        SelectionCriterion.ChosenVocabularies => "Chosen vocabularies: words taken evenly from the vocabularies you list",
+        _ => throw new ArgumentOutOfRangeException(nameof(criterion), criterion, null),
+    };
+
+    internal static string NumberedItem(int number, string text) => Format("{0}. {1}", number, text);
 
     internal static string Wrong(string translation) => $"{WrongStatus} {Skipped(translation)}";
 

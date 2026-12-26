@@ -7,8 +7,6 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
 
     private SmartMenu _menu = new([]);
 
-    private delegate IReadOnlyList<PracticeItem> Selector(IReadOnlyList<SelectionCandidate> pool, int words);
-
     protected override int PageCount => SmartMenuLayout.PageCount(_menu);
 
     protected override void Select(string input)
@@ -55,24 +53,27 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
 
     private void PracticeNew()
     {
-        Terminal.WriteLine(string.Empty);
-        for (var index = 0; index < Messages.Criteria.Count; index++)
+        var rows = new SelectionPoolRows(database.Connection);
+        var questions = new NewPracticeQuestions(Services, _menu, successRateForSuccess, sessionWordsAmount);
+        if (questions.AskTypes(PracticeTypes.Visible(rows.Load())) is not { } types)
         {
-            Terminal.WriteLine(Messages.Criterion(index + 1, Messages.Criteria[index]));
+            Redraw(0);
+            return;
         }
 
-        Terminal.WriteLine(string.Empty);
+        var criteria = SelectionCriteria.For(types.SingleType);
+        questions.ListCriteria(criteria);
         while (true)
         {
-            if (AskSelector() is not { } select
-                || AskWords() is not { } words
+            if (questions.AskSelector(criteria) is not { } select
+                || questions.AskWords() is not { } words
                 || AskPracticeSetup() is not { } setup)
             {
                 Redraw(0);
                 return;
             }
 
-            var selected = WithRecordings(select(new SelectionPoolRows(database.Connection).Load(), words));
+            var selected = WithRecordings(types.Select(rows.Load(), words, select));
             if (selected.Count > 0)
             {
                 RunPractice(SmartPractice.NewPractice(database, Services.TimeProvider, selected, setup, AskSaveCombined));
@@ -82,39 +83,6 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
             Terminal.WriteLine(Messages.NoWords);
         }
     }
-
-    private Selector? AskSelector() => AskCriterion() switch
-    {
-        null => null,
-        SelectionCriterion.ChosenVocabularies => AskChosenVocabularies() is { } vocabularyIds
-            ? (pool, words) => ExerciseSelector.SelectFromVocabularies(pool, vocabularyIds, words, Services.Random)
-            : null,
-        { } criterion => AskCategories() switch
-        {
-            CategoryChoice.All => (pool, words) => ExerciseSelector.Select(pool, criterion, words, successRateForSuccess, Services.Random),
-            CategoryChoice.Chosen chosen => (pool, words) =>
-                ExerciseSelector.SelectFromCategories(pool, chosen.CategoryIds, criterion, words, successRateForSuccess, Services.Random),
-            _ => null,
-        },
-    };
-
-    private SelectionCriterion? AskCriterion() =>
-        (SelectionCriterion?)Ask<int?>(
-            Messages.CriterionPrompt,
-            input => MenuInput.ParseNumberOrDefault(input, (int)SelectionCriterion.Recommended, Messages.Criteria.Count),
-            Messages.InvalidCriterion);
-
-    private IReadOnlyList<long>? AskChosenVocabularies() =>
-        Ask(Messages.VocabulariesPrompt, input => ChosenVocabularies.Parse(input, _menu), Messages.InvalidVocabularies);
-
-    private CategoryChoice? AskCategories() =>
-        Ask(Messages.CategoriesPrompt, input => ChosenCategories.Parse(input, _menu), Messages.InvalidCategories);
-
-    private int? AskWords() =>
-        Ask<int?>(
-            Messages.WordsPrompt(sessionWordsAmount),
-            input => MenuInput.ParseNumberOrDefault(input, sessionWordsAmount, ConfigurationModule.MaximumSessionWordsAmount),
-            Messages.InvalidWords);
 
     private bool AskSaveCombined()
     {

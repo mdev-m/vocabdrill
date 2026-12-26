@@ -9,8 +9,7 @@ internal sealed class SelectionPoolRows(SqliteConnection connection)
         FROM Exercise
         {LiveExerciseFilter.JoinOwner}
         LEFT JOIN ExerciseDay ON ExerciseDay.ExerciseId = Exercise.Id
-        WHERE Exercise.ExerciseType = $exerciseType
-            AND {LiveExerciseFilter.Condition}
+        WHERE {LiveExerciseFilter.Condition}
             AND Owner.IsCombined = 0
             AND Owner.IsArchived = 0
         ORDER BY Exercise.Id, ExerciseDay.Date DESC
@@ -45,8 +44,7 @@ internal sealed class SelectionPoolRows(SqliteConnection connection)
                     candidates[^1].History.Add(reader.GetString(DateColumn), reader.GetInt32(CorrectColumn), reader.GetInt32(WrongColumn));
                 }
             },
-            null,
-            new SqliteParameter("$exerciseType", SmartPractice.ExerciseType));
+            null);
         return candidates
             .Select(candidate => candidate.History.Candidate(candidate.Item, candidate.VocabularyId, candidate.CategoryId))
             .ToList();

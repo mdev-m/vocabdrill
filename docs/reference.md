@@ -126,6 +126,25 @@ Un boulang[é] (a baker)	un boulanger
 - When the word appears, vocabdrill checks that the file exists. If it does, `pp` and `AutoPlay` play it, even when no voice is available. If it does not, the voice reads the word as usual (see [Spoken side](#spoken-side) and [Voices](#voices)), and without a voice there is no sound.
 - Recordings are not listed in the menu. Keep a list with recordings in a folder of its own inside a category, for example `content/Pronunciation/sound-e/sound-e.txt` with its `.wav` files; a folder directly in `content/` would show as a category of its own.
 
+### Exercise type
+
+A comment line `# vocabdrill-type: pronunciation` makes every word of the file a pronunciation exercise: you listen to it instead of typing its translation. `# vocabdrill-type: translation` states the default.
+
+```
+# vocabdrill-id: 5b7d20ce
+# vocabdrill-type: pronunciation
+un chat (a cat)	un chat (a cat)
+----
+un = nasal, t = silent
+----
+```
+
+- The line must be above the first exercise and outside notes. Spaces around it are allowed; the text itself must match exactly, in lower case. When there are several such lines, the last one counts. Any other value is an ordinary comment.
+- A line still needs two parts separated by a Tab. Write the same text twice: the word, with its meaning in parentheses, which are never read aloud.
+- The word appears with its tip, whatever `AutoTips` is, and its sound plays at once, whatever `AutoPlay` and `PlayAtStart` are. Then `Sounds good. Press Enter or Space for next word.` waits for Enter or Space, which counts as a correct answer. Other keys, except `pp` and Esc, do nothing.
+- Without a recording or a voice there is no sound, and the word is practiced the same way.
+- Before the practice, the vocabulary shows the first part of each line only.
+
 ## Modes
 
 `Mode` in `config.json` sets what vocabdrill shows after it starts:
@@ -264,10 +283,11 @@ Every answer is recorded for its word, see [Smart mode progress](#smart-mode-pro
 
 Type `-c` at `Enter a vocabulary name or number, or command:` to practice words picked from all your word lists by their statistics.
 
-1. The criterion: the smart menu stays on screen; under it vocabdrill lists the criteria of the table below and asks `Enter a criterion number (1):`. Press Enter for 1, or type a number from 1 to 7.
+1. The type, only when your word lists hold both translation and [pronunciation](#exercise-type) words, see [Practice types](#practice-types).
+2. The criterion: the smart menu stays on screen; under it vocabdrill lists the criteria of the table below and asks `Enter a criterion number (1):`. Press Enter for 1, or type a number from the list.
    With criteria 1–6, vocabdrill then asks `Enter category numbers (all):`, see [Categories](#categories). With criterion 7, it asks `Enter vocabulary numbers:` instead, see [Chosen vocabularies](#chosen-vocabularies).
-2. The number of words: `Enter the number of words (N):`, where `N` is `SessionWordsAmount` (20 by default). Press Enter for `N`, or type a number from 1 to 999.
-3. `Enter repetitions per word (N):` and `Shuffle the words? (Y/n)`, as in the [menu](#repetitions). With `n` the words come in the order they were picked.
+3. The number of words: `Enter the number of words (N):`, where `N` is `SessionWordsAmount` (20 by default). Press Enter for `N`, or type a number from 1 to 999.
+4. `Enter repetitions per word (N):` and `Shuffle the words? (Y/n)`, as in the [menu](#repetitions). With `n` the words come in the order they were picked.
 
 Esc at any of these steps returns to the smart menu.
 
@@ -286,6 +306,21 @@ A new word is a word with a success rate of 0 %: one never answered, or never an
 - Criteria 1–6 pick words from every word list that is not in `content/Archive/`, including lists in collapsed categories. Combined vocabularies add no words of their own.
 - A word whose translation equals the translation of a word already picked is skipped, so the same answer is not asked twice.
 - When fewer words match, all of them are practiced. When none match, vocabdrill shows `No words to practice.` and asks for the criterion again.
+
+### Practice types
+
+At `Enter a practice type number:`, type the number of the type:
+
+```
+1. Translation
+2. Pronunciation
+3. Combined
+```
+
+- `Translation` and `Pronunciation` pick only words of that type.
+- For `Pronunciation` the list of criteria is shorter, because every answer is correct and the success rate says nothing: `1` Least practiced, `2` Not practiced for long, `3` New only, `4` Chosen vocabularies.
+- `Combined` asks `Enter the share of each type:`. Type the number of a type, `-`, and its percent, separated by `,`, `;`, `/`, or `&`, for example `1-70, 2-30`. The last type may stand alone and takes the rest: `1-70, 2`. When the percents add up to less than 100, the last type gets the rest; above 100, the extra is cut. Input in another format shows `Invalid input. Example: 1-30, 2-70.` and asks again.
+- Each type picks its share by the criterion. A type with fewer words gives what it has. The words come grouped by type; answer `y` to the shuffle question to mix them.
 
 ### Categories
 
@@ -358,7 +393,7 @@ Accents count: `e`, `é`, `è`, and `ê` are different letters, as are `c` and `
 | Mode screen | Esc | Asks `Quit vocabdrill? (y/n)`: `y` quits, `n` shows the mode screen again |
 | Smart menu | Enter, ← / →, F5 or Control-R, Esc | As at the menu |
 | Smart menu | `-c`, `-t`, `-a`, `-s`, then Enter | See [Selecting a vocabulary](#selecting-a-vocabulary) |
-| New practice | Esc | At the criterion, the category or vocabulary numbers, or the number of words, returns to the smart menu |
+| New practice | Esc | At the type, the shares, the criterion, the category or vocabulary numbers, or the number of words, returns to the smart menu |
 | Save question | `y` or `n` | Saves the new practice as a combined vocabulary, or not |
 | Statistics screen | ← / → | Previous or next page |
 | Statistics screen | Esc or Enter | Returns to the menu or the smart menu, at its first page |
@@ -370,6 +405,7 @@ Accents count: `e`, `é`, `è`, and `ê` are different letters, as are `c` and `
 | Practice | Enter | Checks the answer; on empty input, shows the correct answer |
 | Practice | `p` `p` | On empty input: reads the translation aloud, or the original when the file says so (lower-case `p`, twice in a row) |
 | Practice | `t` `t` | On empty input: shows the word's tip, when it has one and it is not shown yet (lower-case `t`, twice in a row) |
+| Practice of a pronunciation word | Enter or Space | Counts the word as practiced and shows the next one; `p` `p` plays the sound again |
 | Practice | Esc | Asks `End this session? (y/n)`: `y` saves and returns to the menu, `n` continues with the same word |
 | After a wrong or empty answer, with `AutoPlay` | Enter or Space | Shows the next word; Esc asks `End this session? (y/n)`, and `n` shows the next word |
 | End of practice | any key | Returns to the menu |
@@ -587,7 +623,8 @@ In the messages, `NAME`, `NUMBERS`, `N`, `PATH`, and `MESSAGE` stand for the nam
 | `Category not found.` | No shown category has that number or name; `-t` without a category |
 | `Several categories are named "NAME": NUMBERS. Enter the category number.` | Type `-t` with one of the listed category numbers |
 | `Only a combined vocabulary can be archived here. Move a file to content/Archive to archive it.` | `-a` was used with the number of a word list |
-| `Invalid input. Enter a number from 1 to 7.` | The criterion must be a number from 1 to 7 |
+| `Invalid input. Enter a number from 1 to 7.` | The practice type or the criterion must be a number from the list; the last number depends on the list |
+| `Invalid input. Example: 1-30, 2-70.` | Type the share of each type as in the example |
 | `Invalid input. Enter category numbers from the list, separated by commas.` | Type numbers of categories in the smart menu, separated by `,` or `;`, or press Enter for all |
 | `Invalid input. Enter vocabulary numbers from the list, separated by commas.` | Type numbers of word lists in the smart menu, separated by `,` or `;` |
 | `Invalid input. Enter a number from 1 to 999.` | The number of words must be a number from 1 to 999 |

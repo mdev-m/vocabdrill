@@ -142,6 +142,8 @@ In Smart mode, a new practice picks words from all your word lists by how well y
 
    Press Enter alone for `1`, a good choice for every day. With `7`, type the numbers of the word lists from the smart menu, separated by commas, for example `1, 3`; the words are taken evenly from them in random order.
 
+   When you also have [pronunciation lists](#practice-pronunciation-without-typing), vocabdrill first asks for the type: `Translation`, `Pronunciation` (with a shorter list of criteria), or `Combined`, where you type the share of each, for example `1-70, 2-30`. See [Practice types](reference.md#practice-types).
+
    With `1`–`6`, vocabdrill then asks `Enter category numbers (all):`. Press Enter to pick from all categories, or type the numbers from the category lines of the smart menu, for example `1, 3`, to leave the others out, such as a pronunciation category you practice separately. Several categories share the words evenly.
 
 3. At `Enter the number of words (20):`, press Enter, or type a number from 1 to 999.
@@ -306,6 +308,25 @@ When a word must be heard as a real speaker says it, for example in a list on th
    ```
 
 `pp` and `AutoPlay` now play the recordings, also without a voice. Words without a line, or whose file is missing, are read by the voice as before. Move or archive the folder as a whole, so the recordings stay next to the list. See [Recordings](reference.md#recordings).
+
+## Practice pronunciation without typing
+
+To learn how words sound, not how they are spelled:
+
+1. In a word list, add the line `# vocabdrill-type: pronunciation` above the first word.
+2. Write each word twice, separated by a Tab, with its meaning in parentheses, and put the sounds in its tip:
+
+   ```
+   # vocabdrill-type: pronunciation
+   un chat (a cat)	un chat (a cat)
+   ----
+   un = nasal, t = silent
+   ----
+   ```
+
+3. Practice the list as usual. The word, its tip, and its sound appear together. Press `pp` to hear it again, and Enter or Space for the next word.
+
+Every press counts as one repetition. Add [recordings](#use-recordings-of-a-speaker) to hear a real speaker instead of the voice. See [Exercise type](reference.md#exercise-type).
 
 ## Practice words in file order
 

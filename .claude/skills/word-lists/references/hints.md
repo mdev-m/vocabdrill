@@ -41,6 +41,23 @@ they are (f) = elles sont
 ----
 ```
 
+## Pronunciation lists
+
+When the user wants to learn how words sound and not how they are spelled, make a pronunciation list:
+
+- `# vocabdrill-type: pronunciation` above the first pair.
+- Both sides hold the same text: the word in normal spelling with its translation in parentheses, in the languages of the other lists of the user. The rules for the translation side in SKILL.md (no parentheses, no final `?`) do not apply, because nothing is typed. One pair of parentheses only, none nested: the rest would be read aloud.
+- No brackets in place of a sound (`gob[é]`): the word is shown as it is written.
+- The tip of every pair explains its sounds as below; it is always shown.
+
+```
+# vocabdrill-type: pronunciation
+une chaise (a chair)	une chaise (a chair)
+----
+ch = sh, ai = eh, se = z
+----
+```
+
 ## Pronunciation tips
 
 - Below each pair, every letter or group of letters of the word that is not read as written, in the order of the word, lower case, separated by commas: silent letters, letter groups, and nasal vowels. Not only the rule of the lesson: all of them.

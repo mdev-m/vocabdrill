@@ -9,7 +9,7 @@ description: Create vocabdrill word lists (content .txt files with original<Tab>
 
 # Word lists for vocabdrill
 
-A word list is a `.txt` file in the app's `content/` folder. vocabdrill shows the **original** and the user types the **translation**, which must match exactly (accents count, case does not). The translation is in the configured `TargetLanguage` and is also what the macOS voice reads aloud, unless the file has the line `# vocabdrill-speak: original` above the first pair; then the original is read. Text in parentheses is never read aloud. A pair with a line `# vocabdrill-audio: <name>.wav` above it plays that recording instead of the voice. Every rule below exists so that the typed answer is unambiguous and the file opens without errors.
+A word list is a `.txt` file in the app's `content/` folder. vocabdrill shows the **original** and the user types the **translation**, which must match exactly (accents count, case does not). The translation is in the configured `TargetLanguage` and is also what the macOS voice reads aloud, unless the file has the line `# vocabdrill-speak: original` above the first pair; then the original is read. Text in parentheses is never read aloud. A pair with a line `# vocabdrill-audio: <name>.wav` above it plays that recording instead of the voice. With the line `# vocabdrill-type: pronunciation` above the first pair the user types nothing: the word, its tip, and its sound appear, and Enter goes on (see [Pronunciation lists](references/hints.md#pronunciation-lists)). Every rule below exists so that the typed answer is unambiguous and the file opens without errors.
 
 ## Workflow
 

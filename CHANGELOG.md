@@ -6,6 +6,15 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- Pronunciation lists: with the line `# vocabdrill-type: pronunciation` above the first word, a list is practiced by listening. The word appears with its tip and sound, and Enter or Space goes to the next word; nothing is typed. `pp` plays the sound again.
+- In Smart mode, when you have both translation and pronunciation words, a new practice first asks for the type: `Translation`, `Pronunciation`, or `Combined` with the share of each type, such as `1-70, 2-30`.
+
+### Changed
+
+- A new sound stops the one still playing, so sounds no longer overlap.
+
 ## [2.2.0] - 2026-12-24
 
 ### Added

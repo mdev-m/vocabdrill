@@ -303,7 +303,7 @@ Esc at any of these steps returns to the smart menu.
 
 A new word is a word with a success rate of 0 %: one never answered, or never answered correctly in its last 30 days of practice. A known word has a success rate of at least `SuccessRateForSuccess`. Words with equal values come in random order.
 
-- The other criteria pick words from every word list that is not in `content/Archive/`, including lists in collapsed categories. Combined vocabularies add no words of their own.
+- Every criterion except Chosen vocabularies picks words from every word list that is not in `content/Archive/`, including lists in collapsed categories. Combined vocabularies add no words of their own.
 - A word whose translation equals the translation of a word already picked is skipped, so the same answer is not asked twice. A translation word and a pronunciation word never exclude each other.
 - When fewer words match, all of them are practiced. When none match, vocabdrill shows `No words to practice.` and asks for the criterion again.
 

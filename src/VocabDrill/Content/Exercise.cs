@@ -15,7 +15,7 @@ internal sealed class Exercise(
 
     public string Recording { get; } = recording;
 
-    public ExerciseType Type => throw new NotImplementedException(type.ToString());
+    public ExerciseType Type { get; } = type;
 
     public int SuccessAmount { get; set; }
 }

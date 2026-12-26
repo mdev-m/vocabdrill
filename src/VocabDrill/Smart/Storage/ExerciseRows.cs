@@ -9,11 +9,11 @@ internal sealed class ExerciseRows(SqliteConnection connection, SqliteTransactio
         """;
     private const string Insert = """
         INSERT INTO Exercise (VocabularyId, Position, Original, Translation, Tip, Recording, SpokenSide, ExerciseType, Metadata, IsRemoved)
-        VALUES ($vocabularyId, $position, $original, $translation, $tip, $recording, $spokenSide, 'Translation', '', 0)
+        VALUES ($vocabularyId, $position, $original, $translation, $tip, $recording, $spokenSide, $exerciseType, '', 0)
         """;
     private const string UpdateValues = """
         UPDATE Exercise SET Position = $position, Original = $original, Translation = $translation, Tip = $tip,
-            Recording = $recording, SpokenSide = $spokenSide, IsRemoved = 0
+            Recording = $recording, SpokenSide = $spokenSide, ExerciseType = $exerciseType, IsRemoved = 0
         WHERE Id = $id
         """;
     private const string MarkRemovedById = "UPDATE Exercise SET IsRemoved = 1 WHERE Id = $id";
@@ -51,5 +51,6 @@ internal sealed class ExerciseRows(SqliteConnection connection, SqliteTransactio
         new("$tip", values.Tip),
         new("$recording", values.Recording),
         new("$spokenSide", StoredSpokenSide.Name(values.SpokenSide)),
+        new("$exerciseType", StoredExerciseType.Name(values.Type)),
     ];
 }

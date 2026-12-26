@@ -86,6 +86,12 @@ Usually you see a word in your language and type it in the language you learn, s
 
 A synthetic voice cannot replace a real speaker when the point is the sound itself, such as the spellings of one sound in French (`gobez`, `boulanger`, `j'aurai`). A word can therefore name a recording, and vocabdrill plays it instead of the voice. The recording is per word, not per list, so one list can mix recorded and spoken words; when a file is missing, the voice takes over, so a list never stops working because a recording was lost. A recording is a file name next to the list rather than a path, so the list and its recordings move together. WAV is played by tools built into both macOS and Windows and keeps the quality of the source; the price is size, about 44 KB per second, which is small for single words.
 
+## Listening instead of typing
+
+Typing a word teaches its spelling. To remember how a word sounds, typing only slows you down, so a list can say `# vocabdrill-type: pronunciation`, and its words are practiced by listening. There is no wrong answer: a word you heard is a word practiced. Its success rate is therefore 100 % after the first time, and a new practice picks such words by how often and how long ago you heard them. The type belongs to the file and not to equal text on both sides, because a translation can look like its original, as `table` does.
+
+A new sound stops the one still playing: going through words quickly, you always hear the word on screen.
+
 ## Everything in one folder
 
 vocabdrill has no account or server. Your lists, settings, and progress are files in one folder, next to the executable. You can back them up, sync them, and edit your lists and settings with any tool, and moving the folder moves everything.

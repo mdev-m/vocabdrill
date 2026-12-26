@@ -169,6 +169,7 @@ vocabdrill
 |---|---|
 | Enter on empty input | Shows the correct answer |
 | `p` `p` on empty input | Reads the translation aloud, or the original in a list with `# vocabdrill-speak: original`; plays the word's recording instead when it has one and the file exists |
+| Enter or Space at `Sounds good.` | In a list with `# vocabdrill-type: pronunciation`, shows the next word |
 | Esc | Asks whether to end the practice; at the menu, asks whether to quit, or returns to the mode screen |
 | ← / → | Switches menu pages when there are more than 100 files |
 | F5 or Control-R | At the menu, shows word lists added while vocabdrill is running |

@@ -50,6 +50,8 @@ for file in "$@"; do
         }
         next
       }
+      if (t == "# vocabdrill-type: pronunciation" && pairs == 0) pronunciation = 1
+      if (t == "# vocabdrill-type: translation" && pairs == 0) pronunciation = 0
       if (t == "" || t ~ /^#/) next
       n = split(line, raw, "\t")
       parts = 0
@@ -70,6 +72,10 @@ for file in "$@"; do
         warnings++
       } else {
         seen[key] = NR
+      }
+      if (pronunciation && part[1] != part[2]) {
+        printf "%s:%d: warning: a pronunciation pair needs the same text on both sides\n", file, NR
+        warnings++
       }
       if (index(part[2], "\342\200\231") > 0) {
         printf "%s:%d: warning: typographic apostrophe in translation, use '\''\n", file, NR

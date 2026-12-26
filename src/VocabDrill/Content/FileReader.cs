@@ -41,6 +41,12 @@ internal static class FileReader
         ["# vocabdrill-speak: translation"] = SpokenSide.Translation,
     };
 
+    private static readonly Dictionary<string, ExerciseType> TypeLines = new(StringComparer.Ordinal)
+    {
+        ["# vocabdrill-type: translation"] = ExerciseType.Translation,
+        ["# vocabdrill-type: pronunciation"] = ExerciseType.Pronunciation,
+    };
+
     private enum LineKind
     {
         Ignored,
@@ -61,6 +67,7 @@ internal static class FileReader
         var block = new List<string>();
         int? openingLine = null;
         var spokenSide = SpokenSide.Translation;
+        var exerciseType = ExerciseType.Translation;
         var recording = "";
         foreach (var line in Classify(text.Split('\n')))
         {
@@ -71,6 +78,10 @@ internal static class FileReader
                     if (entries.Count == 0 && SpeakLines.TryGetValue(comment, out var side))
                     {
                         spokenSide = side;
+                    }
+                    else if (entries.Count == 0 && TypeLines.TryGetValue(comment, out var type))
+                    {
+                        exerciseType = type;
                     }
                     else if (TryParseRecordingName(comment, out var name))
                     {
@@ -112,7 +123,7 @@ internal static class FileReader
         }
 
         var items = entries
-            .Select(entry => new Exercise(entry.Original, entry.Translation, JoinBlocks(entry.Blocks), entry.Recording))
+            .Select(entry => new Exercise(entry.Original, entry.Translation, JoinBlocks(entry.Blocks), entry.Recording, exerciseType))
             .ToList();
         return new ReadResult.Exercises(items, JoinBlocks(fileNotes), spokenSide);
     }

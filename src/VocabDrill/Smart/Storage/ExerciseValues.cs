@@ -6,4 +6,5 @@ internal sealed record ExerciseValues(
     string Translation,
     string Tip,
     string Recording,
-    SpokenSide SpokenSide);
+    SpokenSide SpokenSide,
+    ExerciseType Type);

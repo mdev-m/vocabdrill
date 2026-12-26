@@ -16,11 +16,11 @@ internal sealed class SelectionPoolRows(SqliteConnection connection)
         ORDER BY Exercise.Id, ExerciseDay.Date DESC
         """;
 
-    private const int DateColumn = 6;
-    private const int CorrectColumn = 7;
-    private const int WrongColumn = 8;
-    private const int VocabularyIdColumn = 9;
-    private const int CategoryIdColumn = 10;
+    private const int DateColumn = StoredPracticeItem.ColumnCount;
+    private const int CorrectColumn = DateColumn + 1;
+    private const int WrongColumn = CorrectColumn + 1;
+    private const int VocabularyIdColumn = WrongColumn + 1;
+    private const int CategoryIdColumn = VocabularyIdColumn + 1;
 
     internal IReadOnlyList<SelectionCandidate> Load(string exerciseType)
     {

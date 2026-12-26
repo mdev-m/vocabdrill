@@ -13,17 +13,18 @@ internal static class Program
         ITerminal terminal;
         ISpeechEngine speech;
         IAudioPlayer audio;
+        var sound = new CurrentSound();
         if (OperatingSystem.IsWindows())
         {
             terminal = new WindowsConsoleTerminal(new ConsoleTerminal());
-            speech = new WindowsSpeechEngine();
-            audio = new WindowsAudioPlayer();
+            speech = new WindowsSpeechEngine(sound);
+            audio = new WindowsAudioPlayer(sound);
         }
         else
         {
             terminal = new ConsoleTerminal();
-            speech = new SayEngine(new ProcessRunner());
-            audio = new AfplayPlayer(new ProcessRunner());
+            speech = new SayEngine(new ProcessRunner(), sound);
+            audio = new AfplayPlayer(new ProcessRunner(), sound);
         }
 
         var app = new App(

@@ -6,6 +6,17 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.3.0] - 2026-12-26
+
+### Added
+
+- Pronunciation lists: with the line `# vocabdrill-type: pronunciation` above the first word, a list is practiced by listening. The word appears with its tip and sound, and Enter or Space goes to the next word; nothing is typed. `pp` plays the sound again. Add the line after updating: in Smart mode, a list that an older version has already read with it stays a translation list until you save the file again.
+- In Smart mode, when you have both translation and pronunciation words, a new practice first asks for the type: `Translation`, `Pronunciation`, or `Combined` with the share of each type, such as `1-70, 2-30`.
+
+### Changed
+
+- A new sound stops the one still playing, so sounds no longer overlap.
+
 ## [2.2.0] - 2026-12-24
 
 ### Added
@@ -205,7 +216,8 @@ First release.
 - Confirmation questions before ending a practice (`End this session? (y/n)`) and before quitting from the menu (`Quit vocabdrill? (y/n)`).
 - Install script for macOS on Apple silicon, with 15 English–French demo word lists.
 
-[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/mdev-m/vocabdrill/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/mdev-m/vocabdrill/compare/v2.1.2...v2.2.0
 [2.1.2]: https://github.com/mdev-m/vocabdrill/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/mdev-m/vocabdrill/compare/v2.1.0...v2.1.1

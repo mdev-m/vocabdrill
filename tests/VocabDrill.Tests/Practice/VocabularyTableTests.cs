@@ -80,4 +80,61 @@ public sealed class VocabularyTableTests
             lines,
             StringComparer.Ordinal);
     }
+
+    [Fact]
+    public void Render_PronunciationExercises_ShowsOriginalsOnlyWithoutTrailingSpaces()
+    {
+        var lines = VocabularyTable.Render(
+        [
+            Pronunciation("un chat (a cat)", "un chat (a cat)"),
+            Pronunciation("un oiseau (a bird)", "un oiseau (a bird)"),
+        ]);
+
+        Assert.Equal(
+            [Separator, "un chat (a cat)", "un oiseau (a bird)", string.Empty],
+            lines,
+            StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public void Render_PronunciationExerciseWithDifferentTranslation_ShowsOriginalOnly()
+    {
+        var lines = VocabularyTable.Render([Pronunciation("a cat", "un chat")]);
+
+        Assert.Equal([Separator, "a cat", string.Empty], lines, StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public void Render_ShortPronunciationExerciseAmongTranslationExercises_HasNoTrailingSpaces()
+    {
+        var lines = VocabularyTable.Render(
+        [
+            new Exercise("a sofa", "un canapé"),
+            Pronunciation("été", "été"),
+            new Exercise("a chair", "une chaise"),
+        ]);
+
+        Assert.Equal(
+            [Separator, "a sofa   un canapé", "été", "a chair  une chaise", string.Empty],
+            lines,
+            StringComparer.Ordinal);
+    }
+
+    [Fact]
+    public void Render_LongestOriginalIsPronunciationExercise_AlignsTranslationsToIt()
+    {
+        var lines = VocabularyTable.Render(
+        [
+            Pronunciation("un chat (a cat)", "un chat (a cat)"),
+            new Exercise("a dog", "un chien"),
+        ]);
+
+        Assert.Equal(
+            [Separator, "un chat (a cat)", "a dog            un chien", string.Empty],
+            lines,
+            StringComparer.Ordinal);
+    }
+
+    private static Exercise Pronunciation(string original, string translation) =>
+        new(original, translation, type: ExerciseType.Pronunciation);
 }

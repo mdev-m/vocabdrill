@@ -592,6 +592,104 @@ public sealed class FileReaderTests : IDisposable
         Assert.Equal(SpokenSide.Translation, SpokenSideOf(result));
     }
 
+    [Theory]
+    [InlineData("# vocabdrill-type: pronunciation\nun chat (a cat)\tun chat (a cat)")]
+    [InlineData("  # vocabdrill-type: pronunciation \t\nun chat (a cat)\tun chat (a cat)")]
+    [InlineData("# vocabdrill-id: 7f3a9c2e\r\n# vocabdrill-type: pronunciation\r\nun chat (a cat)\tun chat (a cat)\r\n")]
+    [InlineData("# animals\n\n# vocabdrill-type: pronunciation\n\nun chat (a cat)\tun chat (a cat)")]
+    [InlineData("----\nSome theory\n----\n# vocabdrill-type: pronunciation\nun chat (a cat)\tun chat (a cat)")]
+    [InlineData("# vocabdrill-type: translation\n# vocabdrill-type: pronunciation\nun chat (a cat)\tun chat (a cat)")]
+    [InlineData("# vocabdrill-type: pronunciation\n# vocabdrill-type: writing\nun chat (a cat)\tun chat (a cat)")]
+    [InlineData("# vocabdrill-type: pronunciation\nun chat (a cat)\tun chat (a cat)\n# vocabdrill-type: translation")]
+    public void Read_TypePronunciationLineAboveFirstExercise_ReturnsTypePronunciation(string content)
+    {
+        var path = _folder.CreateFile(content);
+
+        var result = FileReader.Read(path);
+
+        Assert.Equal([ExerciseType.Pronunciation], TypesOf(result));
+    }
+
+    [Fact]
+    public void Read_BomFollowedByTypePronunciationLine_ReturnsTypePronunciation()
+    {
+        var path = _folder.CreateFileWithBom("# vocabdrill-type: pronunciation\nun chat (a cat)\tun chat (a cat)");
+
+        var result = FileReader.Read(path);
+
+        Assert.Equal([ExerciseType.Pronunciation], TypesOf(result));
+    }
+
+    [Fact]
+    public void Read_TypePronunciationLineAboveSeveralExercises_SetsTypeOfEveryExercise()
+    {
+        var path = _folder.CreateFile(
+            "# vocabdrill-type: pronunciation\nun chat (a cat)\tun chat (a cat)\n\nun chien (a dog)\tun chien (a dog)\nl'été (summer)\tl'été (summer)");
+
+        var result = FileReader.Read(path);
+
+        Assert.Equal([ExerciseType.Pronunciation, ExerciseType.Pronunciation, ExerciseType.Pronunciation], TypesOf(result));
+    }
+
+    [Theory]
+    [InlineData("cat\tchat")]
+    [InlineData("un chat (a cat)\tun chat (a cat)")]
+    [InlineData("# vocabdrill-type: translation\ncat\tchat")]
+    [InlineData("# vocabdrill-type: pronunciation\n# vocabdrill-type: translation\ncat\tchat")]
+    [InlineData("# vocabdrill-type: Pronunciation\ncat\tchat")]
+    [InlineData("# vocabdrill-type: PRONUNCIATION\ncat\tchat")]
+    [InlineData("# vocabdrill-type: writing\ncat\tchat")]
+    [InlineData("# vocabdrill-type: reading\ncat\tchat")]
+    [InlineData("# vocabdrill-type: listening\ncat\tchat")]
+    [InlineData("# vocabdrill-type:\ncat\tchat")]
+    [InlineData("# vocabdrill-type:pronunciation\ncat\tchat")]
+    [InlineData("# vocabdrill-type:  pronunciation\ncat\tchat")]
+    [InlineData("# vocabdrill-type: pronunciation please\ncat\tchat")]
+    [InlineData("#vocabdrill-type: pronunciation\ncat\tchat")]
+    [InlineData("cat\tchat\n# vocabdrill-type: pronunciation")]
+    [InlineData("----\n# vocabdrill-type: pronunciation\n----\ncat\tchat")]
+    [InlineData("cat\tchat\n----\n# vocabdrill-type: pronunciation\n----")]
+    public void Read_NoTypePronunciationLineAboveFirstExercise_ReturnsTypeTranslation(string content)
+    {
+        var path = _folder.CreateFile(content);
+
+        var result = FileReader.Read(path);
+
+        Assert.Equal([ExerciseType.Translation], TypesOf(result));
+    }
+
+    [Fact]
+    public void Read_TypePronunciationLineBetweenExercises_KeepsTypeTranslationOfEveryExercise()
+    {
+        var path = _folder.CreateFile("cat\tchat\n# vocabdrill-type: pronunciation\ndog\tchien");
+
+        var result = FileReader.Read(path);
+
+        Assert.Equal([ExerciseType.Translation, ExerciseType.Translation], TypesOf(result));
+    }
+
+    [Theory]
+    [InlineData("# vocabdrill-id: 7f3a9c2e\n# vocabdrill-speak: original\n# vocabdrill-type: pronunciation\ncat\tchat")]
+    [InlineData("# vocabdrill-id: 7f3a9c2e\n# vocabdrill-type: pronunciation\n# vocabdrill-speak: original\ncat\tchat")]
+    public void Read_TypeAndSpeakLinesInAnyOrder_ReturnsBothTypeAndSpokenSide(string content)
+    {
+        var path = _folder.CreateFile(content);
+
+        var result = FileReader.Read(path);
+
+        Assert.Equal([ExerciseType.Pronunciation], TypesOf(result));
+        Assert.Equal(SpokenSide.Original, SpokenSideOf(result));
+    }
+
+    [Fact]
+    public void Read_TypeLineBetweenAudioLineAndExercise_ReturnsBothTypeAndRecording()
+    {
+        var result = ReadCatList("# vocabdrill-audio: cat.wav\n# vocabdrill-type: pronunciation\ncat\tchat");
+
+        Assert.Equal([ExerciseType.Pronunciation], TypesOf(result));
+        Assert.Equal(CatListRecording("cat.wav"), Assert.Single(Recordings(result)));
+    }
+
     [Fact]
     public void Read_AudioLineAboveExercise_ReturnsRecordingInFolderOfContentFile()
     {
@@ -722,6 +820,9 @@ public sealed class FileReaderTests : IDisposable
     private static string FileNotes(ReadResult result) => Assert.IsType<ReadResult.Exercises>(result).Notes;
 
     private static SpokenSide SpokenSideOf(ReadResult result) => Assert.IsType<ReadResult.Exercises>(result).SpokenSide;
+
+    private static ExerciseType[] TypesOf(ReadResult result) =>
+        [.. Assert.IsType<ReadResult.Exercises>(result).Items.Select(e => e.Type)];
 
     private static string CatListRecording(string name) => Path.Combine("content", "French", "cat", name);
 

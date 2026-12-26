@@ -97,31 +97,13 @@ internal abstract class PagedMenuScreen(MenuServices services, MenuChrome chrome
     }
 
     protected PracticeSetup? AskPracticeSetup() =>
-        Ask<int?>(
+        MenuQuestion.Ask<int?>(
+            Terminal,
             Messages.RepetitionsPrompt(launcher.DefaultRepetitions),
             input => MenuBuilder.ParseRepetitions(input, launcher.DefaultRepetitions),
             Messages.InvalidRepetitions) is { } repetitions && AskShuffle() is { } shuffle
             ? new PracticeSetup(repetitions, shuffle)
             : null;
-
-    protected T? Ask<T>(string prompt, Func<string, T?> parse, string invalid)
-    {
-        while (true)
-        {
-            Terminal.Write(prompt + " ");
-            if (InputReader.ReadLine(Terminal, menuPrompt: false, play: null) is not InputLine.Entered entered)
-            {
-                return default;
-            }
-
-            if (parse(entered.Text) is { } value)
-            {
-                return value;
-            }
-
-            Terminal.WriteLine(invalid);
-        }
-    }
 
     private bool? AskShuffle()
     {

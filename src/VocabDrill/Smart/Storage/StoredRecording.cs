@@ -11,6 +11,6 @@ internal static class StoredRecording
         }
 
         var recording = Path.Combine(appFolder, exercise.Recording.Replace('/', Path.DirectorySeparatorChar));
-        return item with { Exercise = new Exercise(exercise.Original, exercise.Translation, exercise.Tip, recording) };
+        return item with { Exercise = new Exercise(exercise.Original, exercise.Translation, exercise.Tip, recording, exercise.Type) };
     }
 }

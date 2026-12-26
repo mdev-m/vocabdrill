@@ -18,7 +18,7 @@ public sealed class SayEngineTests
     {
         var runner = FakeProcessRunner.Succeeding(Voices);
 
-        new SayEngine(runner).ListVoices();
+        new SayEngine(runner, new CurrentSound()).ListVoices();
 
         var call = Assert.Single(runner.RunCalls);
         Assert.Equal("/usr/bin/say", call.FileName);
@@ -30,7 +30,7 @@ public sealed class SayEngineTests
     {
         var runner = FakeProcessRunner.Succeeding(Voices);
 
-        new SayEngine(runner).ListVoices();
+        new SayEngine(runner, new CurrentSound()).ListVoices();
 
         Assert.Empty(runner.StartCalls);
     }
@@ -40,7 +40,7 @@ public sealed class SayEngineTests
     {
         var runner = FakeProcessRunner.Succeeding(Voices);
 
-        var voices = new SayEngine(runner).ListVoices();
+        var voices = new SayEngine(runner, new CurrentSound()).ListVoices();
 
         Assert.Equal(
             [
@@ -59,7 +59,7 @@ public sealed class SayEngineTests
     {
         var runner = FakeProcessRunner.Succeeding(string.Empty);
 
-        var voices = new SayEngine(runner).ListVoices();
+        var voices = new SayEngine(runner, new CurrentSound()).ListVoices();
 
         Assert.Empty(voices);
     }
@@ -69,7 +69,7 @@ public sealed class SayEngineTests
     {
         var runner = FakeProcessRunner.Failing(Voices);
 
-        var voices = new SayEngine(runner).ListVoices();
+        var voices = new SayEngine(runner, new CurrentSound()).ListVoices();
 
         Assert.Empty(voices);
     }
@@ -86,7 +86,7 @@ public sealed class SayEngineTests
             "\n";
         var runner = FakeProcessRunner.Succeeding(output);
 
-        var voices = new SayEngine(runner).ListVoices();
+        var voices = new SayEngine(runner, new CurrentSound()).ListVoices();
 
         Assert.Equal([new SystemVoice("Albert", "en_US"), new SystemVoice("Thomas", "fr_FR")], voices);
     }
@@ -99,7 +99,7 @@ public sealed class SayEngineTests
             "Thomas              fr_FR\n";
         var runner = FakeProcessRunner.Succeeding(output);
 
-        var voices = new SayEngine(runner).ListVoices();
+        var voices = new SayEngine(runner, new CurrentSound()).ListVoices();
 
         Assert.Equal([new SystemVoice("Albert", "en_US"), new SystemVoice("Thomas", "fr_FR")], voices);
     }
@@ -110,7 +110,7 @@ public sealed class SayEngineTests
         const string output = "Thomas              fr_FR    \n";
         var runner = FakeProcessRunner.Succeeding(output);
 
-        var voices = new SayEngine(runner).ListVoices();
+        var voices = new SayEngine(runner, new CurrentSound()).ListVoices();
 
         Assert.Equal([new SystemVoice("Thomas", "fr_FR")], voices);
     }
@@ -121,7 +121,7 @@ public sealed class SayEngineTests
         const string output = "Bad News            en_US\n";
         var runner = FakeProcessRunner.Succeeding(output);
 
-        var voices = new SayEngine(runner).ListVoices();
+        var voices = new SayEngine(runner, new CurrentSound()).ListVoices();
 
         Assert.Equal([new SystemVoice("Bad News", "en_US")], voices);
     }
@@ -132,7 +132,7 @@ public sealed class SayEngineTests
         const string output = "Albert              en_US    # Hello! # My name is Albert.\n";
         var runner = FakeProcessRunner.Succeeding(output);
 
-        var voices = new SayEngine(runner).ListVoices();
+        var voices = new SayEngine(runner, new CurrentSound()).ListVoices();
 
         Assert.Equal([new SystemVoice("Albert", "en_US")], voices);
     }
@@ -143,7 +143,7 @@ public sealed class SayEngineTests
         const string output = "Albert              en_US    # Hello! # fr_FR\n";
         var runner = FakeProcessRunner.Succeeding(output);
 
-        var voices = new SayEngine(runner).ListVoices();
+        var voices = new SayEngine(runner, new CurrentSound()).ListVoices();
 
         Assert.Equal([new SystemVoice("Albert", "en_US")], voices);
     }
@@ -154,7 +154,7 @@ public sealed class SayEngineTests
         const string output = "Bad News            en_US    # Hello! My name is Bad News.   \n";
         var runner = FakeProcessRunner.Succeeding(output);
 
-        var voices = new SayEngine(runner).ListVoices();
+        var voices = new SayEngine(runner, new CurrentSound()).ListVoices();
 
         Assert.Equal([new SystemVoice("Bad News", "en_US")], voices);
     }
@@ -167,7 +167,7 @@ public sealed class SayEngineTests
             "Thomas              fr_FR    # Bonjour, je m’appelle Thomas.\r\n";
         var runner = FakeProcessRunner.Succeeding(output);
 
-        var voices = new SayEngine(runner).ListVoices();
+        var voices = new SayEngine(runner, new CurrentSound()).ListVoices();
 
         Assert.Equal([new SystemVoice("Albert", "en_US"), new SystemVoice("Thomas", "fr_FR")], voices);
     }
@@ -180,7 +180,7 @@ public sealed class SayEngineTests
             "Thomas              fr_FR\r\n";
         var runner = FakeProcessRunner.Succeeding(output);
 
-        var voices = new SayEngine(runner).ListVoices();
+        var voices = new SayEngine(runner, new CurrentSound()).ListVoices();
 
         Assert.Equal([new SystemVoice("Albert", "en_US"), new SystemVoice("Thomas", "fr_FR")], voices);
     }
@@ -193,7 +193,7 @@ public sealed class SayEngineTests
             "Thomas              fr_FR    # Bonjour, je m’appelle Thomas.";
         var runner = FakeProcessRunner.Succeeding(output);
 
-        var voices = new SayEngine(runner).ListVoices();
+        var voices = new SayEngine(runner, new CurrentSound()).ListVoices();
 
         Assert.Equal([new SystemVoice("Albert", "en_US"), new SystemVoice("Thomas", "fr_FR")], voices);
     }
@@ -206,7 +206,7 @@ public sealed class SayEngineTests
     {
         var runner = FakeProcessRunner.Succeeding(string.Empty);
 
-        new SayEngine(runner).Speak("Thomas", text);
+        new SayEngine(runner, new CurrentSound()).Speak("Thomas", text);
 
         var call = Assert.Single(runner.StartCalls);
         Assert.Equal("/usr/bin/say", call.FileName);
@@ -218,7 +218,7 @@ public sealed class SayEngineTests
     {
         var runner = FakeProcessRunner.Succeeding(string.Empty);
 
-        new SayEngine(runner).Speak("Eddy (English (US))", "le chat");
+        new SayEngine(runner, new CurrentSound()).Speak("Eddy (English (US))", "le chat");
 
         var call = Assert.Single(runner.StartCalls);
         Assert.Equal(["-v", "Eddy (English (US))", "le chat"], call.Arguments);
@@ -229,7 +229,7 @@ public sealed class SayEngineTests
     {
         var runner = FakeProcessRunner.Succeeding(string.Empty);
 
-        new SayEngine(runner).Speak("Thomas", "le chat");
+        new SayEngine(runner, new CurrentSound()).Speak("Thomas", "le chat");
 
         Assert.Empty(runner.RunCalls);
     }
@@ -239,7 +239,7 @@ public sealed class SayEngineTests
     {
         var runner = FakeProcessRunner.StartThrowing(new Win32Exception(2, "No such file or directory"));
 
-        var exception = Record.Exception(() => new SayEngine(runner).Speak("Thomas", "le chat"));
+        var exception = Record.Exception(() => new SayEngine(runner, new CurrentSound()).Speak("Thomas", "le chat"));
 
         Assert.Null(exception);
     }
@@ -249,7 +249,7 @@ public sealed class SayEngineTests
     {
         var runner = FakeProcessRunner.StartThrowing(new InvalidOperationException("No file name was specified."));
 
-        var exception = Record.Exception(() => new SayEngine(runner).Speak("Thomas", "le chat"));
+        var exception = Record.Exception(() => new SayEngine(runner, new CurrentSound()).Speak("Thomas", "le chat"));
 
         Assert.Null(exception);
     }
@@ -259,8 +259,57 @@ public sealed class SayEngineTests
     {
         var runner = FakeProcessRunner.StartThrowing(new Win32Exception(2, "No such file or directory"));
 
-        Record.Exception(() => new SayEngine(runner).Speak("Thomas", "le chat"));
+        Record.Exception(() => new SayEngine(runner, new CurrentSound()).Speak("Thomas", "le chat"));
 
         Assert.Single(runner.StartCalls);
+    }
+
+    [Fact]
+    public void Speak_PreviousSpeechStarted_StopsItBeforeStarting()
+    {
+        var runner = FakeProcessRunner.Succeeding(string.Empty);
+        var engine = new SayEngine(runner, new CurrentSound());
+        engine.Speak("Thomas", "le chat");
+
+        engine.Speak("Thomas", "l'été");
+
+        Assert.Equal<string>(["start le chat", "stop le chat", "start l'été"], runner.SoundEvents);
+    }
+
+    [Fact]
+    public void Speak_RecordingStarted_StopsRecordingBeforeStarting()
+    {
+        var runner = FakeProcessRunner.Succeeding(string.Empty);
+        var sound = new CurrentSound();
+        new AfplayPlayer(runner, sound).Play("/content/cat.wav");
+
+        new SayEngine(runner, sound).Speak("Thomas", "l'été");
+
+        Assert.Equal<string>(["start /content/cat.wav", "stop /content/cat.wav", "start l'été"], runner.SoundEvents);
+    }
+
+    [Fact]
+    public void Speak_StartFails_StillStopsPreviousSpeech()
+    {
+        var runner = FakeProcessRunner.StartThrowingFor("l'été", new Win32Exception(2, "No such file or directory"));
+        var engine = new SayEngine(runner, new CurrentSound());
+        engine.Speak("Thomas", "le chat");
+
+        engine.Speak("Thomas", "l'été");
+
+        Assert.Equal<string>(["start le chat", "stop le chat", "start l'été"], runner.SoundEvents);
+    }
+
+    [Fact]
+    public void Speak_PreviousStartFailed_StopsNothingMore()
+    {
+        var runner = FakeProcessRunner.StartThrowingFor("l'été", new Win32Exception(2, "No such file or directory"));
+        var engine = new SayEngine(runner, new CurrentSound());
+        engine.Speak("Thomas", "le chat");
+        engine.Speak("Thomas", "l'été");
+
+        engine.Speak("Thomas", "le chien");
+
+        Assert.Equal<string>(["start le chat", "stop le chat", "start l'été", "start le chien"], runner.SoundEvents);
     }
 }

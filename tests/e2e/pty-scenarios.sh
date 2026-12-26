@@ -313,6 +313,48 @@ scenario_file_order() {
   echo "PASS: file order after n at the shuffle question"
 }
 
+pronunciation_input() {
+  local folder="$1" prompt="Sounds good. Press Enter or Space for next word."
+  wait_for_text "$folder/output.raw" "Enter a file name or number:" || true; printf 'seasons\r'
+  wait_for_text "$folder/output.raw" "Enter repetitions per word" || true; printf '1\r'
+  wait_for_text "$folder/output.raw" "Shuffle the words?" || true; printf 'n'
+  wait_for_count "$folder/output.raw" "$prompt" 1 || true; printf ' '
+  wait_for_count "$folder/output.raw" "$prompt" 2 || true; printf '\r'
+  wait_for_text "$folder/output.raw" "Press any key to return to the menu." || true; printf 'x'
+  wait_for_count "$folder/output.raw" "Enter a file name or number:" 2 || true; printf '\033'
+  wait_for_text "$folder/output.raw" "Quit vocabdrill?" || true; printf 'y'
+  sleep 1
+}
+
+scenario_pronunciation() {
+  local folder
+  folder="$(new_app_folder pronunciation)"
+  printf '# vocabdrill-type: pronunciation\nun été (a summer)\tun été (a summer)\n----\nun = nasal\n----\nun hiver (a winter)\tun hiver (a winter)\n' > "$folder/content/seasons.txt"
+  mkdir -p "$folder/configuration"
+  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "xx_XX",\n  "Voice": "",\n  "DisplayVocabularyOnStart": false,\n  "Mode": "Simple"\n}\n' > "$folder/configuration/config.json"
+  run_in_pty "$folder" pronunciation_input
+
+  expect_lines_in_order "$folder/output.txt" \
+    'Voice is unavailable: no voice found for xx_XX\.' \
+    'Enter a file name or number: seasons' \
+    'Enter repetitions per word \(5\): 1' \
+    'Shuffle the words\? \(Y/n\) n' \
+    'un été \(a summer\)' \
+    '  un = nasal' \
+    'Sounds good\. Press Enter or Space for next word\.' \
+    '' \
+    'un hiver \(a winter\)' \
+    'Sounds good\. Press Enter or Space for next word\.' \
+    '' \
+    'CONGRATULATIONS!!!' \
+    'Practice time: 0 minutes, [0-9]+ seconds?' \
+    'Press any key to return to the menu\.' \
+    'Quit vocabdrill\? \(y/n\) y'
+  grep -q 'Great!' "$folder/output.txt" && fail "Great! printed after a pronunciation exercise"
+  [[ "$(statistics_field "$folder" FileCompletions)" == 1 ]] || fail "statistics FileCompletions"
+  echo "PASS: pronunciation file practiced with Space and Enter"
+}
+
 smart_quit_input() {
   wait_for_text "$1/output.raw" "Enter a vocabulary name or number, or command:" || true; printf '\033'
   sleep 0.5; printf 'y'
@@ -591,6 +633,7 @@ scenario_statistics
 scenario_sigterm
 scenario_autoplay_pause
 scenario_file_order
+scenario_pronunciation
 scenario_config_upgrade
 scenario_refresh
 scenario_smart_practice

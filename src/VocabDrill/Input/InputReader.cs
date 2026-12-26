@@ -102,17 +102,29 @@ internal static class InputReader
         }
     }
 
-    internal static bool WaitForContinue(ITerminal terminal)
+    internal static bool WaitForContinue(ITerminal terminal) => ReadContinue(terminal, null);
+
+    internal static bool ReadContinue(ITerminal terminal, Action? play)
     {
+        var pending = false;
         while (true)
         {
-            switch (terminal.ReadKey().Key)
+            var key = terminal.ReadKey();
+            switch (key.Key)
             {
                 case ConsoleKey.Enter or ConsoleKey.Spacebar:
                     return true;
                 case ConsoleKey.Escape:
                     return false;
             }
+
+            var isPlayKey = key.KeyChar == PlayKey;
+            if (pending && isPlayKey)
+            {
+                play?.Invoke();
+            }
+
+            pending = isPlayKey && !pending;
         }
     }
 

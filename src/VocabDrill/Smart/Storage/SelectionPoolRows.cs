@@ -9,20 +9,19 @@ internal sealed class SelectionPoolRows(SqliteConnection connection)
         FROM Exercise
         {LiveExerciseFilter.JoinOwner}
         LEFT JOIN ExerciseDay ON ExerciseDay.ExerciseId = Exercise.Id
-        WHERE Exercise.ExerciseType = $exerciseType
-            AND {LiveExerciseFilter.Condition}
+        WHERE {LiveExerciseFilter.Condition}
             AND Owner.IsCombined = 0
             AND Owner.IsArchived = 0
         ORDER BY Exercise.Id, ExerciseDay.Date DESC
         """;
 
-    private const int DateColumn = 6;
-    private const int CorrectColumn = 7;
-    private const int WrongColumn = 8;
-    private const int VocabularyIdColumn = 9;
-    private const int CategoryIdColumn = 10;
+    private const int DateColumn = StoredPracticeItem.ColumnCount;
+    private const int CorrectColumn = DateColumn + 1;
+    private const int WrongColumn = CorrectColumn + 1;
+    private const int VocabularyIdColumn = WrongColumn + 1;
+    private const int CategoryIdColumn = VocabularyIdColumn + 1;
 
-    internal IReadOnlyList<SelectionCandidate> Load(string exerciseType)
+    internal IReadOnlyList<SelectionCandidate> Load()
     {
         var candidates = new List<(PracticeItem Item, long VocabularyId, long? CategoryId, ExerciseDayHistory History)>();
         SqliteCommands.ForEachRow(
@@ -45,8 +44,7 @@ internal sealed class SelectionPoolRows(SqliteConnection connection)
                     candidates[^1].History.Add(reader.GetString(DateColumn), reader.GetInt32(CorrectColumn), reader.GetInt32(WrongColumn));
                 }
             },
-            null,
-            new SqliteParameter("$exerciseType", exerciseType));
+            null);
         return candidates
             .Select(candidate => candidate.History.Candidate(candidate.Item, candidate.VocabularyId, candidate.CategoryId))
             .ToList();

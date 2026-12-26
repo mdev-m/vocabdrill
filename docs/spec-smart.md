@@ -14,7 +14,7 @@ Smart mode keeps statistics for every exercise and builds practices from the exe
 | Synced vocabulary | A vocabulary that the sync (S4) keeps equal to one content file. |
 | Combined vocabulary | A vocabulary saved after a new practice (S8): a list of references to exercises of synced vocabularies. |
 | Live exercise | An exercise that is not removed (S4.4) and whose vocabulary is not missing (S4.5). |
-| Exercise type | `Translation`, `Writing`, `Reading`, or `Listening`. Only `Translation` is visible in 2.0 (S8.1). |
+| Exercise type | `Translation`, `Pronunciation`, `Writing`, `Reading`, or `Listening`, set by the content file (§5.10). `Writing`, `Reading`, and `Listening` are reserved: no file can set them. |
 | Attempt | One answer to an exercise in Smart mode: correct, or wrong (a wrong or empty answer). |
 | Success rate | The share of correct attempts of an exercise (S5). |
 | New exercise | An exercise with success rate 0 %. |
@@ -87,7 +87,7 @@ Exercise
   string Tip
   string Recording       // path relative to the app folder, resolved against the app folder when played; empty when none
   string SpokenSide      // "translation" or "original" (§5.8)
-  string ExerciseType    // "Translation" in 2.0
+  string ExerciseType    // "Translation" or "Pronunciation" (§5.10)
   string Metadata        // empty; reserved
   bool   IsRemoved
 
@@ -157,7 +157,7 @@ The exercises of the file, in file order, are matched to the exercises of the vo
 3. Otherwise an exercise with the same `Translation` (§5.6) that is not matched yet.
 4. Otherwise a new exercise.
 
-All lines are matched by step 1 first, then the remaining lines by step 2, then by step 3. A matched exercise takes the line's `Original`, `Translation`, tip, recording, spoken side, and position, and is no longer removed. An exercise left unmatched becomes removed: it is not shown, not selected, and not counted, and its attempts are kept. An exercise that moves to another file is a new exercise there.
+All lines are matched by step 1 first, then the remaining lines by step 2, then by step 3. A matched exercise takes the line's `Original`, `Translation`, tip, recording, spoken side, type, and position, and is no longer removed. An exercise left unmatched becomes removed: it is not shown, not selected, and not counted, and its attempts are kept. An exercise that moves to another file is a new exercise there.
 
 ### S4.5 Missing files
 
@@ -167,6 +167,7 @@ A vocabulary whose file was not found is missing: hidden from the menu, its exer
 
 - The success rate of an exercise is `Correct / (Correct + Wrong)` over its last 30 dates in `ExerciseDay` (the 30 newest days on which it was practiced). An exercise without attempts has 0 %.
 - The success rate of a vocabulary is the mean success rate of its live exercises; a vocabulary without live exercises has 0 %.
+- A pronunciation exercise (§10.7) has only correct attempts, so its rate is 100 % after the first one.
 - On screen a rate is a whole percent, rounded down (`79.6` → `79%`); comparisons use the exact value.
 - Every answer in Smart mode adds 1 to `Correct` or `Wrong` of the exercise for today's local date right after the result line is printed. An answer after midnight counts for the new date.
 
@@ -243,11 +244,11 @@ A selected vocabulary is practiced as in S7.
 
 Esc at any step clears the screen and shows the smart menu at its first page.
 
-1. **Type** — shown only when at least two exercise types are visible; in 2.0 only `Translation` is visible, and the steps start at 3 with the type `Translation`. The visible types are listed with numbers, then `Combined`; `Enter a practice type number:`. A number of a type or of `Combined` is accepted; other input prints `Invalid input. Enter a number from 1 to {n}.`
+1. **Type** — a type is visible when the pool of S9.2, before any narrowing, has an exercise of it. With at least two visible types: the smart menu stays above, and after an empty line the visible types are listed in the order of S1 with numbers, one per line as `{n}. {type}`, then `Combined`, followed by an empty line; `Enter a practice type number:`. The input is trimmed. With one visible type the steps start at 3 with that type; with none, with `Translation`. A number of a type or of `Combined` is accepted; other input prints `Invalid input. Enter a number from 1 to {n}.`
 2. **Shares** — only after `Combined`: the list of step 1 stays on screen; `Enter the share of each type:`; the input follows S10.
-3. **Criterion** — the screen is not cleared: the smart menu stays above, and after an empty line the list of S9.1 is shown with numbers, one per line as `{n}. {text}`, followed by an empty line; `Enter a criterion number (1):`. The input is trimmed. Enter on empty input selects 1. A number from 1 to 7 is accepted; other input prints `Invalid input. Enter a number from 1 to 7.`
-   - **Vocabularies** — only after criterion 7: `Enter vocabulary numbers:`; the input follows S9.4.
-   - **Categories** — only after criteria 1–6: `Enter category numbers (all):`; the input follows S9.5.
+3. **Criterion** — the screen is not cleared: the smart menu stays above, and after an empty line the list of S9.1 is shown with numbers, one per line as `{n}. {text}`, followed by an empty line; `Enter a criterion number (1):`. The input is trimmed. Enter on empty input selects 1. A number of the list is accepted; other input prints `Invalid input. Enter a number from 1 to {n}.` For the type `Pronunciation`, whose success rate says nothing, the list has only New only, Least practiced, Not practiced for long, and Chosen vocabularies, in this order, numbered from 1; for other types and for `Combined` it has all seven.
+   - **Vocabularies** — only after Chosen vocabularies: `Enter vocabulary numbers:`; the input follows S9.4.
+   - **Categories** — only after the other criteria: `Enter category numbers (all):`; the input follows S9.5.
 4. **Words** — `Enter the number of words ({default}):`, default SessionWordsAmount. The input is trimmed. Enter on empty input uses the default; ASCII digits without a leading zero, 1 to 999, are accepted; other input prints `Invalid input. Enter a number from 1 to 999.`
 5. **Repetitions** and **Shuffle** — as in §9.4.
 
@@ -301,7 +302,7 @@ The number of words `N` is split into four quotas of 40 %, 30 %, 20 %, and 10 % 
 
 ## S10. Type shares
 
-Used only in step 2 of S8.1 (not reachable in 2.0; implemented and tested).
+Used only in step 2 of S8.1.
 
 ### S10.1 Format
 
@@ -321,7 +322,7 @@ Pairs are taken in input order, starting with 0 % used:
 
 ### S10.3 Number of words
 
-The share of each type becomes `N × percent / 100` exercises by the largest remainder method: each type gets the whole part, and the places left go to the largest fractional parts; on a tie, to the type earlier in the list of step 1. Each type is selected by the criterion within its own exercises (S9). A type with fewer exercises than its share gives what it has; the shortfall is not moved to other types.
+The share of each type becomes `N × percent / 100` exercises by the largest remainder method: each type gets the whole part, and the places left go to the largest fractional parts; on a tie, to the type earlier in the list of step 1. Each type is selected by the criterion within its own exercises (S9), the chosen vocabularies or categories included; duplicates (S9.2) are skipped within a type only. The selection order is by type in the order of the list. A type with fewer exercises than its share gives what it has; the shortfall is not moved to other types.
 
 ## S11. Combined vocabularies
 
@@ -354,7 +355,7 @@ When a session ends (finish, Esc → y, or a signal), a `Session` row is added: 
 - `statistics.json` is read as in §11.1 and §11.2 every time, whatever the Mode; Smart mode never writes it.
 - The smart statistics screen is the screen of §11.4 with these sums, the `Earlier` row included. Esc or Enter returns to the smart menu.
 - Simple mode does not read the database: its menu and statistics screen stay as in spec.md.
-- The exercise type and the vocabulary of `Session` rows are stored and not shown in 2.0.
+- The exercise type and the vocabulary of `Session` rows are stored and not shown.
 
 ## S13. Signals
 
@@ -381,8 +382,8 @@ The demo config of the release archive sets `"Mode": "Both"`.
 | ContentSync | Syncs content files into the database (S4). |
 | SuccessRates | Success rates of exercises and vocabularies (S5). |
 | SmartMenuBuilder | Rows, categories, pages, and input resolution of the smart menu (S6). |
-| ExerciseSelector | Criteria and selection of a new practice (S9). |
-| TypeShares | Parses type shares and splits words by type (S10). |
+| ExerciseSelector | Criteria for each type and selection of a new practice (S9). |
+| TypeShares | Visible types; parses type shares and splits words by type (S10). |
 | CombinedVocabularies | Saving and naming of combined vocabularies (S11). |
 | SmartStatistics | Sessions and the sums of S12. |
 
@@ -411,7 +412,7 @@ The practice loop of §10 (PracticeModule) is shared by both modes; Smart mode p
 | SharesPrompt | `Enter the share of each type:` |
 | InvalidShares | `Invalid input. Example: 1-30, 2-70.` |
 | CriterionPrompt | `Enter a criterion number (1):` |
-| InvalidCriterion | `Invalid input. Enter a number from 1 to 7.` |
+| InvalidCriterion | `Invalid input. Enter a number from 1 to {n}.` |
 | VocabulariesPrompt | `Enter vocabulary numbers:` |
 | InvalidVocabularies | `Invalid input. Enter vocabulary numbers from the list, separated by commas.` |
 | CategoriesPrompt | `Enter category numbers (all):` |
@@ -419,6 +420,7 @@ The practice loop of §10 (PracticeModule) is shared by both modes; Smart mode p
 | MenuCommands | `Commands: -s statistics, -t toggle category, -c new practice` |
 | WordsPrompt | `Enter the number of words ({default}):` |
 | InvalidWords | `Invalid input. Enter a number from 1 to 999.` |
+| Types | `Translation`, `Pronunciation`, `Combined` |
 | NoWords | `No words to practice.` |
 | SaveCombined | `Save this vocabulary? (y/n)` |
 | Criteria 1–7 | the texts of S9.1 |
@@ -468,6 +470,8 @@ Vocabulary of three live exercises with rates 1, 0.5, 0 → `50%`.
 | `1, 2-50`, `1-50 2-50`, `1-`, `1-,`, `5-50`, `6-50`, `1-0`, `1-101`, `a-50`, `1-50%`, (empty) | `Invalid input. Example: 1-30, 2-70.` |
 
 `N` = 20, shares 33, 33, 34 → 6.6, 6.6, 6.8 → whole parts 6, 6, 6; the 2 places left go to the third (0.8) and then the first (0.6, earlier in the list) → 7, 6, 7.
+
+With the visible types 1 Translation and 2 Pronunciation (3 Combined): `1-70, 2` and `N` = 20 → 14 translation exercises, then 6 pronunciation exercises.
 
 ### S17.4 Recommended (N = 20)
 

@@ -33,5 +33,6 @@ internal sealed class ExerciseSync(ExerciseRows exercises, string appFolder)
             line.Translation,
             line.Tip,
             line.Recording.Length == 0 ? "" : SyncPaths.Relative(appFolder, line.Recording),
-            spokenSide);
+            spokenSide,
+            line.Type);
 }

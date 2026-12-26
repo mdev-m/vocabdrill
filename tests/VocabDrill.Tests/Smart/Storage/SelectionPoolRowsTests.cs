@@ -130,27 +130,17 @@ public sealed class SelectionPoolRowsTests : IDisposable
     }
 
     [Fact]
-    public void Load_ExerciseOfOtherType_IsExcluded()
+    public void Load_ExercisesOfSeveralTypes_ReturnsEveryExerciseWithItsType()
     {
         var food = SmartRows.InsertFood(Connection);
-        SmartRows.InsertExercise(Connection, food, 1, "dog", "chien", exerciseType: "Writing");
-        var cat = SmartRows.InsertExercise(Connection, food, 2, "cat", "chat");
+        var seasons = SmartRows.InsertSeasons(Connection);
+        var summer = SmartRows.InsertExercise(Connection, seasons, 1, "un été (a summer)", "un été (a summer)", exerciseType: "Pronunciation");
+        var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
 
         var pool = Load();
 
-        Assert.Equal([cat], pool.Select(candidate => candidate.Item.Id));
-    }
-
-    [Fact]
-    public void Load_OtherTypeRequested_ReturnsOnlyExercisesOfThatType()
-    {
-        var food = SmartRows.InsertFood(Connection);
-        SmartRows.InsertExercise(Connection, food, 1, "cat", "chat");
-        var dog = SmartRows.InsertExercise(Connection, food, 2, "dog", "chien", exerciseType: "Writing");
-
-        var pool = Rows().Load("Writing");
-
-        Assert.Equal([dog], pool.Select(candidate => candidate.Item.Id));
+        Assert.Equal([summer, cat], pool.Select(candidate => candidate.Item.Id));
+        Assert.Equal([ExerciseType.Pronunciation, ExerciseType.Translation], pool.Select(candidate => candidate.Item.Exercise.Type));
     }
 
     [Fact]
@@ -349,9 +339,7 @@ public sealed class SelectionPoolRowsTests : IDisposable
 
     private SqliteConnection Connection => _store.Connection;
 
-    private SelectionPoolRows Rows() => new(Connection);
-
-    private IReadOnlyList<SelectionCandidate> Load() => Rows().Load("Translation");
+    private IReadOnlyList<SelectionCandidate> Load() => new SelectionPoolRows(Connection).Load();
 
     private void ThirtyOneDates(long exerciseId)
     {

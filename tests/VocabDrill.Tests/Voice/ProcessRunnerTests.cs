@@ -1,11 +1,14 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Globalization;
 using VocabDrill.Tests.Support;
 
 namespace VocabDrill.Tests;
 
 public sealed class ProcessRunnerTests : IDisposable
 {
+    private static readonly TimeSpan _waitLimit = TimeSpan.FromSeconds(10);
+
     private readonly TemporaryFolder _folder = new();
 
     private readonly ProcessRunner _runner = new();
@@ -95,5 +98,74 @@ public sealed class ProcessRunnerTests : IDisposable
 
         stopwatch.Stop();
         Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(2), $"Start took {stopwatch.Elapsed}.");
+    }
+
+    [Fact]
+    public void Start_StopWhileRunning_EndsProcess()
+    {
+        var stop = StartReportingId("exec sleep 30", out var id);
+        using var process = Process.GetProcessById(id);
+        try
+        {
+            stop();
+
+            Assert.True(process.WaitForExit(_waitLimit));
+        }
+        finally
+        {
+            process.Kill();
+        }
+    }
+
+    [Fact]
+    public void Start_StopTwice_DoesNotThrow()
+    {
+        var stop = StartReportingId("exec sleep 30", out var id);
+        using var process = Process.GetProcessById(id);
+        try
+        {
+            stop();
+
+            var exception = Record.Exception(stop);
+
+            Assert.Null(exception);
+        }
+        finally
+        {
+            process.Kill();
+        }
+    }
+
+    [Fact]
+    public void Start_StopAfterExit_DoesNotThrow()
+    {
+        var stop = StartReportingId("exit 0", out var id);
+        Assert.True(SpinWait.SpinUntil(() => !IsRunning(id), _waitLimit));
+
+        var exception = Record.Exception(stop);
+
+        Assert.Null(exception);
+    }
+
+    private Action StartReportingId(string command, out int id)
+    {
+        var idFile = Path.Combine(_folder.Path, "id");
+        var stop = _runner.Start("/bin/sh", ["-c", $"echo $$ > \"$0.new\" && mv \"$0.new\" \"$0\"; {command}", idFile]);
+        Assert.True(SpinWait.SpinUntil(() => File.Exists(idFile), _waitLimit));
+        id = int.Parse(File.ReadAllText(idFile), CultureInfo.InvariantCulture);
+        return stop;
+    }
+
+    private static bool IsRunning(int id)
+    {
+        try
+        {
+            using var process = Process.GetProcessById(id);
+            return !process.HasExited;
+        }
+        catch (ArgumentException)
+        {
+            return false;
+        }
     }
 }

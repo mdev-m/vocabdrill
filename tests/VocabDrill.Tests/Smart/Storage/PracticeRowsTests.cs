@@ -132,6 +132,39 @@ public sealed class PracticeRowsTests : IDisposable
     }
 
     [Fact]
+    public void Load_PronunciationExercise_ReturnsTypePronunciation()
+    {
+        var food = SmartRows.InsertFood(Connection);
+        SmartRows.InsertExercise(Connection, food, 1, "cat", "chat", exerciseType: "Pronunciation");
+
+        var item = Assert.Single(Rows().Load(food).Items);
+
+        Assert.Equal(ExerciseType.Pronunciation, item.Exercise.Type);
+    }
+
+    [Fact]
+    public void Load_TranslationExercise_ReturnsTypeTranslation()
+    {
+        var food = SmartRows.InsertFood(Connection);
+        SmartRows.InsertExercise(Connection, food, 1, "cat", "chat", exerciseType: "Translation");
+
+        var item = Assert.Single(Rows().Load(food).Items);
+
+        Assert.Equal(ExerciseType.Translation, item.Exercise.Type);
+    }
+
+    [Fact]
+    public void Load_ExerciseWithUnknownType_ReturnsTypeTranslation()
+    {
+        var food = SmartRows.InsertFood(Connection);
+        SmartRows.InsertExercise(Connection, food, 1, "cat", "chat", exerciseType: "Unknown");
+
+        var item = Assert.Single(Rows().Load(food).Items);
+
+        Assert.Equal(ExerciseType.Translation, item.Exercise.Type);
+    }
+
+    [Fact]
     public void Load_SyncedVocabulary_ReturnsItsNotes()
     {
         var food = SmartRows.InsertFood(Connection);
@@ -245,6 +278,22 @@ public sealed class PracticeRowsTests : IDisposable
         Assert.Equal(["Un chat noir", ""], items.Select(item => item.Exercise.Tip));
         Assert.Equal(["content/French/food/cat.wav", ""], items.Select(item => item.Exercise.Recording));
         Assert.Equal([SpokenSide.Original, SpokenSide.Translation], items.Select(item => item.SpokenSide));
+    }
+
+    [Fact]
+    public void Load_CombinedVocabulary_ReturnsTypeOfEachExercise()
+    {
+        var food = SmartRows.InsertFood(Connection);
+        var seasons = SmartRows.InsertSeasons(Connection);
+        var cat = SmartRows.InsertExercise(Connection, food, 1, "cat", "chat", exerciseType: "Pronunciation");
+        var summer = SmartRows.InsertExercise(Connection, seasons, 1, "summer", "été");
+        var combined = SmartRows.InsertCombinedVocabulary(Connection, "Combined 1");
+        SmartRows.InsertCombinedExercise(Connection, combined, cat, 1);
+        SmartRows.InsertCombinedExercise(Connection, combined, summer, 2);
+
+        var items = Rows().Load(combined).Items;
+
+        Assert.Equal([ExerciseType.Pronunciation, ExerciseType.Translation], items.Select(item => item.Exercise.Type));
     }
 
     [Fact]

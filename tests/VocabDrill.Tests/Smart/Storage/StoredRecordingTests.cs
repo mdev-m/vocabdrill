@@ -36,6 +36,16 @@ public sealed class StoredRecordingTests
             (resolved.Id, resolved.Exercise.Original, resolved.Exercise.Translation, resolved.Exercise.Tip, resolved.SpokenSide));
     }
 
+    [Fact]
+    public void Resolve_PronunciationItemWithRecording_KeepsTypePronunciation()
+    {
+        var exercise = new Exercise("cat", "chat", recording: "content/French/food/cat.wav", type: ExerciseType.Pronunciation);
+
+        var resolved = StoredRecording.Resolve(new PracticeItem(7, exercise, SpokenSide.Translation), AppFolder);
+
+        Assert.Equal(ExerciseType.Pronunciation, resolved.Exercise.Type);
+    }
+
     private static PracticeItem Item(string recording) =>
         new(7, new Exercise("summer", "été", "la saison chaude", recording), SpokenSide.Original);
 }

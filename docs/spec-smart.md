@@ -246,7 +246,7 @@ Esc at any step clears the screen and shows the smart menu at its first page.
 
 1. **Type** — a type is visible when the pool of S9.2, before any narrowing, has an exercise of it. With at least two visible types: the smart menu stays above, and after an empty line the visible types are listed in the order of S1 with numbers, one per line as `{n}. {type}`, then `Combined`, followed by an empty line; `Enter a practice type number:`. The input is trimmed. With one visible type the steps start at 3 with that type; with none, with `Translation`. A number of a type or of `Combined` is accepted; other input prints `Invalid input. Enter a number from 1 to {n}.`
 2. **Shares** — only after `Combined`: the list of step 1 stays on screen; `Enter the share of each type:`; the input follows S10.
-3. **Criterion** — the screen is not cleared: the smart menu stays above, and after an empty line the list of S9.1 is shown with numbers, one per line as `{n}. {text}`, followed by an empty line; `Enter a criterion number (1):`. The input is trimmed. Enter on empty input selects 1. A number of the list is accepted; other input prints `Invalid input. Enter a number from 1 to {n}.` For the type `Pronunciation`, whose success rate says nothing, the list has only Least practiced, Not practiced for long, New only, and Chosen vocabularies, in this order, numbered from 1; for other types and for `Combined` it has all seven.
+3. **Criterion** — the screen is not cleared: the smart menu stays above, and after an empty line the list of S9.1 is shown with numbers, one per line as `{n}. {text}`, followed by an empty line; `Enter a criterion number (1):`. The input is trimmed. Enter on empty input selects 1. A number of the list is accepted; other input prints `Invalid input. Enter a number from 1 to {n}.` For the type `Pronunciation`, whose success rate says nothing, the list has only New only, Least practiced, Not practiced for long, and Chosen vocabularies, in this order, numbered from 1; for other types and for `Combined` it has all seven.
    - **Vocabularies** — only after Chosen vocabularies: `Enter vocabulary numbers:`; the input follows S9.4.
    - **Categories** — only after the other criteria: `Enter category numbers (all):`; the input follows S9.5.
 4. **Words** — `Enter the number of words ({default}):`, default SessionWordsAmount. The input is trimmed. Enter on empty input uses the default; ASCII digits without a leading zero, 1 to 999, are accepted; other input prints `Invalid input. Enter a number from 1 to 999.`
@@ -382,8 +382,8 @@ The demo config of the release archive sets `"Mode": "Both"`.
 | ContentSync | Syncs content files into the database (S4). |
 | SuccessRates | Success rates of exercises and vocabularies (S5). |
 | SmartMenuBuilder | Rows, categories, pages, and input resolution of the smart menu (S6). |
-| ExerciseSelector | Criteria and selection of a new practice (S9). |
-| TypeShares | Parses type shares and splits words by type (S10). |
+| ExerciseSelector | Criteria for each type and selection of a new practice (S9). |
+| TypeShares | Visible types; parses type shares and splits words by type (S10). |
 | CombinedVocabularies | Saving and naming of combined vocabularies (S11). |
 | SmartStatistics | Sessions and the sums of S12. |
 

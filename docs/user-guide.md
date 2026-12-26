@@ -140,16 +140,16 @@ In Smart mode, a new practice picks words from all your word lists by how well y
    7. Chosen vocabularies: words taken evenly from the vocabularies you list
    ```
 
-   Press Enter alone for `1`, a good choice for every day. With `7`, type the numbers of the word lists from the smart menu, separated by commas, for example `1, 3`; the words are taken evenly from them in random order.
+   Press Enter alone for `1`, a good choice for every day. With Chosen vocabularies, type the numbers of the word lists from the smart menu, separated by commas, for example `1, 3`; the words are taken evenly from them in random order.
 
    When you also have [pronunciation lists](#practice-pronunciation-without-typing), vocabdrill first asks for the type: `Translation`, `Pronunciation` (with a shorter list of criteria), or `Combined`, where you type the share of each, for example `1-70, 2-30`. See [Practice types](reference.md#practice-types).
 
-   With `1`–`6`, vocabdrill then asks `Enter category numbers (all):`. Press Enter to pick from all categories, or type the numbers from the category lines of the smart menu, for example `1, 3`, to leave the others out, such as a pronunciation category you practice separately. Several categories share the words evenly.
+   With the other criteria, vocabdrill then asks `Enter category numbers (all):`. Press Enter to pick from all categories, or type the numbers from the category lines of the smart menu, for example `1, 3`, to leave the others out, such as a pronunciation category you practice separately. Several categories share the words evenly.
 
 3. At `Enter the number of words (20):`, press Enter, or type a number from 1 to 999.
 4. Answer the repetitions and shuffle questions as usual.
 
-Criteria 1–6 pick from all your word lists. Words from archived lists are not picked, and a word whose translation was already picked is skipped. If no word matches, for example `Weakest` before your first practice, vocabdrill shows `No words to practice.` and asks for a criterion again. Press Esc at any question to return to the smart menu. See [New practice](reference.md#new-practice).
+The other criteria pick from all your word lists. Words from archived lists are not picked, and a word whose translation was already picked is skipped. If no word matches, for example `Weakest` before your first practice, vocabdrill shows `No words to practice.` and asks for a criterion again. Press Esc at any question to return to the smart menu. See [New practice](reference.md#new-practice).
 
 ## Save a practice as a combined vocabulary
 

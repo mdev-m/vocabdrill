@@ -149,7 +149,7 @@ In Smart mode, a new practice picks words from all your word lists by how well y
 3. At `Enter the number of words (20):`, press Enter, or type a number from 1 to 999.
 4. Answer the repetitions and shuffle questions as usual.
 
-The other criteria pick from all your word lists. Words from archived lists are not picked, and a word whose translation was already picked is skipped. If no word matches, for example `Weakest` before your first practice, vocabdrill shows `No words to practice.` and asks for a criterion again. Press Esc at any question to return to the smart menu. See [New practice](reference.md#new-practice).
+Every criterion except Chosen vocabularies picks from all your word lists. Words from archived lists are not picked, and a word whose translation was already picked is skipped. If no word matches, for example `Weakest` before your first practice, vocabdrill shows `No words to practice.` and asks for a criterion again. Press Esc at any question to return to the smart menu. See [New practice](reference.md#new-practice).
 
 ## Save a practice as a combined vocabulary
 

@@ -22,7 +22,7 @@ internal sealed class SelectionPoolRows(SqliteConnection connection)
     private const int VocabularyIdColumn = WrongColumn + 1;
     private const int CategoryIdColumn = VocabularyIdColumn + 1;
 
-    internal IReadOnlyList<SelectionCandidate> Load(string exerciseType)
+    internal IReadOnlyList<SelectionCandidate> Load()
     {
         var candidates = new List<(PracticeItem Item, long VocabularyId, long? CategoryId, ExerciseDayHistory History)>();
         SqliteCommands.ForEachRow(
@@ -46,7 +46,7 @@ internal sealed class SelectionPoolRows(SqliteConnection connection)
                 }
             },
             null,
-            new SqliteParameter("$exerciseType", exerciseType));
+            new SqliteParameter("$exerciseType", SmartPractice.ExerciseType));
         return candidates
             .Select(candidate => candidate.History.Candidate(candidate.Item, candidate.VocabularyId, candidate.CategoryId))
             .ToList();

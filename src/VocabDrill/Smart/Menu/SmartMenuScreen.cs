@@ -72,7 +72,7 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
                 return;
             }
 
-            var selected = WithRecordings(select(new SelectionPoolRows(database.Connection).Load(SmartPractice.ExerciseType), words));
+            var selected = WithRecordings(select(new SelectionPoolRows(database.Connection).Load(), words));
             if (selected.Count > 0)
             {
                 RunPractice(SmartPractice.NewPractice(database, Services.TimeProvider, selected, setup, AskSaveCombined));

@@ -1,10 +1,12 @@
 namespace VocabDrill;
 
-internal sealed class SayEngine(IProcessRunner runner) : ISpeechEngine
+internal sealed class SayEngine(IProcessRunner runner, CurrentSound sound) : ISpeechEngine
 {
     private const string SayPath = "/usr/bin/say";
 
     private readonly IProcessRunner _runner = runner;
+
+    private readonly CurrentSound _sound = sound;
 
     public IReadOnlyList<SystemVoice> ListVoices()
     {

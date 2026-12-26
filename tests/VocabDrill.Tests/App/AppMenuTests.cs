@@ -39,6 +39,8 @@ public sealed class AppMenuTests : IDisposable
     private readonly MenuRandom _random = new();
     private readonly ManualTimeProvider _clock = new();
     private readonly FakeProcessRunner _processes = FakeProcessRunner.Succeeding(Voices);
+
+    private readonly CurrentSound _sound = new();
     private int _startLength;
 
     public void Dispose() => _folder.Dispose();
@@ -2429,8 +2431,8 @@ public sealed class AppMenuTests : IDisposable
         var app = new App(
             _folder.Path,
             _terminal,
-            new SayEngine(_processes),
-            new AfplayPlayer(_processes),
+            new SayEngine(_processes, _sound),
+            new AfplayPlayer(_processes, _sound),
             _clock,
             _random,
             true);

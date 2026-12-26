@@ -13,7 +13,7 @@ public sealed class AfplayPlayerTests
     {
         var runner = FakeProcessRunner.Succeeding(string.Empty);
 
-        new AfplayPlayer(runner).Play(path);
+        new AfplayPlayer(runner, new CurrentSound()).Play(path);
 
         var call = Assert.Single(runner.StartCalls);
         Assert.Equal("/usr/bin/afplay", call.FileName);
@@ -25,7 +25,7 @@ public sealed class AfplayPlayerTests
     {
         var runner = FakeProcessRunner.Succeeding(string.Empty);
 
-        new AfplayPlayer(runner).Play("/Users/me/vocabdrill/content/French/cat/cat.wav");
+        new AfplayPlayer(runner, new CurrentSound()).Play("/Users/me/vocabdrill/content/French/cat/cat.wav");
 
         Assert.Empty(runner.RunCalls);
     }
@@ -35,7 +35,7 @@ public sealed class AfplayPlayerTests
     {
         var runner = FakeProcessRunner.StartThrowing(new Win32Exception(2, "No such file or directory"));
 
-        var exception = Record.Exception(() => new AfplayPlayer(runner).Play("/Users/me/vocabdrill/content/French/cat/cat.wav"));
+        var exception = Record.Exception(() => new AfplayPlayer(runner, new CurrentSound()).Play("/Users/me/vocabdrill/content/French/cat/cat.wav"));
 
         Assert.Null(exception);
     }
@@ -45,8 +45,59 @@ public sealed class AfplayPlayerTests
     {
         var runner = FakeProcessRunner.StartThrowing(new InvalidOperationException("No file name was specified."));
 
-        var exception = Record.Exception(() => new AfplayPlayer(runner).Play("/Users/me/vocabdrill/content/French/cat/cat.wav"));
+        var exception = Record.Exception(() => new AfplayPlayer(runner, new CurrentSound()).Play("/Users/me/vocabdrill/content/French/cat/cat.wav"));
 
         Assert.Null(exception);
+    }
+
+    [Fact]
+    public void Play_PreviousRecordingStarted_StopsItBeforeStarting()
+    {
+        var runner = FakeProcessRunner.Succeeding(string.Empty);
+        var player = new AfplayPlayer(runner, new CurrentSound());
+        player.Play("/content/cat.wav");
+
+        player.Play("/content/été.wav");
+
+        Assert.Equal<string>(["start /content/cat.wav", "stop /content/cat.wav", "start /content/été.wav"], runner.SoundEvents);
+    }
+
+    [Fact]
+    public void Play_SpeechStarted_StopsSpeechBeforeStarting()
+    {
+        var runner = FakeProcessRunner.Succeeding(string.Empty);
+        var sound = new CurrentSound();
+        new SayEngine(runner, sound).Speak("Thomas", "le chat");
+
+        new AfplayPlayer(runner, sound).Play("/content/été.wav");
+
+        Assert.Equal<string>(["start le chat", "stop le chat", "start /content/été.wav"], runner.SoundEvents);
+    }
+
+    [Fact]
+    public void Play_StartFails_StillStopsPreviousRecording()
+    {
+        var runner = FakeProcessRunner.StartThrowingFor("/content/été.wav", new Win32Exception(2, "No such file or directory"));
+        var player = new AfplayPlayer(runner, new CurrentSound());
+        player.Play("/content/cat.wav");
+
+        player.Play("/content/été.wav");
+
+        Assert.Equal<string>(["start /content/cat.wav", "stop /content/cat.wav", "start /content/été.wav"], runner.SoundEvents);
+    }
+
+    [Fact]
+    public void Play_PreviousStartFailed_StopsNothingMore()
+    {
+        var runner = FakeProcessRunner.StartThrowingFor("/content/été.wav", new Win32Exception(2, "No such file or directory"));
+        var player = new AfplayPlayer(runner, new CurrentSound());
+        player.Play("/content/cat.wav");
+        player.Play("/content/été.wav");
+
+        player.Play("/content/dog.wav");
+
+        Assert.Equal<string>(
+            ["start /content/cat.wav", "stop /content/cat.wav", "start /content/été.wav", "start /content/dog.wav"],
+            runner.SoundEvents);
     }
 }

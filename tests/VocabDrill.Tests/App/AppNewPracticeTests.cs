@@ -1042,7 +1042,7 @@ public sealed class AppNewPracticeTests : IDisposable
         original + "\n" + TranslationPrompt + translation + "\n" + SuccessColor + "Great!" + TextColor + "\n\n";
 
     private App CreateApp() =>
-        new(_folder.Path, _terminal, new SayEngine(FakeProcessRunner.Succeeding(Voices)), new FakeAudioPlayer(), _clock, _random, true);
+        new(_folder.Path, _terminal, new SayEngine(FakeProcessRunner.Succeeding(Voices), new CurrentSound()), new FakeAudioPlayer(), _clock, _random, true);
 
     private void WriteSmartConfig(int? sessionWordsAmount = null) =>
         _folder.WriteAppConfig("Smart", displayVocabularyOnStart: "false", sessionWordsAmount: sessionWordsAmount);

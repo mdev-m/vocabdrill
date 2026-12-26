@@ -104,6 +104,7 @@ Exercise
   int    SuccessAmount   // 0 on load
   string Tip             // notes that follow the exercise (§5.7); empty when none
   string Recording       // path of the recording (§5.9); empty when none
+  ExerciseType Type      // exercise type of the file (§5.10)
 ```
 
 ### 5.5 File ID
@@ -146,6 +147,13 @@ Accents and diacritics are significant: `e`, `é`, `è`, `ê` are different lett
 - The reader does not check that the file exists; playback does (§12.2). Recordings are not content files and are not listed in the menu (§9.1).
 - A recording is a WAV file with 16-bit PCM samples; mono at 22,050 Hz is enough for speech. Other WAV encodings may not play on Windows.
 - Recordings are placed, by convention, in a folder of their own inside a category, together with their content file: `content/<Category>/<list>/<list>.txt` and its `.wav` files. A first-level folder would show as a category of its own.
+
+### 5.10 Exercise type
+
+- A comment line that, after trimming, is exactly `# vocabdrill-type: translation` or `# vocabdrill-type: pronunciation`, above the first exercise and outside notes blocks, sets the type of every exercise of the file: `Translation` (the user types the translation, §10.2) or `Pronunciation` (the user listens to the word and types nothing, §10.7).
+- Without such a line the type is `Translation`. When there are several, the last one counts.
+- The same text below the first exercise, with any other value, or inside a notes block is an ordinary comment or notes text.
+- The exercise lines of a pronunciation file keep the structure of §5.2; by convention both sides hold the same text, the word with its meaning in parentheses: `un chat (a cat)⇥un chat (a cat)`.
 
 ## 6. Configuration
 
@@ -375,7 +383,7 @@ A practice is recorded under the file's ID read when the practice starts; a file
 The screen is cleared. When DisplayVocabularyOnStart is `true`, the vocabulary is printed first:
 
 - the separator line of §9.2 with the title `VOCABULARY` (§16 Vocabulary);
-- one line per exercise, in file order: the `Original`, padded with spaces to the length of the longest `Original` plus two, then the `Translation`. Lengths are counted as in §9.2; nothing is cut; lines have no trailing spaces;
+- one line per exercise, in file order: the `Original`, padded with spaces to the length of the longest `Original` plus two, then the `Translation`; a pronunciation exercise (§5.10) shows its `Original` only. Lengths are counted as in §9.2; nothing is cut; lines have no trailing spaces;
 - an empty line.
 
 When the file has notes (§5.7), the file notes are printed right after the screen is cleared, before the vocabulary, followed by one empty line.
@@ -446,6 +454,22 @@ The practice time is the sum of the gaps between consecutive moments — the fir
 - AutoTips `false`: at `Enter the translation:`, when the input is empty, typing lower-case `t` and then `t` as two consecutive key presses (any other key in between breaks the pair) erases both characters, clears the prompt line, prints the tip there, and prints `Enter the translation:` again below it. The input stays empty, and AutoPlay does not speak again. Once the tip is shown, `tt` is ordinary input until the exercise is printed again; after Esc → `n` the tip is hidden again.
 - For an exercise without a tip, `tt` is ordinary input.
 - After any answer (correct, wrong, or empty), when the exercise has a tip that is not on screen, the tip is shown where `tt` shows it: the cursor moves up to the start of the prompt line (`ESC[{n}A` and `\r`, where `{n}` is the number of rows the prompt line with the input takes in a window `Width` columns wide: `(length − 1) / Width + 1`, at least 1; 1 when the width is not known (0); length counted as in §9.2), the screen below is cleared (`ESC[J`), the tip is printed, then `Enter the translation:` and the input again, as typed, and a new line. The result line follows. The screen is then the same as after `tt` and the same answer. AutoPlay does not speak for the tip.
+
+### 10.7 Pronunciation
+
+An exercise of the type `Pronunciation` (§5.10) is practiced by listening. It follows §10.1–§10.6 with these changes:
+
+- After the `Original` its tip is printed (§10.6), whatever AutoTips is; then, on a new line, `Sounds good. Press Enter or Space for next word.` in the Muted color instead of `Enter the translation:`.
+- Its sound (§12.2) plays right after that line each time the exercise is printed, whatever AutoPlay and PlayAtStart are, and does not play after the answer.
+- Nothing is typed. Enter or Space counts as a correct answer: SuccessAmount + 1, no `Great!`; the line ends and is followed by an empty line. `pp` plays the sound again, as in §12.2, without printing anything. Esc works as in §10.3. Other keys are ignored and echo nothing.
+- Without a sound the exercise is practiced the same way.
+
+```
+un chat (a cat)
+  un = nasal, t = silent
+Sounds good. Press Enter or Space for next word.
+
+```
 
 ## 11. Statistics
 
@@ -543,7 +567,7 @@ The sound of an exercise is its recording (§5.9) when it has one and the file e
 - macOS: a recording plays with `/usr/bin/afplay` and the argument `{path}`; the spoken text with `/usr/bin/say` and the arguments `-v`, `{voice}`, `{text}`. Both run directly, without a shell.
 - Windows: a recording plays with the system function `PlaySound` (winmm) asynchronously, from the file, without the default sound when it cannot be played; a new recording stops the one playing. A new System.Speech synthesizer speaks `{text}` with `{voice}` on the default audio device.
 
-Sound runs in the background; input stays available. Each `pp` starts a new sound (a new `afplay` or `say` on macOS, a new synthesizer on Windows), so sounds may overlap; a failure to start it is ignored. When the exercise has no sound, `pp` is ordinary input.
+Sound runs in the background; input stays available. Each sound starts anew (a new `afplay` or `say` on macOS, `PlaySound` or a new synthesizer on Windows) and stops the previous one when it is still playing, so sounds do not overlap; a failure to start or to stop a sound is ignored. When the exercise has no sound, `pp` is ordinary input.
 
 The spoken text is the exercise's translation, or its original when the spoken side of the file is `original` (§5.8), with every part in parentheses removed: from each `(` to the next `)`, both included. Whitespace is then trimmed and collapsed as in §5.2. When nothing remains, nothing is spoken. The screen is unchanged: parentheses are removed only from what is spoken. A recording plays as it is.
 
@@ -569,7 +593,7 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | InputReader | Key-by-key line input: text, Backspace, Enter, Esc, arrows, F5 / Ctrl+R, `pp`, `tt`. |
 | MenuBuilder | Scans `content/`, builds categories, pages and rows, resolves file selection. |
 | FileIdentity | Reads, assigns, and deduplicates File IDs. |
-| FileReader | Reads and parses a content file into exercises, notes, recordings, and the spoken side, or an error. |
+| FileReader | Reads and parses a content file into exercises, notes, recordings, the spoken side, and the exercise type, or an error. |
 | PracticeModule | Practice loop, selection algorithm, timer with idle handling, notes and tips output. |
 | VoiceModule | Voice resolution and the sound of an exercise: a recording through the audio player of the platform (`afplay` on macOS, `PlaySound` on Windows), or speech through its speech engine (`say` on macOS, System.Speech on Windows). |
 | StatisticsModule | Reads and writes `statistics.json`, recovers from corruption, sums practice time per day. |
@@ -606,6 +630,7 @@ The menu renders in under 1 second with 3,000 content files of up to 150 lines e
 | NotesNotClosed | `Notes are not closed: "----" on line {line} has no closing "----".` |
 | Vocabulary | `VOCABULARY` |
 | TranslationPrompt | `Enter the translation:` |
+| PronunciationPrompt | `Sounds good. Press Enter or Space for next word.` |
 | Correct | `Great!` |
 | Wrong | `Wrong. The correct answer is: {translation}` |
 | Skipped | `The correct answer is: {translation}` |

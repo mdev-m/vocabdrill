@@ -154,6 +154,17 @@ public sealed class PracticeRowsTests : IDisposable
     }
 
     [Fact]
+    public void Load_ExerciseWithUnknownType_ReturnsTypeTranslation()
+    {
+        var food = SmartRows.InsertFood(Connection);
+        SmartRows.InsertExercise(Connection, food, 1, "cat", "chat", exerciseType: "Unknown");
+
+        var item = Assert.Single(Rows().Load(food).Items);
+
+        Assert.Equal(ExerciseType.Translation, item.Exercise.Type);
+    }
+
+    [Fact]
     public void Load_SyncedVocabulary_ReturnsItsNotes()
     {
         var food = SmartRows.InsertFood(Connection);

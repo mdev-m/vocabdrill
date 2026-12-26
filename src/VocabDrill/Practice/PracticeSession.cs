@@ -26,8 +26,25 @@ internal sealed class PracticeSession(IReadOnlyList<Exercise> exercises, int rep
     public AnswerResult Answer(string input)
     {
         var result = Evaluate(input);
-        _repeatCurrent = result != AnswerResult.Correct;
+        if (result is AnswerResult.Correct)
+        {
+            return AnswerCorrectly();
+        }
+
+        _repeatCurrent = true;
         return result;
+    }
+
+    public AnswerResult AnswerCorrectly()
+    {
+        _repeatCurrent = false;
+        Current.SuccessAmount++;
+        if (Current.SuccessAmount == repetitions)
+        {
+            _remaining.Remove(Current);
+        }
+
+        return AnswerResult.Correct;
     }
 
     private Exercise RandomPick(Random random)
@@ -64,17 +81,6 @@ internal sealed class PracticeSession(IReadOnlyList<Exercise> exercises, int rep
             return AnswerResult.Skipped;
         }
 
-        if (!TextComparison.Matches(Current.Translation, input))
-        {
-            return AnswerResult.Wrong;
-        }
-
-        Current.SuccessAmount++;
-        if (Current.SuccessAmount == repetitions)
-        {
-            _remaining.Remove(Current);
-        }
-
-        return AnswerResult.Correct;
+        return TextComparison.Matches(Current.Translation, input) ? AnswerResult.Correct : AnswerResult.Wrong;
     }
 }

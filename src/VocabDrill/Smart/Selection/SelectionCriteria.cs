@@ -6,9 +6,9 @@ internal static class SelectionCriteria
 
     private static readonly IReadOnlyList<SelectionCriterion> WithoutSuccessRate =
     [
+        SelectionCriterion.NewOnly,
         SelectionCriterion.LeastPracticed,
         SelectionCriterion.NotPracticedForLong,
-        SelectionCriterion.NewOnly,
         SelectionCriterion.ChosenVocabularies,
     ];
 

@@ -23,6 +23,8 @@ public sealed class ContentSyncTests : IDisposable
 
     private const string CatAndDog = "cat\tchat\ndog\tchien\n";
 
+    private const string PronunciationCat = "# vocabdrill-type: pronunciation\ncat\tchat\n";
+
     private const string SummerPair = "summer\tété\nsummer\tl'été\n";
 
     private const string SummerPairSwapped = "summer\tl'été\nsummer\tété\n";
@@ -801,6 +803,16 @@ public sealed class ContentSyncTests : IDisposable
     }
 
     [Fact]
+    public void Run_NewFileWithTypePronunciation_StoresPronunciationExerciseType()
+    {
+        WriteFood("# vocabdrill-type: pronunciation\ncat\tchat\nsummer\tété\n");
+
+        Sync();
+
+        Assert.Equal(["Pronunciation", "Pronunciation"], Exercises().Select(exercise => exercise.ExerciseType));
+    }
+
+    [Fact]
     public void Run_NewFile_StoresEmptyMetadata()
     {
         CreateContentFile("French/food.txt", FoodWithId);
@@ -1289,6 +1301,42 @@ public sealed class ContentSyncTests : IDisposable
         Sync();
 
         Assert.Equal("translation", ExerciseWithId(id).SpokenSide);
+    }
+
+    [Fact]
+    public void Run_TypeLineAdded_StoresPronunciationTypeOnMatchedExercise()
+    {
+        var id = SyncSingleCat();
+
+        WriteFood(PronunciationCat);
+        Sync();
+
+        Assert.Equal("Pronunciation", ExerciseWithId(id).ExerciseType);
+    }
+
+    [Fact]
+    public void Run_TypeLineDeleted_StoresTranslationTypeOnMatchedExercise()
+    {
+        WriteFood(PronunciationCat);
+        Sync();
+        var before = Assert.Single(Exercises());
+
+        SyncSingleCat();
+
+        Assert.Equal(("Pronunciation", "Translation"), (before.ExerciseType, ExerciseWithId(before.Id).ExerciseType));
+    }
+
+    [Fact]
+    public void Run_TypeLineAdded_KeepsAttemptsOfExerciseWithNewType()
+    {
+        var id = SyncSingleCat();
+        var days = InsertDays(new ExerciseDayRow(id, "2026-12-22", 3, 1));
+
+        WriteFood(PronunciationCat);
+        Sync();
+
+        Assert.Equal("Pronunciation", ExerciseWithId(id).ExerciseType);
+        Assert.Equal(days, ExerciseDays());
     }
 
     [Fact]

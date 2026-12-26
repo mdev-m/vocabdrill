@@ -216,7 +216,8 @@ First release.
 - Confirmation questions before ending a practice (`End this session? (y/n)`) and before quitting from the menu (`Quit vocabdrill? (y/n)`).
 - Install script for macOS on Apple silicon, with 15 English–French demo word lists.
 
-[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v2.2.0...HEAD
+[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v2.3.0...HEAD
+[2.3.0]: https://github.com/mdev-m/vocabdrill/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/mdev-m/vocabdrill/compare/v2.1.2...v2.2.0
 [2.1.2]: https://github.com/mdev-m/vocabdrill/compare/v2.1.1...v2.1.2
 [2.1.1]: https://github.com/mdev-m/vocabdrill/compare/v2.1.0...v2.1.1

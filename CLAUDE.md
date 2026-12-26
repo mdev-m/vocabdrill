@@ -16,7 +16,8 @@ dotnet build                                          # warnings are errors
 dotnet test                                           # whole suite
 dotnet test --filter "FullyQualifiedName~<Class>"     # one test class
 dotnet watch test --project tests/VocabDrill.Tests    # TDD loop
-dotnet tool restore && (cd tests/VocabDrill.Tests && dotnet stryker)   # mutation testing, report in StrykerOutput/
+dotnet tool restore && (cd tests/VocabDrill.Tests && dotnet stryker --since:main --concurrency 8)   # mutation testing of the changes, report in StrykerOutput/
+(cd tests/VocabDrill.Tests && dotnet stryker --concurrency 8)   # the whole project, before a minor or major release
 dotnet publish src/VocabDrill -c Release -r osx-arm64 -o publish
 dotnet publish src/VocabDrill -c Release -r win-x64 -o publish-win   # cross-publish from macOS
 tests/e2e/pty-scenarios.sh publish/vocabdrill        # end-to-end scenarios in a pseudo-terminal (macOS, after publish)
@@ -66,7 +67,7 @@ The user has authorized the main session to implement the spec module by module 
 
 Per cycle: `test-writer` (red) → verify red → commit → `implementer` (green) → verify green → commit → `reviewer` → refactor (`implementer` / `test-writer`) → commit → coverage hardening → mutation testing (Stryker.NET); surviving mutants go back to `test-writer`.
 
-- **Mutation testing:** Stryker.NET (`tests/VocabDrill.Tests/stryker-config.json`) breaks below 80 %. It runs locally only, not in CI: before pushing a PR branch that changes `*.cs`, `stryker-config.json`, or `dotnet-tools.json`, the main session runs the full `dotnet stryker` on a clean tree (no edits while it runs) and puts the score in the PR description. CI runs only on pull requests (not on pushes to `main`). Surviving mutants go to `test-writer`; equivalent mutants (no observable difference) are listed in the PR instead.
+- **Mutation testing:** Stryker.NET (`tests/VocabDrill.Tests/stryker-config.json`) breaks below 80 %. It runs locally only, not in CI: before pushing a PR branch that changes `*.cs`, `stryker-config.json`, or `dotnet-tools.json`, the main session runs `dotnet stryker --since:main --concurrency 8` (only mutants in files changed since `main` or covered by changed tests) on a clean tree (no edits while it runs) and puts the score in the PR description. Before a minor or major release it runs the full `dotnet stryker --concurrency 8` instead, unless the user asks for the short run: the short run does not see a change that weakens the tests of an unchanged file. CI runs only on pull requests (not on pushes to `main`). Surviving mutants go to `test-writer`; equivalent mutants (no observable difference) are listed in the PR instead.
 - **Verify, don't trust:** after every agent run, the main session runs `dotnet test` itself and checks the diff (scope, no comments, en ↔ fr data).
 - **Spec gaps:** decide the most conservative option, edit the spec pointwise in a `docs(spec):` commit, add an entry to `docs/decisions.md`, and list it in the PR description. Do not stop. Non-critical decisions are approved by default ("Decided by the agent; approved by default."); only a critical one (data loss, compatibility break, security, a large behavior change nobody asked for) is marked *(decided by agent, pending review)* and raised with the user.
 - **Stop and ask the user only** when CI stays red after two fix attempts, an action is blocked by permissions, or a change would rewrite `main` history or weaken protections.

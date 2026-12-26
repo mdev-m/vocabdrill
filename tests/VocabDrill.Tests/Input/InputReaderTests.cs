@@ -1350,6 +1350,95 @@ public sealed class InputReaderTests
         Assert.Equal("", terminal.Output);
     }
 
+    [Theory]
+    [InlineData('\r', ConsoleKey.Enter)]
+    [InlineData(' ', ConsoleKey.Spacebar)]
+    public void ReadContinue_EnterOrSpace_ReturnsTrue(char keyChar, ConsoleKey key)
+    {
+        var terminal = new ScriptedTerminal(Keys.Special(keyChar, key));
+
+        var result = InputReader.ReadContinue(terminal, Play);
+
+        Assert.True(result);
+    }
+
+    [Fact]
+    public void ReadContinue_Escape_ReturnsFalse()
+    {
+        var terminal = new ScriptedTerminal(Keys.Escape);
+
+        var result = InputReader.ReadContinue(terminal, Play);
+
+        Assert.False(result);
+    }
+
+    [Fact]
+    public void ReadContinue_OtherKeysBeforeSpace_ReadsUpToSpace()
+    {
+        var terminal = new ScriptedTerminal(
+            Keys.Char('c'), Keys.Char('y'), Keys.Char('n'), Keys.Char('é'), Keys.Backspace, Keys.LeftArrow, Keys.RightArrow,
+            Keys.F5, Keys.Special('\t', ConsoleKey.Tab), Keys.Char(' '), Keys.Char('a'));
+
+        var result = InputReader.ReadContinue(terminal, Play);
+
+        Assert.True(result);
+        Assert.Equal(1, terminal.RemainingKeys);
+    }
+
+    [Theory]
+    [InlineData("", 0)]
+    [InlineData("p", 0)]
+    [InlineData("pp", 1)]
+    [InlineData("ppp", 1)]
+    [InlineData("pppp", 2)]
+    [InlineData("cpp", 1)]
+    [InlineData("pcp", 0)]
+    [InlineData("pcpp", 1)]
+    [InlineData("PP", 0)]
+    [InlineData("pP", 0)]
+    [InlineData("tt", 0)]
+    public void ReadContinue_TypedKeys_PlaysOncePerConsecutivePair(string typed, int expectedPlays)
+    {
+        var terminal = new ScriptedTerminal().Type(typed).Press(Keys.Enter);
+
+        InputReader.ReadContinue(terminal, Play);
+
+        Assert.Equal(expectedPlays, _plays);
+    }
+
+    [Fact]
+    public void ReadContinue_BackspaceBetweenPlayKeys_DoesNotPlay()
+    {
+        var terminal = new ScriptedTerminal(Keys.Char('p'), Keys.Backspace, Keys.Char('p'), Keys.Enter);
+
+        InputReader.ReadContinue(terminal, Play);
+
+        Assert.Equal(0, _plays);
+    }
+
+    [Fact]
+    public void ReadContinue_PlayKeysWithoutSound_AreIgnored()
+    {
+        var terminal = new ScriptedTerminal().Type("pp").Press(Keys.Enter);
+
+        var result = InputReader.ReadContinue(terminal, null);
+
+        Assert.True(result);
+        Assert.Equal(0, terminal.RemainingKeys);
+    }
+
+    [Fact]
+    public void ReadContinue_PlayKeysAndOtherKeys_EchoNothing()
+    {
+        string? output = null;
+        var terminal = new ScriptedTerminal();
+        terminal.Type("ppchat").Press(Keys.Backspace).Do(() => output = terminal.Output).Press(Keys.Enter);
+
+        InputReader.ReadContinue(terminal, Play);
+
+        Assert.Equal(string.Empty, output);
+    }
+
     private void Play()
     {
         _plays++;

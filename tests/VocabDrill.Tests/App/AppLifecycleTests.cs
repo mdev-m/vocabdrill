@@ -83,6 +83,26 @@ public sealed class AppLifecycleTests : IDisposable
     }
 
     [Fact]
+    public void Run_PronunciationFilePracticed_RecordsPracticeTimeAndCompletion()
+    {
+        _folder.WriteAppConfig();
+        _folder.AddContentFile(
+            "animals.txt", "7f3a9c2e", "# vocabdrill-type: pronunciation", "un chat (a cat)\tun chat (a cat)", "un chien (a dog)\tun chien (a dog)");
+        _random.WithPicks(0, 0);
+        _terminal
+            .StartPractice("1", "1")
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(6)))
+            .Press(Keys.Enter)
+            .Do(() => _clock.Advance(TimeSpan.FromSeconds(4)))
+            .Press(Keys.Char(' '))
+            .Press(Keys.Char('x')).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Equal([new StatisticsRecord("7f3a9c2e", 1, 10)], StoredStatistics());
+    }
+
+    [Fact]
     public void HandleSignal_DuringPractice_RecordsShownPracticeTimeWithoutCompletion()
     {
         _folder.WriteAppConfig();

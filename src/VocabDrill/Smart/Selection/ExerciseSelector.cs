@@ -90,7 +90,7 @@ internal static class ExerciseSelector
         };
 
     private static IReadOnlyList<SelectionCandidate> Known(SelectionCandidate[] shuffled, int successRateForSuccess) =>
-        [.. shuffled.Where(candidate => SuccessRates.IsSuccess(candidate.SuccessRate, successRateForSuccess))];
+        [.. shuffled.Where(candidate => SuccessRates.IsKnown(candidate.SuccessRate, successRateForSuccess))];
 
     private static bool IsPracticed(SelectionCandidate candidate) => candidate.SuccessRate > 0d;
 

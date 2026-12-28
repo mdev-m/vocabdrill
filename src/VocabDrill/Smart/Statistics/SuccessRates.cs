@@ -23,7 +23,7 @@ internal static class SuccessRates
 
     internal static int Percent(double rate) => (int)decimal.Floor((decimal)rate * 100);
 
-    internal static bool IsSuccess(double rate, int successRateForSuccess) => Percent(rate) >= successRateForSuccess;
+    internal static bool IsKnown(double rate, int successRateForSuccess) => Percent(rate) >= successRateForSuccess;
 
     internal sealed class NewestFirstDays
     {

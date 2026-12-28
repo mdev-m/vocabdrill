@@ -567,6 +567,8 @@ Smart mode stores its progress in the [database](#database).
 | Answer | Every answer counts for its word on the day it is given: correct, or wrong. An empty answer is wrong. It is saved right away |
 | Success rate of a word | Correct answers divided by all answers, over the last 30 days on which the word was practiced; 0 % for a word without answers |
 | Success rate of a vocabulary | The average success rate of its words; 0 % for a vocabulary without words |
+| Repetitions of a word | Its correct answers, over all days |
+| Repetitions of a vocabulary | The smallest repetitions of its words; 0 for a vocabulary without words |
 | Today, week, and total practice time | The time of Smart mode practices plus the time in `statistics.json` |
 
 | Answers of a word | Success rate |

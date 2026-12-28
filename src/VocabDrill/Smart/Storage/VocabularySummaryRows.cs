@@ -69,6 +69,6 @@ internal sealed class VocabularySummaryRows(SqliteConnection connection)
         new(
             exercises.Count,
             SuccessRates.VocabularyRate(exercises.Select(exercise => exercise.Rate)),
-            Repetitions: -1,
+            exercises.Select(exercise => exercise.Repetitions).DefaultIfEmpty().Min(),
             exercises.Max(exercise => exercise.LastPracticed));
 }

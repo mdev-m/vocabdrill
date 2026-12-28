@@ -14,5 +14,6 @@ internal static class ExpectedConfig
         AutoTips: false,
         Mode: AppMode.Smart,
         SessionWordsAmount: 20,
-        SuccessRateForSuccess: 80);
+        SuccessRateForSuccess: 80,
+        RepetitionsForSuccess: 3);
 }

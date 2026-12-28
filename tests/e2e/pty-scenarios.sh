@@ -197,7 +197,7 @@ scenario_restore_default() {
   perl -0777 -ne 'exit(/Enter a vocabulary name or number, or command: \r?\nQuit vocabdrill\? \(y\/n\) y\r?\n\e\[0m\e\[2J\e\[H/ ? 0 : 1)' "$folder/output.raw" \
     || fail "exit sequence after Esc and y at the smart menu"
 
-  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "en_US",\n  "Voice": "",\n  "AutoPlay": false,\n  "PlayAtStart": true,\n  "DisplayVocabularyOnStart": true,\n  "AutoTips": false,\n  "Mode": "Smart",\n  "SessionWordsAmount": 20,\n  "SuccessRateForSuccess": 80\n}\n' > "$work/expected-config.json"
+  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "en_US",\n  "Voice": "",\n  "AutoPlay": false,\n  "PlayAtStart": true,\n  "DisplayVocabularyOnStart": true,\n  "AutoTips": false,\n  "Mode": "Smart",\n  "SessionWordsAmount": 20,\n  "SuccessRateForSuccess": 80,\n  "RepetitionsForSuccess": 3\n}\n' > "$work/expected-config.json"
   cmp -s "$work/expected-config.json" "$folder/configuration/config.json" || fail "restored config.json"
   [[ -f "$folder/configuration/themes/Dark.json" ]] || fail "Dark.json recreated"
   [[ -f "$folder/.vocabdrill/vocabdrill.db" ]] || fail "Smart mode created the database"
@@ -374,7 +374,7 @@ scenario_config_upgrade() {
     'Quit vocabdrill\? \(y/n\) y'
   grep -q 'The config file is invalid' "$folder/output.txt" && fail "1.0.0 config treated as invalid"
 
-  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "fr_FR",\n  "Voice": "",\n  "AutoPlay": false,\n  "PlayAtStart": true,\n  "DisplayVocabularyOnStart": true,\n  "AutoTips": false,\n  "Mode": "Smart",\n  "SessionWordsAmount": 20,\n  "SuccessRateForSuccess": 80\n}\n' > "$work/expected-upgraded-config.json"
+  printf '{\n  "WordRepetitionsAmount": 5,\n  "FileCompletionsForSuccess": 3,\n  "Theme": "Dark",\n  "TargetLanguage": "fr_FR",\n  "Voice": "",\n  "AutoPlay": false,\n  "PlayAtStart": true,\n  "DisplayVocabularyOnStart": true,\n  "AutoTips": false,\n  "Mode": "Smart",\n  "SessionWordsAmount": 20,\n  "SuccessRateForSuccess": 80,\n  "RepetitionsForSuccess": 3\n}\n' > "$work/expected-upgraded-config.json"
   cmp -s "$work/expected-upgraded-config.json" "$folder/configuration/config.json" || fail "1.0.0 config.json completed with optional fields"
   echo "PASS: 1.0.0 config completed at startup"
 }

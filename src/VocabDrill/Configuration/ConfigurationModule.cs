@@ -146,7 +146,8 @@ internal static partial class ConfigurationModule
             AutoTips: autoTips,
             Mode: mode,
             SessionWordsAmount: sessionWordsAmount,
-            SuccessRateForSuccess: successRateForSuccess);
+            SuccessRateForSuccess: successRateForSuccess,
+            RepetitionsForSuccess: -1);
     }
 
     private static bool TryGetOptionalMode(JsonElement root, out AppMode mode)

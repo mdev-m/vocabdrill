@@ -5,10 +5,11 @@ namespace VocabDrill;
 internal static class SmartMenuLayout
 {
     private const int NumberWidth = 5;
-    private const int NameWidth = 41;
+    private const int NameWidth = 38;
     private const int WordsWidth = 5;
-    private const int SuccessWidth = 7;
-    private static readonly int[] ColumnWidths = [NumberWidth, NameWidth, WordsWidth, SuccessWidth];
+    private const int RateWidth = 4;
+    private const int RepetitionsWidth = 4;
+    private static readonly int[] ColumnWidths = [NumberWidth, NameWidth, WordsWidth, RateWidth, RepetitionsWidth];
 
     internal static int PageCount(SmartMenu menu) => MenuScreen.Pages.PageCount(VocabularyCount(menu));
 
@@ -28,7 +29,7 @@ internal static class SmartMenuLayout
     }
 
     internal static string HeaderLine() =>
-        MenuScreen.Columns(ColumnWidths, ["No.", "Vocabulary", "Words", "Success", "Last practiced"]);
+        MenuScreen.Columns(ColumnWidths, ["No.", "Vocabulary", "Words", "Rate", "Reps", "Last practiced"]);
 
     internal static string RowLine(SmartMenuEntry.Vocabulary row) =>
         MenuScreen.Columns(
@@ -38,6 +39,7 @@ internal static class SmartMenuLayout
                 TextLayout.Cut(row.Name, NameWidth),
                 InvariantNumber.Format(row.Summary.Words),
                 InvariantNumber.Format(SuccessRates.Percent(row.Summary.SuccessRate)) + "%",
+                InvariantNumber.Format(row.Summary.Repetitions),
                 row.Summary.LastPracticed?.ToString(IsoDate.Format, CultureInfo.InvariantCulture) ?? string.Empty,
             ]);
 
@@ -52,7 +54,7 @@ internal static class SmartMenuLayout
         foreach (var entry in PageEntries(menu, page))
         {
             lines.Add(entry is SmartMenuEntry.Vocabulary row
-                ? new MenuLine(RowLine(row), SuccessRates.IsSuccess(row.Summary.SuccessRate, thresholds.SuccessRate))
+                ? new MenuLine(RowLine(row), thresholds.IsReached(row.Summary))
                 : Separator((SmartMenuEntry.Category)entry));
         }
     }

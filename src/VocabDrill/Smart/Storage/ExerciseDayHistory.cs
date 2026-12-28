@@ -10,6 +10,8 @@ internal sealed class ExerciseDayHistory
 
     internal int Attempts { get; private set; }
 
+    internal int Repetitions { get; private set; }
+
     internal DateOnly? LastPracticed { get; private set; }
 
     internal SelectionCandidate Candidate(PracticeItem item, long vocabularyId, long? categoryId) =>
@@ -19,6 +21,7 @@ internal sealed class ExerciseDayHistory
     {
         LastPracticed ??= DateOnly.ParseExact(date, IsoDate.Format, CultureInfo.InvariantCulture);
         Attempts += correct + wrong;
+        Repetitions += correct;
         _days.Add(correct, wrong);
     }
 }

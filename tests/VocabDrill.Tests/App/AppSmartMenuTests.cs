@@ -25,7 +25,7 @@ public sealed class AppSmartMenuTests : IDisposable
         + "Week practice time: 17 minutes\n"
         + "Total practice time: 1 hour, 4 minutes\n";
 
-    private static readonly string AnimalsRow = "1      animals" + Spaces(36) + "2      0%";
+    private static readonly string AnimalsRow = "1      animals" + Spaces(33) + "2      0%    0";
 
     private static readonly string FrenchSeparator = CategorySeparator(1, "FRENCH");
 
@@ -51,10 +51,31 @@ public sealed class AppSmartMenuTests : IDisposable
                 AnimalsRow,
                 FrenchSeparator,
                 CategorySeparator(2, "NATURE"),
-                "2      birds" + Spaces(38) + "1      0%")
+                "2      birds" + Spaces(35) + "1      0%    0")
             + "\n"
             + NoPracticeTimes
             + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
+            _terminal.Output,
+            StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData(74, 2, true)]
+    [InlineData(75, 2, false)]
+    [InlineData(74, 3, false)]
+    public void Run_ModeSmartConfiguredSuccessThresholds_DrawsRowInSuccessColorOnlyAboveBoth(
+        int successRateForSuccess, int repetitionsForSuccess, bool isSuccess)
+    {
+        _folder.WriteAppConfig("Smart", successRateForSuccess: successRateForSuccess, repetitionsForSuccess: repetitionsForSuccess);
+        AddAnimals();
+        _folder.AddDays(_clock, ("cat", "2026-07-10", 3, 1), ("dog", "2026-07-10", 3, 1));
+        _terminal.QuitMenu();
+
+        CreateApp().Run();
+
+        var row = "1      animals" + Spaces(33) + "2      75%   3     2026-07-10";
+        Assert.Contains(
+            Underline + "\n" + (isSuccess ? SuccessColor + row + TextColor : row) + "\n",
             _terminal.Output,
             StringComparison.Ordinal);
     }
@@ -89,10 +110,10 @@ public sealed class AppSmartMenuTests : IDisposable
             + SmartMenuOpening(
                 AnimalsRow,
                 FrenchSeparator,
-                "2      drinks" + Spaces(37) + "1      0%",
-                "3      food" + Spaces(39) + "1      0%",
+                "2      drinks" + Spaces(34) + "1      0%    0",
+                "3      food" + Spaces(36) + "1      0%    0",
                 CategorySeparator(2, "NATURE"),
-                "4      birds" + Spaces(38) + "1      0%")
+                "4      birds" + Spaces(35) + "1      0%    0")
             + "\n"
             + NoPracticeTimes
             + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
@@ -112,7 +133,7 @@ public sealed class AppSmartMenuTests : IDisposable
 
         var lastScreen = LastMenuScreen();
         Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
-        Assert.Contains("\n1      file001" + Spaces(36) + "1      0%\n", lastScreen, StringComparison.Ordinal);
+        Assert.Contains("\n1      file001" + Spaces(33) + "1      0%    0\n", lastScreen, StringComparison.Ordinal);
         Assert.EndsWith(
             FirstPageLine + "\n\n" + NoPracticeTimes + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
             lastScreen,
@@ -130,7 +151,7 @@ public sealed class AppSmartMenuTests : IDisposable
 
         Assert.EndsWith(
             SmartPrompt + "-a 3\n"
-            + SmartMenuOpening(AnimalsRow, FrenchSeparator, "2      food" + Spaces(39) + "1      0%")
+            + SmartMenuOpening(AnimalsRow, FrenchSeparator, "2      food" + Spaces(36) + "1      0%    0")
             + "\n"
             + NoPracticeTimes
             + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
@@ -260,7 +281,7 @@ public sealed class AppSmartMenuTests : IDisposable
 
         var lastScreen = LastMenuScreen();
         Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
-        Assert.Contains("\n1      file001" + Spaces(36) + "1      0%\n", lastScreen, StringComparison.Ordinal);
+        Assert.Contains("\n1      file001" + Spaces(33) + "1      0%    0\n", lastScreen, StringComparison.Ordinal);
         Assert.EndsWith(
             FirstPageLine + "\n\n" + NoPracticeTimes + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
             lastScreen,

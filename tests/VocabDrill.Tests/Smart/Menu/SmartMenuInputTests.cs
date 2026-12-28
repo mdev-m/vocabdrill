@@ -9,7 +9,7 @@ public sealed class SmartMenuInputTests
     private const string OnlyCombined =
         "Only a combined vocabulary can be archived here. Move a file to content/Archive to archive it.";
 
-    private static readonly VocabularySummary Summary = new(10, 0.0, null);
+    private static readonly VocabularySummary Summary = new(10, 0.0, 0, null);
 
     [Theory]
     [InlineData("1", 101)]

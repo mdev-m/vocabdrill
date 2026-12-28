@@ -21,13 +21,13 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     }
 
     [Fact]
-    public void Load_VocabularyWithoutExercises_ReturnsZeroWordsRateZeroAndNoDate()
+    public void Load_VocabularyWithoutExercises_ReturnsZeroWordsRateZeroRepetitionsZeroAndNoDate()
     {
         var food = SmartRows.InsertFood(_store.Connection);
 
         var summary = Load()[food];
 
-        Assert.Equal(new VocabularySummary(0, 0d, null), summary);
+        Assert.Equal(new VocabularySummary(0, 0d, 0, null), summary);
     }
 
     [Fact]
@@ -55,14 +55,14 @@ public sealed class VocabularySummaryRowsTests : IDisposable
     }
 
     [Fact]
-    public void Load_LiveExercisesWithoutAttempts_ReturnsRateZeroAndNoDate()
+    public void Load_LiveExercisesWithoutAttempts_ReturnsRateZeroRepetitionsZeroAndNoDate()
     {
         var food = SmartRows.InsertFood(_store.Connection);
         Exercise(food, 1, "cat", "chat");
 
         var summary = Load()[food];
 
-        Assert.Equal(new VocabularySummary(1, 0d, null), summary);
+        Assert.Equal(new VocabularySummary(1, 0d, 0, null), summary);
     }
 
     [Fact]
@@ -204,7 +204,7 @@ public sealed class VocabularySummaryRowsTests : IDisposable
 
         var summary = Load()[food];
 
-        Assert.Equal(new VocabularySummary(0, 0d, null), summary);
+        Assert.Equal(new VocabularySummary(0, 0d, 0, null), summary);
     }
 
     [Fact]
@@ -219,7 +219,7 @@ public sealed class VocabularySummaryRowsTests : IDisposable
         var summaries = Load();
 
         Assert.Equal(
-            [new VocabularySummary(1, 1d, new DateOnly(2026, 12, 20)), new VocabularySummary(2, 0d, new DateOnly(2026, 12, 22))],
+            [new VocabularySummary(1, 1d, 1, new DateOnly(2026, 12, 20)), new VocabularySummary(2, 0d, 0, new DateOnly(2026, 12, 22))],
             [summaries[food], summaries[verbs]]);
     }
 
@@ -278,7 +278,7 @@ public sealed class VocabularySummaryRowsTests : IDisposable
 
         var summary = Load()[combined];
 
-        Assert.Equal(new VocabularySummary(1, 1d, new DateOnly(2026, 12, 20)), summary);
+        Assert.Equal(new VocabularySummary(1, 1d, 1, new DateOnly(2026, 12, 20)), summary);
     }
 
     [Fact]
@@ -294,7 +294,7 @@ public sealed class VocabularySummaryRowsTests : IDisposable
 
         var summary = Load()[combined];
 
-        Assert.Equal(new VocabularySummary(1, 1d, new DateOnly(2026, 12, 20)), summary);
+        Assert.Equal(new VocabularySummary(1, 1d, 1, new DateOnly(2026, 12, 20)), summary);
     }
 
     [Fact]
@@ -307,11 +307,11 @@ public sealed class VocabularySummaryRowsTests : IDisposable
 
         var summary = Load()[combined];
 
-        Assert.Equal(new VocabularySummary(1, 0d, new DateOnly(2026, 12, 22)), summary);
+        Assert.Equal(new VocabularySummary(1, 0d, 0, new DateOnly(2026, 12, 22)), summary);
     }
 
     [Fact]
-    public void Load_CombinedVocabularyWithoutLiveExercises_ReturnsZeroWordsRateZeroAndNoDate()
+    public void Load_CombinedVocabularyWithoutLiveExercises_ReturnsZeroWordsRateZeroRepetitionsZeroAndNoDate()
     {
         var food = SmartRows.InsertFood(_store.Connection);
         var summer = Exercise(food, 1, "summer", "été", isRemoved: true);
@@ -320,7 +320,7 @@ public sealed class VocabularySummaryRowsTests : IDisposable
 
         var summary = Load()[combined];
 
-        Assert.Equal(new VocabularySummary(0, 0d, null), summary);
+        Assert.Equal(new VocabularySummary(0, 0d, 0, null), summary);
     }
 
     [Fact]
@@ -345,7 +345,7 @@ public sealed class VocabularySummaryRowsTests : IDisposable
 
         var summary = Load()[food];
 
-        Assert.Equal(new VocabularySummary(2, 0.5, new DateOnly(2026, 12, 20)), summary);
+        Assert.Equal(new VocabularySummary(2, 0.5, 0, new DateOnly(2026, 12, 20)), summary);
     }
 
     [Fact]
@@ -361,8 +361,109 @@ public sealed class VocabularySummaryRowsTests : IDisposable
         var summaries = Load();
 
         Assert.Equal(
-            [new VocabularySummary(2, 0.5, new DateOnly(2026, 12, 20)), new VocabularySummary(1, 1d, new DateOnly(2026, 12, 20))],
+            [new VocabularySummary(2, 0.5, 0, new DateOnly(2026, 12, 20)), new VocabularySummary(1, 1d, 1, new DateOnly(2026, 12, 20))],
             [summaries[first], summaries[second]]);
+    }
+
+    [Theory]
+    [InlineData(new long[] { 2, 3, 2 }, new long[] { 0, 0, 0 }, 2)]
+    [InlineData(new long[] { 4, 4, 4 }, new long[] { 0, 0, 0 }, 4)]
+    [InlineData(new long[] { 3, 3, 3 }, new long[] { 0, 0, 0 }, 3)]
+    [InlineData(new long[] { 4, 4, 4 }, new long[] { 1, 1, 1 }, 4)]
+    [InlineData(new long[] { 5, 5, 4 }, new long[] { 3, 1, 0 }, 4)]
+    public void Load_ThreeExercisesWithAttempts_ReturnsSmallestCorrectCountAsRepetitions(long[] correct, long[] wrong, int expected)
+    {
+        var food = SmartRows.InsertFood(_store.Connection);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 1, "cat", "chat"), "2026-12-20", correct[0], wrong[0]);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 2, "dog", "chien"), "2026-12-20", correct[1], wrong[1]);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 3, "summer", "été"), "2026-12-20", correct[2], wrong[2]);
+
+        var summary = Load()[food];
+
+        Assert.Equal(expected, summary.Repetitions);
+    }
+
+    [Fact]
+    public void Load_NewExerciseAmongPracticedOnes_ReturnsRepetitionsZero()
+    {
+        var food = SmartRows.InsertFood(_store.Connection);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 1, "cat", "chat"), "2026-12-20", 5, 0);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 2, "dog", "chien"), "2026-12-20", 5, 0);
+        Exercise(food, 3, "summer", "été");
+
+        var summary = Load()[food];
+
+        Assert.Equal(0, summary.Repetitions);
+    }
+
+    [Fact]
+    public void Load_ExercisePracticedOn31Dates_CountsCorrectAttemptsOfAllDatesInRepetitions()
+    {
+        var food = SmartRows.InsertFood(_store.Connection);
+        var cat = Exercise(food, 1, "cat", "chat");
+        SmartRows.InsertDay(_store.Connection, cat, "2026-10-31", 5, 0);
+        for (var day = 1; day <= 30; day++)
+        {
+            SmartRows.InsertDay(_store.Connection, cat, $"2026-11-{day:00}", 1, 0);
+        }
+
+        var summary = Load()[food];
+
+        Assert.Equal(35, summary.Repetitions);
+    }
+
+    [Fact]
+    public void Load_ExerciseWithWrongAttempts_CountsOnlyCorrectAttemptsInRepetitions()
+    {
+        var food = SmartRows.InsertFood(_store.Connection);
+        var cat = Exercise(food, 1, "cat", "chat");
+        SmartRows.InsertDay(_store.Connection, cat, "2026-12-20", 3, 9);
+        SmartRows.InsertDay(_store.Connection, cat, "2026-12-21", 1, 2);
+
+        var summary = Load()[food];
+
+        Assert.Equal(4, summary.Repetitions);
+    }
+
+    [Fact]
+    public void Load_RemovedExerciseWithFewerCorrectAttempts_IsIgnoredInRepetitions()
+    {
+        var food = SmartRows.InsertFood(_store.Connection);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 1, "cat", "chat"), "2026-12-20", 4, 0);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 2, "summer", "été", isRemoved: true), "2026-12-20", 1, 0);
+
+        var summary = Load()[food];
+
+        Assert.Equal(4, summary.Repetitions);
+    }
+
+    [Fact]
+    public void Load_CombinedVocabularyWithAllExercisesOfItsSource_ReturnsSameRepetitionsForBoth()
+    {
+        var food = SmartRows.InsertFood(_store.Connection);
+        var cat = Exercise(food, 1, "cat", "chat");
+        var summer = Exercise(food, 2, "summer", "été");
+        SmartRows.InsertDay(_store.Connection, cat, "2026-12-20", 5, 0);
+        SmartRows.InsertDay(_store.Connection, summer, "2026-12-20", 2, 0);
+        var combined = Combined(cat, summer);
+
+        var summaries = Load();
+
+        Assert.Equal([2, 2], [summaries[food].Repetitions, summaries[combined].Repetitions]);
+    }
+
+    [Fact]
+    public void Load_CombinedVocabularyWithPartOfItsSource_TakesRepetitionsOnlyFromReferencedExercises()
+    {
+        var food = SmartRows.InsertFood(_store.Connection);
+        var cat = Exercise(food, 1, "cat", "chat");
+        SmartRows.InsertDay(_store.Connection, cat, "2026-12-20", 5, 0);
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 2, "summer", "été"), "2026-12-20", 2, 0);
+        var combined = Combined(cat);
+
+        var summary = Load()[combined];
+
+        Assert.Equal(5, summary.Repetitions);
     }
 
     private IReadOnlyDictionary<long, VocabularySummary> Load() => new VocabularySummaryRows(_store.Connection).Load();

@@ -26,7 +26,7 @@ internal static class AppScreens
 
     internal const string SmartPrompt = "Enter a vocabulary name or number, or command: ";
 
-    internal const string SmartHeader = "No.    Vocabulary                                 Words  Success  Last practiced";
+    internal const string SmartHeader = "No.    Vocabulary                              Words  Rate  Reps  Last practiced";
 
     internal const string SmartCommands = "\nCommands: -s statistics, -t toggle category, -c new practice\n";
 

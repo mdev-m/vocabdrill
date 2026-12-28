@@ -257,17 +257,17 @@ public sealed class SmartMenuBuilderTests : IDisposable
     }
 
     [Fact]
-    public void Build_SyncedVocabulary_TakesWordsRateAndLastPracticedFromItsLiveExercises()
+    public void Build_SyncedVocabulary_TakesWordsRateRepetitionsAndLastPracticedFromItsLiveExercises()
     {
         var food = Synced("food.txt", null);
         SmartRows.InsertDay(_store.Connection, Exercise(food, 1, "cat", "chat"), "2026-12-20", 3, 1);
-        Exercise(food, 2, "summer", "été");
+        SmartRows.InsertDay(_store.Connection, Exercise(food, 2, "summer", "été"), "2026-12-19", 2, 6);
         SmartRows.InsertDay(_store.Connection, Exercise(food, 3, "dog", "chien", isRemoved: true), "2026-12-22", 0, 4);
 
         var entries = SmartMenuBuilder.Build(_store.Database).Entries;
 
         Assert.Equal(
-            [new SmartMenuEntry.Vocabulary(1, food, "food", false, new VocabularySummary(2, 0.375, new DateOnly(2026, 12, 20)))],
+            [new SmartMenuEntry.Vocabulary(1, food, "food", false, new VocabularySummary(2, 0.5, 2, new DateOnly(2026, 12, 20)))],
             entries);
     }
 
@@ -279,7 +279,7 @@ public sealed class SmartMenuBuilderTests : IDisposable
 
         var entries = SmartMenuBuilder.Build(_store.Database).Entries;
 
-        Assert.Equal([new SmartMenuEntry.Vocabulary(1, food, "food", false, new VocabularySummary(0, 0d, null))], entries);
+        Assert.Equal([new SmartMenuEntry.Vocabulary(1, food, "food", false, new VocabularySummary(0, 0d, 0, null))], entries);
     }
 
     [Fact]
@@ -365,21 +365,22 @@ public sealed class SmartMenuBuilderTests : IDisposable
     }
 
     [Fact]
-    public void Build_CombinedVocabulary_TakesWordsRateAndLastPracticedFromItsLiveExercises()
+    public void Build_CombinedVocabulary_TakesWordsRateRepetitionsAndLastPracticedFromItsLiveExercises()
     {
         var combinedCategory = SmartRows.InsertCombinedCategory(_store.Connection, isCollapsed: false);
         var food = Synced("food.txt", null, isArchived: true);
         var cat = Exercise(food, 1, "cat", "chat");
         var summer = Exercise(food, 2, "summer", "été");
         var dog = Exercise(food, 3, "dog", "chien", isRemoved: true);
-        SmartRows.InsertDay(_store.Connection, cat, "2026-12-21", 1, 1);
+        SmartRows.InsertDay(_store.Connection, cat, "2026-12-21", 3, 1);
+        SmartRows.InsertDay(_store.Connection, summer, "2026-12-20", 2, 6);
         SmartRows.InsertDay(_store.Connection, dog, "2026-12-22", 1, 0);
         var combined = Combined(combinedCategory, "food Combined 1", cat, summer, dog);
 
         var row = Assert.IsType<SmartMenuEntry.Vocabulary>(SmartMenuBuilder.Build(_store.Database).Entries[1]);
 
         Assert.Equal(
-            new SmartMenuEntry.Vocabulary(1, combined, "food Combined 1", true, new VocabularySummary(2, 0.25, new DateOnly(2026, 12, 21))),
+            new SmartMenuEntry.Vocabulary(1, combined, "food Combined 1", true, new VocabularySummary(2, 0.5, 2, new DateOnly(2026, 12, 21))),
             row);
     }
 

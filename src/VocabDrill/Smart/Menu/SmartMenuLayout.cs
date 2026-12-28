@@ -15,12 +15,12 @@ internal static class SmartMenuLayout
     internal static IReadOnlyList<MenuLine> Render(
         SmartMenu menu,
         int page,
-        int successRateForSuccess,
+        SuccessThresholds thresholds,
         PracticeTotals totals,
         IReadOnlyList<string> messages)
     {
         var lines = MenuScreen.Opening(messages, HeaderLine());
-        AddList(lines, menu, page, successRateForSuccess);
+        AddList(lines, menu, page, thresholds);
         MenuScreen.AddClosing(lines, MenuScreen.Pages.PageLine(VocabularyCount(menu), page), totals);
         lines.Add(MenuLine.Plain(string.Empty));
         lines.Add(MenuLine.Plain(Messages.MenuCommands));
@@ -41,7 +41,7 @@ internal static class SmartMenuLayout
                 row.Summary.LastPracticed?.ToString(IsoDate.Format, CultureInfo.InvariantCulture) ?? string.Empty,
             ]);
 
-    private static void AddList(List<MenuLine> lines, SmartMenu menu, int page, int successRateForSuccess)
+    private static void AddList(List<MenuLine> lines, SmartMenu menu, int page, SuccessThresholds thresholds)
     {
         if (menu.Entries.Count == 0)
         {
@@ -52,7 +52,7 @@ internal static class SmartMenuLayout
         foreach (var entry in PageEntries(menu, page))
         {
             lines.Add(entry is SmartMenuEntry.Vocabulary row
-                ? new MenuLine(RowLine(row), SuccessRates.IsSuccess(row.Summary.SuccessRate, successRateForSuccess))
+                ? new MenuLine(RowLine(row), SuccessRates.IsSuccess(row.Summary.SuccessRate, thresholds.SuccessRate))
                 : Separator((SmartMenuEntry.Category)entry));
         }
     }

@@ -185,9 +185,9 @@ scenario_restore_default() {
   expect_lines_in_order "$folder/output.txt" \
     'The config file is invalid\. Would you like to restore the default\? \(y/n\) y' \
     'WELCOME TO VOCABDRILL!' \
-    'No\.    Vocabulary {33}Words  Success  Last practiced' \
+    'No\.    Vocabulary {30}Words  Rate  Reps  Last practiced' \
     '_{80}' \
-    "$(printf '%-7s%-43s%-7s' 1 seasons 1)0%" \
+    "$(printf '%-7s%-40s%-7s%-6s' 1 seasons 1 0%)0" \
     'Today practice time: 0 minutes' \
     'Week practice time: 0 minutes' \
     'Total practice time: 0 minutes' \
@@ -492,8 +492,8 @@ scenario_smart_practice() {
 
   expect_lines_in_order "$folder/output.txt" \
     'WELCOME TO VOCABDRILL!' \
-    'No\.    Vocabulary {33}Words  Success  Last practiced' \
-    "$(printf '%-7s%-43s%-7s' 1 seasons 2)0%" \
+    'No\.    Vocabulary {30}Words  Rate  Reps  Last practiced' \
+    "$(printf '%-7s%-40s%-7s%-6s' 1 seasons 2 0%)0" \
     'Enter a vocabulary name or number, or command: 1' \
     'Enter repetitions per word \(5\): 1' \
     'Shuffle the words\? \(Y/n\) n' \
@@ -507,7 +507,7 @@ scenario_smart_practice() {
     'Practice time: 0 minutes, [0-9]+ seconds?' \
     'Press any key to return to the menu\.' \
     'WELCOME TO VOCABDRILL!' \
-    "$(printf '%-7s%-43s%-7s%-9s' 1 seasons 2 100%)$(date +%Y-%m-%d)" \
+    "$(printf '%-7s%-40s%-7s%-6s%-6s' 1 seasons 2 100% 1)$(date +%Y-%m-%d)" \
     'Enter a vocabulary name or number, or command:' \
     'Quit vocabdrill\? \(y/n\) y'
   grep -q 'Wrong\.' "$folder/output.txt" && fail "Position order not followed"
@@ -566,7 +566,7 @@ scenario_both_mode() {
     '2\. Smart' \
     'Enter a mode number: 2' \
     'WELCOME TO VOCABDRILL!' \
-    "$(printf '%-7s%-43s%-7s' 1 seasons 1)0%" \
+    "$(printf '%-7s%-40s%-7s%-6s' 1 seasons 1 0%)0" \
     'Total practice time: 0 minutes' \
     '1\. Simple' \
     '2\. Smart' \

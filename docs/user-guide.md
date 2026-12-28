@@ -385,7 +385,10 @@ To change after how many completions a list is shown in the Success color, set `
 In `configuration/config.json`:
 
 - `SessionWordsAmount`, a number from 1 to 999, is the number of words suggested for a [new practice](#practice-the-words-you-need-most). The default is 20.
-- `SuccessRateForSuccess`, a number from 0 to 100, is the success rate in percent from which a word counts as known and a row of the smart menu is shown in the Success color. The default is 80.
+- `SuccessRateForSuccess`, a number from 0 to 100, is the success rate in percent from which a word counts as known. The default is 80.
+- `RepetitionsForSuccess`, a number from 0 to 99, is the number of repetitions for the smart menu. The default is 3.
+
+A row of the smart menu is shown in the Success color when its success rate is above `SuccessRateForSuccess` and its repetitions are above `RepetitionsForSuccess`: with the defaults, from 81 % and 4 repetitions of every word.
 
 If your file has no such lines, start vocabdrill once: it adds them with their defaults. Restart vocabdrill after a change.
 

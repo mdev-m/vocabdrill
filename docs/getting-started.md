@@ -113,24 +113,24 @@ vocabdrill saves the time you practiced and returns to the menu. The practice co
 Smart mode records every answer and shows how well you know each list.
 
 1. At the menu, press Esc. vocabdrill returns to the mode screen.
-2. Type `2` and press Enter. The smart menu lists the same word lists, now as vocabularies with a success rate. Categories are numbered:
+2. Type `2` and press Enter. The smart menu lists the same word lists, now as vocabularies with a success rate and repetitions. Categories are numbered:
 
    ```
-   No.    Vocabulary                                 Words  Success  Last practiced
+   No.    Vocabulary                              Words  Rate  Reps  Last practiced
    ________________________________________________________________________________
-   1      body                                       13     0%
+   1      body                                    13     0%    0
    ...
    ================================== 2. NATURE ===================================
-   11     farm animals                               13     0%
-   12     fruit                                      13     0%
+   11     farm animals                            13     0%    0
+   12     fruit                                   13     0%    0
    ```
 
-   Every row shows `0%`: Smart mode counts only the answers you give in Smart mode. The practice time lines include the time you just practiced.
+   Every row shows `0%` and 0 repetitions: Smart mode counts only the answers you give in Smart mode. The practice time lines include the time you just practiced.
 
 3. Type `fruit` and press Enter, then press Enter at the two questions, as before.
 4. Answer a few words, some right and some wrong, then press Esc and `y`.
 
-   The `fruit` row now shows a percent under Success, the share of your answers that were correct, and today's date under Last practiced.
+   The `fruit` row now shows a percent under Rate, the share of your answers that were correct, and today's date under Last practiced. Reps stays at 0 until you have answered every word of the list correctly at least once.
 
 ## Practice the words you need most
 

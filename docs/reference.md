@@ -222,12 +222,12 @@ In Smart mode each word list is a vocabulary. The smart menu lists them with the
 ```
 WELCOME TO VOCABDRILL!
 
-No.    Vocabulary                                 Words  Success  Last practiced
+No.    Vocabulary                              Words  Rate  Reps  Last practiced
 ________________________________________________________________________________
-1      body                                       13     0%
-2      clothes                                    12     85%      2026-12-20
+1      body                                    13     0%    0
+2      clothes                                 12     85%   4     2026-12-20
 =================================== 1. HOME ====================================
-3      bathroom                                   11     41%      2026-12-22
+3      bathroom                                11     41%   2     2026-12-22
 ================================= 2. COMBINED ==================================
 
 Today practice time: 35 minutes
@@ -243,12 +243,13 @@ Vocabularies are listed and numbered as in the [menu](#menu): lists directly in 
 | Column | Content |
 |---|---|
 | No. | The number to type to select the vocabulary |
-| Vocabulary | The file name without `.txt`, or the name of a combined vocabulary; names longer than 41 characters are cut to 40 characters plus `…` |
+| Vocabulary | The file name without `.txt`, or the name of a combined vocabulary; names longer than 38 characters are cut to 37 characters plus `…` |
 | Words | Number of words |
-| Success | The [success rate](#smart-mode-progress) of the vocabulary, as a whole percent rounded down |
+| Rate | The [success rate](#smart-mode-progress) of the vocabulary, as a whole percent rounded down |
+| Reps | Repetitions, how many times every word was answered correctly. This is the smallest number of correct answers among the words, over all practices in Smart mode. When some words have 2 and others 3, it is 2 |
 | Last practiced | The last day any of its words was practiced, `yyyy-MM-dd`; empty when never |
 
-A row is shown in the Success color when its success rate reaches `SuccessRateForSuccess` (80 % by default). Without vocabularies the list shows `No vocabularies found. Add .txt files to the content folder.`
+A row is shown in the Success color when its success rate is above `SuccessRateForSuccess` (80 % by default) and its repetitions are above `RepetitionsForSuccess` (3 by default), so from 81 % and 4 repetitions. An answer counts for the word itself, so a practice of a combined vocabulary also changes the numbers of the lists its words come from. Without vocabularies the list shows `No vocabularies found. Add .txt files to the content folder.`
 
 A collapsed category shows only its category line. Its vocabularies have no numbers and cannot be selected, by number or by name, until you expand it. The `COMBINED` category is collapsed when it is created.
 
@@ -431,7 +432,8 @@ Other keys, such as Tab, ↑, and ↓, are ignored.
   "AutoTips": false,
   "Mode": "Smart",
   "SessionWordsAmount": 20,
-  "SuccessRateForSuccess": 80
+  "SuccessRateForSuccess": 80,
+  "RepetitionsForSuccess": 3
 }
 ```
 
@@ -448,9 +450,10 @@ Other keys, such as Tab, ↑, and ↓, are ignored.
 | `AutoTips` | `true` or `false`, without quotes; optional, `false` when missing | Show each word's tip as soon as the word appears, instead of on `tt` |
 | `Mode` | `"Simple"`, `"Smart"`, or `"Both"`; case-sensitive; optional, `"Smart"` when missing | What vocabdrill shows at startup, see [Modes](#modes) |
 | `SessionWordsAmount` | Integer, 1–999; optional, `20` when missing | Number of words suggested for a [new practice](#new-practice) |
-| `SuccessRateForSuccess` | Integer, 0–100; optional, `80` when missing | Success rate, in percent, from which a word is known and a smart menu row is shown in the Success color |
+| `SuccessRateForSuccess` | Integer, 0–100; optional, `80` when missing | Success rate, in percent, from which a word is known; a smart menu row must be above it to be shown in the Success color, so with `100` no row is |
+| `RepetitionsForSuccess` | Integer, 0–99; optional, `3` when missing | Repetitions a smart menu row must be above to be shown in the Success color |
 
-`AutoPlay`, `PlayAtStart`, `DisplayVocabularyOnStart`, `AutoTips`, `Mode`, `SessionWordsAmount`, and `SuccessRateForSuccess` are optional; the other five settings are required. Numbers must be whole numbers without quotes. Unknown settings are ignored.
+`AutoPlay`, `PlayAtStart`, `DisplayVocabularyOnStart`, `AutoTips`, `Mode`, `SessionWordsAmount`, `SuccessRateForSuccess`, and `RepetitionsForSuccess` are optional; the other five settings are required. Numbers must be whole numbers without quotes. Unknown settings are ignored.
 
 vocabdrill reads the file at startup. It changes the file only when you ask it to restore the defaults, or when the file is valid but lacks optional settings: then it adds them at the end with their default values, keeps your settings, their order, and any settings it does not know, and rewrites the file with two-space indentation. The old file is replaced only after the new one is fully written, and a read-only file is left as it is. The defaults are the values shown above. The install script creates the file with `"TargetLanguage": "fr_FR"`, to match the French demo lists, and `"Mode": "Both"`. A file from vocabdrill 1.x has no `Mode`, so after an update it gets `"Mode": "Smart"`.
 
@@ -475,7 +478,7 @@ A theme file `configuration/themes/NAME.json` has four required colors and one o
 |---|---|
 | `Background` | The whole screen |
 | `Text` | All regular text |
-| `Success` | `Great!`, `CONGRATULATIONS!!!`, menu rows of mastered lists, and smart menu rows that reach `SuccessRateForSuccess` |
+| `Success` | `Great!`, `CONGRATULATIONS!!!`, menu rows of mastered lists, and smart menu rows above `SuccessRateForSuccess` and `RepetitionsForSuccess` |
 | `Error` | `Wrong. The correct answer is: …` |
 | `Notes` | Notes above the first word, see [Notes and tips](#notes-and-tips); optional. Without it, a built-in theme uses its color from the table above and a custom theme uses `Text`. |
 

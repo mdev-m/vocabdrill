@@ -13,6 +13,7 @@ internal static partial class ConfigurationModule
     internal const int MaximumSessionWordsAmount = 999;
     private const int MinimumPercent = 0;
     private const int MaximumPercent = 100;
+    private const int MinimumRepetitionsForSuccess = 0;
 
     private static readonly JsonWriterOptions CompletedFileFormat = new()
     {
@@ -129,6 +130,7 @@ internal static partial class ConfigurationModule
             || !TryGetOptionalMode(root, out var mode)
             || !JsonFields.TryGetOptionalInt32InRange(root, nameof(Config.SessionWordsAmount), MinimumCount, MaximumSessionWordsAmount, Defaults.DefaultConfig.SessionWordsAmount, out var sessionWordsAmount)
             || !JsonFields.TryGetOptionalInt32InRange(root, nameof(Config.SuccessRateForSuccess), MinimumPercent, MaximumPercent, Defaults.DefaultConfig.SuccessRateForSuccess, out var successRateForSuccess)
+            || !JsonFields.TryGetOptionalInt32InRange(root, nameof(Config.RepetitionsForSuccess), MinimumRepetitionsForSuccess, MaximumCount, Defaults.DefaultConfig.RepetitionsForSuccess, out var repetitionsForSuccess)
             || !TargetLanguagePattern().IsMatch(targetLanguage))
         {
             return null;
@@ -147,7 +149,7 @@ internal static partial class ConfigurationModule
             Mode: mode,
             SessionWordsAmount: sessionWordsAmount,
             SuccessRateForSuccess: successRateForSuccess,
-            RepetitionsForSuccess: -1);
+            RepetitionsForSuccess: repetitionsForSuccess);
     }
 
     private static bool TryGetOptionalMode(JsonElement root, out AppMode mode)

@@ -183,12 +183,35 @@ public sealed class AppSmartPracticeTests : IDisposable
 
         Assert.EndsWith(
             ReturnToMenu
-            + SmartMenuOpening("1      animals" + Spaces(36) + "2      75%" + Spaces(6) + Today)
+            + SmartMenuOpening("1      animals" + Spaces(33) + "2      75%   1     " + Today)
             + "\n"
             + "Today practice time: 1 minute\n"
             + "Week practice time: 1 minute\n"
             + "Total practice time: 1 minute\n"
             + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
+            _terminal.Output,
+            StringComparison.Ordinal);
+    }
+
+    [Theory]
+    [InlineData("1")]
+    [InlineData("2")]
+    public void Run_ModeSmartPracticeOfSourceOrCombinedVocabulary_RaisesRepetitionsOfBothRows(string practiced)
+    {
+        WriteSmartConfig();
+        AddAnimals();
+        _folder.AddCombined(_clock, ("cat", 1), ("dog", 2));
+        _folder.AddDays(_clock, ("cat", "2026-07-10", 1, 0), ("dog", "2026-07-10", 1, 0));
+        StartPractice(practiced).Answer("chat", "chien").Press(Keys.Char('x')).QuitMenu();
+
+        CreateApp().Run();
+
+        Assert.Contains(
+            ReturnToMenu
+            + SmartMenuOpening(
+                "1      animals" + Spaces(33) + "2      100%  2     " + Today,
+                CategorySeparator(1, "COMBINED"),
+                "2      animals Combined 1" + Spaces(22) + "2      100%  2     " + Today),
             _terminal.Output,
             StringComparison.Ordinal);
     }

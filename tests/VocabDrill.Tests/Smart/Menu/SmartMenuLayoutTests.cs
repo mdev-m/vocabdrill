@@ -4,7 +4,9 @@ namespace VocabDrill.Tests;
 
 public sealed class SmartMenuLayoutTests
 {
-    private const int DefaultSuccessRate = 80;
+    private static readonly SuccessThresholds DefaultThresholds = new(80, 3);
+
+    private static readonly SuccessThresholds ZeroThresholds = new(0, 0);
 
     private static readonly PracticeTotals NoPractice = new(0, 0, 0);
 
@@ -16,44 +18,44 @@ public sealed class SmartMenuLayoutTests
         var header = SmartMenuLayout.HeaderLine();
 
         Assert.Equal(
-            "No.    Vocabulary                                 Words  Success  Last practiced",
+            "No.    Vocabulary                              Words  Rate  Reps  Last practiced",
             header,
             StringComparer.Ordinal);
     }
 
     [Theory]
-    [InlineData(1, "greetings", 24, 0.85, "2026-12-20", "1      greetings                                  24     85%      2026-12-20")]
-    [InlineData(2, "numbers", 40, 0.0, null, "2      numbers                                    40     0%")]
-    [InlineData(3, "irregular verbs", 112, 0.41, "2026-12-22", "3      irregular verbs                            112    41%      2026-12-22")]
+    [InlineData(1, "greetings", 24, 0.85, 4, "2026-12-20", "1      greetings                               24     85%   4     2026-12-20")]
+    [InlineData(2, "numbers", 40, 0.0, 0, null, "2      numbers                                 40     0%    0")]
+    [InlineData(3, "irregular verbs", 112, 0.41, 2, "2026-12-22", "3      irregular verbs                         112    41%   2     2026-12-22")]
     public void RowLine_LayoutExampleRow_ReturnsAlignedColumnsWithoutTrailingSpaces(
-        int number, string name, int words, double rate, string? lastPracticed, string expected)
+        int number, string name, int words, double rate, int repetitions, string? lastPracticed, string expected)
     {
-        var line = SmartMenuLayout.RowLine(Vocabulary(number, name, words, rate, lastPracticed));
+        var line = SmartMenuLayout.RowLine(Vocabulary(number, name, words, rate, repetitions, lastPracticed));
 
         Assert.Equal(expected, line, StringComparer.Ordinal);
     }
 
     [Theory]
-    [InlineData(0.0, "1      cat                                        2      0%")]
-    [InlineData(0.796, "1      cat                                        2      79%")]
-    [InlineData(0.8, "1      cat                                        2      80%")]
-    [InlineData(0.9999, "1      cat                                        2      99%")]
-    [InlineData(0.7999999999999999, "1      cat                                        2      80%")]
-    [InlineData(1.0, "1      cat                                        2      100%")]
+    [InlineData(0.0, "1      cat                                     2      0%    4")]
+    [InlineData(0.796, "1      cat                                     2      79%   4")]
+    [InlineData(0.8, "1      cat                                     2      80%   4")]
+    [InlineData(0.9999, "1      cat                                     2      99%   4")]
+    [InlineData(0.7999999999999999, "1      cat                                     2      80%   4")]
+    [InlineData(1.0, "1      cat                                     2      100%  4")]
     public void RowLine_Rate_ShowsWholePercentRoundedDown(double rate, string expected)
     {
-        var line = SmartMenuLayout.RowLine(Vocabulary(1, "cat", 2, rate, null));
+        var line = SmartMenuLayout.RowLine(Vocabulary(1, "cat", 2, rate, 4, null));
 
         Assert.Equal(expected, line, StringComparer.Ordinal);
     }
 
     [Fact]
-    public void RowLine_FiveDigitNumberAndWordsWithFullRate_FillsTheirColumns()
+    public void RowLine_FiveDigitNumberAndWordsWithFullRateAndFourDigitRepetitions_FillsTheirColumns()
     {
-        var line = SmartMenuLayout.RowLine(Vocabulary(12345, "summer", 99999, 1.0, "2027-01-05"));
+        var line = SmartMenuLayout.RowLine(Vocabulary(12345, "summer", 99999, 1.0, 9999, "2027-01-05"));
 
         Assert.Equal(
-            "12345  summer                                     99999  100%     2027-01-05",
+            "12345  summer                                  99999  100%  9999  2027-01-05",
             line,
             StringComparer.Ordinal);
     }
@@ -65,10 +67,10 @@ public sealed class SmartMenuLayoutTests
         CultureInfo.CurrentCulture = CultureInfo.GetCultureInfo("fr-FR");
         try
         {
-            var line = SmartMenuLayout.RowLine(Vocabulary(1, "été", 24, 0.85, "2027-01-05"));
+            var line = SmartMenuLayout.RowLine(Vocabulary(1, "été", 24, 0.85, 4, "2027-01-05"));
 
             Assert.Equal(
-                "1      été                                        24     85%      2027-01-05",
+                "1      été                                     24     85%   4     2027-01-05",
                 line,
                 StringComparer.Ordinal);
         }
@@ -79,23 +81,23 @@ public sealed class SmartMenuLayoutTests
     }
 
     [Fact]
-    public void RowLine_NameOfFortyOneCharacters_KeepsWholeName()
+    public void RowLine_NameOfThirtyEightCharacters_KeepsWholeName()
     {
-        var line = SmartMenuLayout.RowLine(Vocabulary(1, "summer holiday words from french seasides", 24, 0.85, "2026-12-20"));
+        var line = SmartMenuLayout.RowLine(Vocabulary(1, "summer holiday words from french coast", 24, 0.85, 4, "2026-12-20"));
 
         Assert.Equal(
-            "1      summer holiday words from french seasides  24     85%      2026-12-20",
+            "1      summer holiday words from french coast  24     85%   4     2026-12-20",
             line,
             StringComparer.Ordinal);
     }
 
     [Fact]
-    public void RowLine_NameOfFortyTwoCharacters_CutsToFortyPlusEllipsis()
+    public void RowLine_NameOfThirtyNineCharacters_CutsToThirtySevenPlusEllipsis()
     {
-        var line = SmartMenuLayout.RowLine(Vocabulary(1, "summer holiday words from the french coast", 24, 0.85, "2026-12-20"));
+        var line = SmartMenuLayout.RowLine(Vocabulary(1, "summer holiday words from french shores", 24, 0.85, 4, "2026-12-20"));
 
         Assert.Equal(
-            "1      summer holiday words from the french coa…  24     85%      2026-12-20",
+            "1      summer holiday words from french shor…  24     85%   4     2026-12-20",
             line,
             StringComparer.Ordinal);
     }
@@ -103,34 +105,34 @@ public sealed class SmartMenuLayoutTests
     [Fact]
     public void RowLine_DecomposedShortName_PadsByUserPerceivedCharacters()
     {
-        var line = SmartMenuLayout.RowLine(Vocabulary(1, "e\u0301te\u0301", 24, 0.85, "2026-12-20"));
+        var line = SmartMenuLayout.RowLine(Vocabulary(1, "e\u0301te\u0301", 24, 0.85, 4, "2026-12-20"));
 
         Assert.Equal(
-            "1      e\u0301te\u0301                                        24     85%      2026-12-20",
+            "1      e\u0301te\u0301                                     24     85%   4     2026-12-20",
             line,
             StringComparer.Ordinal);
     }
 
     [Fact]
-    public void RowLine_DecomposedNameOfFortyOneUserPerceivedCharacters_KeepsWholeName()
+    public void RowLine_DecomposedNameOfThirtyEightUserPerceivedCharacters_KeepsWholeName()
     {
         var line = SmartMenuLayout.RowLine(
-            Vocabulary(1, "summer holiday words from french e\u0301te\u0301 days", 24, 0.85, "2026-12-20"));
+            Vocabulary(1, "summer holiday words in my french e\u0301te\u0301s", 24, 0.85, 4, "2026-12-20"));
 
         Assert.Equal(
-            "1      summer holiday words from french e\u0301te\u0301 days  24     85%      2026-12-20",
+            "1      summer holiday words in my french e\u0301te\u0301s  24     85%   4     2026-12-20",
             line,
             StringComparer.Ordinal);
     }
 
     [Fact]
-    public void RowLine_DecomposedNameOfFortyTwoUserPerceivedCharacters_CutsToFortyPlusEllipsis()
+    public void RowLine_DecomposedNameOfThirtyNineUserPerceivedCharacters_CutsToThirtySevenPlusEllipsis()
     {
         var line = SmartMenuLayout.RowLine(
-            Vocabulary(1, "summer holiday words from french e\u0301te\u0301s days", 24, 0.85, "2026-12-20"));
+            Vocabulary(1, "summer holiday words for my french e\u0301te\u0301s", 24, 0.85, 4, "2026-12-20"));
 
         Assert.Equal(
-            "1      summer holiday words from french e\u0301te\u0301s da…  24     85%      2026-12-20",
+            "1      summer holiday words for my french e\u0301t…  24     85%   4     2026-12-20",
             line,
             StringComparer.Ordinal);
     }
@@ -138,18 +140,18 @@ public sealed class SmartMenuLayoutTests
     [Fact]
     public void Render_LayoutExample_ReturnsExampleScreenLines()
     {
-        var lines = SmartMenuLayout.Render(LayoutExampleMenu(), 0, DefaultSuccessRate, LayoutExampleTotals, []);
+        var lines = SmartMenuLayout.Render(LayoutExampleMenu(), 0, DefaultThresholds, LayoutExampleTotals, []);
 
         AssertTexts(
             [
                 "WELCOME TO VOCABDRILL!",
                 "",
-                "No.    Vocabulary                                 Words  Success  Last practiced",
+                "No.    Vocabulary                              Words  Rate  Reps  Last practiced",
                 "________________________________________________________________________________",
-                "1      greetings                                  24     85%      2026-12-20",
-                "2      numbers                                    40     0%",
+                "1      greetings                               24     85%   4     2026-12-20",
+                "2      numbers                                 40     0%    0",
                 "================================== 1. FRENCH ===================================",
-                "3      irregular verbs                            112    41%      2026-12-22",
+                "3      irregular verbs                         112    41%   2     2026-12-22",
                 "================================= 2. COMBINED ==================================",
                 "",
                 "Today practice time: 35 minutes",
@@ -162,9 +164,9 @@ public sealed class SmartMenuLayoutTests
     }
 
     [Fact]
-    public void Render_LayoutExample_MarksOnlyRowsAtOrAboveThresholdAsSuccess()
+    public void Render_LayoutExample_MarksOnlyRowAboveBothThresholdsAsSuccess()
     {
-        var lines = SmartMenuLayout.Render(LayoutExampleMenu(), 0, DefaultSuccessRate, LayoutExampleTotals, []);
+        var lines = SmartMenuLayout.Render(LayoutExampleMenu(), 0, DefaultThresholds, LayoutExampleTotals, []);
 
         Assert.Equal(
             [false, false, false, false, true, false, false, false, false, false, false, false, false, false, false],
@@ -172,21 +174,14 @@ public sealed class SmartMenuLayoutTests
     }
 
     [Theory]
-    [InlineData(0.8, 80, true)]
-    [InlineData(0.7999, 80, false)]
-    [InlineData(0.85, 80, true)]
-    [InlineData(0.0, 0, true)]
-    [InlineData(1.0, 100, true)]
-    [InlineData(0.9999, 100, false)]
-    [InlineData(0.0, 1, false)]
-    [InlineData(0.7999999999999999, 80, true)]
-    [InlineData(0.39999999999999997, 40, true)]
-    public void Render_RateAroundThreshold_MarksRowSuccessOnlyAtOrAboveThreshold(
-        double rate, int successRateForSuccess, bool expected)
+    [InlineData(1.0, 4, true)]
+    [InlineData(1.0, 3, false)]
+    [InlineData(0.8, 4, false)]
+    public void Render_RateAndRepetitions_MarksRowSuccessOnlyAboveBothThresholds(double rate, int repetitions, bool expected)
     {
-        var menu = new SmartMenu([Vocabulary(1, "cat", 2, rate, null)]);
+        var menu = new SmartMenu([Vocabulary(1, "cat", 2, rate, repetitions, null)]);
 
-        var lines = SmartMenuLayout.Render(menu, 0, successRateForSuccess, NoPractice, []);
+        var lines = SmartMenuLayout.Render(menu, 0, DefaultThresholds, NoPractice, []);
 
         var row = Assert.Single(lines, line => line.Text.StartsWith("1      cat", StringComparison.Ordinal));
         Assert.Equal(expected, row.Success);
@@ -195,13 +190,13 @@ public sealed class SmartMenuLayoutTests
     [Fact]
     public void Render_NoEntries_ShowsNoVocabulariesMessageInListAreaWithoutPageLine()
     {
-        var lines = SmartMenuLayout.Render(new SmartMenu([]), 0, DefaultSuccessRate, NoPractice, []);
+        var lines = SmartMenuLayout.Render(new SmartMenu([]), 0, DefaultThresholds, NoPractice, []);
 
         AssertTexts(
             [
                 "WELCOME TO VOCABDRILL!",
                 "",
-                "No.    Vocabulary                                 Words  Success  Last practiced",
+                "No.    Vocabulary                              Words  Rate  Reps  Last practiced",
                 "________________________________________________________________________________",
                 "No vocabularies found. Add .txt files to the content folder.",
                 "",
@@ -215,9 +210,9 @@ public sealed class SmartMenuLayoutTests
     }
 
     [Fact]
-    public void Render_NoEntriesWithZeroThreshold_MarksNoLineAsSuccess()
+    public void Render_NoEntriesWithZeroThresholds_MarksNoLineAsSuccess()
     {
-        var lines = SmartMenuLayout.Render(new SmartMenu([]), 0, 0, NoPractice, []);
+        var lines = SmartMenuLayout.Render(new SmartMenu([]), 0, ZeroThresholds, NoPractice, []);
 
         Assert.All(lines, line => Assert.False(line.Success));
     }
@@ -227,13 +222,13 @@ public sealed class SmartMenuLayoutTests
     {
         var menu = new SmartMenu([Category(1, "French", isCollapsed: true), Category(2, "Travel", isCollapsed: true)]);
 
-        var lines = SmartMenuLayout.Render(menu, 0, DefaultSuccessRate, NoPractice, []);
+        var lines = SmartMenuLayout.Render(menu, 0, DefaultThresholds, NoPractice, []);
 
         AssertTexts(
             [
                 "WELCOME TO VOCABDRILL!",
                 "",
-                "No.    Vocabulary                                 Words  Success  Last practiced",
+                "No.    Vocabulary                              Words  Rate  Reps  Last practiced",
                 "________________________________________________________________________________",
                 "================================== 1. FRENCH ===================================",
                 "================================== 2. TRAVEL ===================================",
@@ -253,10 +248,10 @@ public sealed class SmartMenuLayoutTests
         var menu = new SmartMenu(
         [
             Category(1, "vocabulary of the french seaside villages and the long summer holiday words"),
-            Vocabulary(1, "cat", 2, 0.0, null),
+            Vocabulary(1, "cat", 2, 0.0, 4, null),
         ]);
 
-        var lines = SmartMenuLayout.Render(menu, 0, DefaultSuccessRate, NoPractice, []);
+        var lines = SmartMenuLayout.Render(menu, 0, DefaultThresholds, NoPractice, []);
 
         Assert.Equal(
             "== 1. VOCABULARY OF THE FRENCH SEASIDE VILLAGES AND THE LONG SUMMER HOLIDAY … ==",
@@ -267,12 +262,12 @@ public sealed class SmartMenuLayoutTests
     [Fact]
     public void Render_TwoMessages_ShowsMessagesFirstInGivenOrder()
     {
-        var menu = new SmartMenu([Vocabulary(1, "cat", 2, 0.85, null)]);
+        var menu = new SmartMenu([Vocabulary(1, "cat", 2, 0.85, 4, null)]);
 
         var lines = SmartMenuLayout.Render(
             menu,
             0,
-            DefaultSuccessRate,
+            DefaultThresholds,
             NoPractice,
             ["French/food.txt: The file is empty.", "Please widen the window to at least 80 columns."]);
 
@@ -282,9 +277,9 @@ public sealed class SmartMenuLayoutTests
                 "Please widen the window to at least 80 columns.",
                 "WELCOME TO VOCABDRILL!",
                 "",
-                "No.    Vocabulary                                 Words  Success  Last practiced",
+                "No.    Vocabulary                              Words  Rate  Reps  Last practiced",
                 "________________________________________________________________________________",
-                "1      cat                                        2      85%",
+                "1      cat                                     2      85%   4",
                 "",
                 "Today practice time: 0 minutes",
                 "Week practice time: 0 minutes",
@@ -298,12 +293,12 @@ public sealed class SmartMenuLayoutTests
     [Fact]
     public void Render_TwoMessages_DoesNotMarkMessagesAsSuccess()
     {
-        var menu = new SmartMenu([Vocabulary(1, "cat", 2, 0.85, null)]);
+        var menu = new SmartMenu([Vocabulary(1, "cat", 2, 0.85, 4, null)]);
 
         var lines = SmartMenuLayout.Render(
             menu,
             0,
-            DefaultSuccessRate,
+            DefaultThresholds,
             NoPractice,
             ["French/food.txt: The file is empty.", "Please widen the window to at least 80 columns."]);
 
@@ -317,9 +312,9 @@ public sealed class SmartMenuLayoutTests
     public void Render_PracticeTotals_ShowsTodayWeekAndTotalLinesInOrderBeforeCommandsLine(
         long todaySeconds, long weekSeconds, long totalSeconds, string today, string week, string total)
     {
-        var menu = new SmartMenu([Vocabulary(1, "cat", 2, 0.0, null)]);
+        var menu = new SmartMenu([Vocabulary(1, "cat", 2, 0.0, 4, null)]);
 
-        var lines = SmartMenuLayout.Render(menu, 0, DefaultSuccessRate, new PracticeTotals(todaySeconds, weekSeconds, totalSeconds), []);
+        var lines = SmartMenuLayout.Render(menu, 0, DefaultThresholds, new PracticeTotals(todaySeconds, weekSeconds, totalSeconds), []);
 
         AssertTexts(
             [
@@ -336,7 +331,7 @@ public sealed class SmartMenuLayoutTests
     [Fact]
     public void Render_SecondOfTwoPages_EndsWithCommandsLineAfterTotalPracticeTime()
     {
-        var lines = SmartMenuLayout.Render(new SmartMenu([.. Lessons(101)]), 1, DefaultSuccessRate, NoPractice, []);
+        var lines = SmartMenuLayout.Render(new SmartMenu([.. Lessons(101)]), 1, DefaultThresholds, NoPractice, []);
 
         AssertTexts(
             [
@@ -348,11 +343,11 @@ public sealed class SmartMenuLayoutTests
     }
 
     [Fact]
-    public void Render_RowsAtOrAboveZeroThreshold_DoesNotMarkCommandsLineAsSuccess()
+    public void Render_RowAboveZeroThresholds_DoesNotMarkCommandsLineAsSuccess()
     {
-        var menu = new SmartMenu([Vocabulary(1, "cat", 2, 1.0, null)]);
+        var menu = new SmartMenu([Vocabulary(1, "cat", 2, 1.0, 4, null)]);
 
-        var lines = SmartMenuLayout.Render(menu, 0, 0, NoPractice, []);
+        var lines = SmartMenuLayout.Render(menu, 0, ZeroThresholds, NoPractice, []);
 
         var commands = Assert.Single(
             lines,
@@ -361,11 +356,11 @@ public sealed class SmartMenuLayoutTests
     }
 
     [Fact]
-    public void Render_RowsAtOrAboveZeroThreshold_PutsPlainEmptyLineBetweenTotalTimeAndCommandsLines()
+    public void Render_RowAboveZeroThresholds_PutsPlainEmptyLineBetweenTotalTimeAndCommandsLines()
     {
-        var menu = new SmartMenu([Vocabulary(1, "cat", 2, 1.0, null)]);
+        var menu = new SmartMenu([Vocabulary(1, "cat", 2, 1.0, 4, null)]);
 
-        var lines = SmartMenuLayout.Render(menu, 0, 0, NoPractice, []);
+        var lines = SmartMenuLayout.Render(menu, 0, ZeroThresholds, NoPractice, []);
 
         var commandsIndex = lines.ToList().FindIndex(
             line => string.Equals(line.Text, "Commands: -s statistics, -t toggle category, -c new practice", StringComparison.Ordinal));
@@ -380,19 +375,19 @@ public sealed class SmartMenuLayoutTests
         var menu = new SmartMenu(
         [
             Category(1, "French"),
-            Vocabulary(1, "food", 35, 0.5, "2026-12-21"),
+            Vocabulary(1, "food", 35, 0.5, 3, "2026-12-21"),
             new SmartMenuEntry.Category(2, 2, "Combined", IsCombined: true, IsCollapsed: false),
-            new SmartMenuEntry.Vocabulary(2, 7, "hard words", IsCombined: true, new VocabularySummary(20, 0.3, new DateOnly(2026, 12, 22))),
+            new SmartMenuEntry.Vocabulary(2, 7, "hard words", IsCombined: true, new VocabularySummary(20, 0.3, 0, new DateOnly(2026, 12, 22))),
         ]);
 
-        var lines = SmartMenuLayout.Render(menu, 0, DefaultSuccessRate, NoPractice, []);
+        var lines = SmartMenuLayout.Render(menu, 0, DefaultThresholds, NoPractice, []);
 
         AssertTexts(
             [
                 "================================== 1. FRENCH ===================================",
-                "1      food                                       35     50%      2026-12-21",
+                "1      food                                    35     50%   3     2026-12-21",
                 "================================= 2. COMBINED ==================================",
-                "2      hard words                                 20     30%      2026-12-22",
+                "2      hard words                              20     30%   0     2026-12-22",
             ],
             [.. lines.Skip(4).Take(4)]);
     }
@@ -428,11 +423,11 @@ public sealed class SmartMenuLayoutTests
     [Fact]
     public void Render_FirstOfThreePages_ShowsVocabulariesOneToHundredThenFirstPageLine()
     {
-        var lines = SmartMenuLayout.Render(new SmartMenu([.. Lessons(250)]), 0, DefaultSuccessRate, NoPractice, []);
+        var lines = SmartMenuLayout.Render(new SmartMenu([.. Lessons(250)]), 0, DefaultThresholds, NoPractice, []);
 
         Assert.Equal(111, lines.Count);
-        Assert.Equal("1      lesson 1                                   10     0%", lines[4].Text, StringComparer.Ordinal);
-        Assert.Equal("100    lesson 100                                 10     0%", lines[103].Text, StringComparer.Ordinal);
+        Assert.Equal("1      lesson 1                                10     0%    0", lines[4].Text, StringComparer.Ordinal);
+        Assert.Equal("100    lesson 100                              10     0%    0", lines[103].Text, StringComparer.Ordinal);
         Assert.Equal("1–100 of 250. Press → for the next page.", lines[104].Text, StringComparer.Ordinal);
         Assert.Equal("", lines[105].Text, StringComparer.Ordinal);
         Assert.Equal("Today practice time: 0 minutes", lines[106].Text, StringComparer.Ordinal);
@@ -441,11 +436,11 @@ public sealed class SmartMenuLayoutTests
     [Fact]
     public void Render_MiddleOfThreePages_ShowsVocabulariesHundredOneToTwoHundredThenMiddlePageLine()
     {
-        var lines = SmartMenuLayout.Render(new SmartMenu([.. Lessons(250)]), 1, DefaultSuccessRate, NoPractice, []);
+        var lines = SmartMenuLayout.Render(new SmartMenu([.. Lessons(250)]), 1, DefaultThresholds, NoPractice, []);
 
         Assert.Equal(111, lines.Count);
-        Assert.Equal("101    lesson 101                                 10     0%", lines[4].Text, StringComparer.Ordinal);
-        Assert.Equal("200    lesson 200                                 10     0%", lines[103].Text, StringComparer.Ordinal);
+        Assert.Equal("101    lesson 101                              10     0%    0", lines[4].Text, StringComparer.Ordinal);
+        Assert.Equal("200    lesson 200                              10     0%    0", lines[103].Text, StringComparer.Ordinal);
         Assert.Equal(
             "101–200 of 250. Press ← for the previous page, → for the next page.",
             lines[104].Text,
@@ -455,21 +450,21 @@ public sealed class SmartMenuLayoutTests
     [Fact]
     public void Render_LastOfThreePages_ShowsRemainingVocabulariesThenLastPageLine()
     {
-        var lines = SmartMenuLayout.Render(new SmartMenu([.. Lessons(250)]), 2, DefaultSuccessRate, NoPractice, []);
+        var lines = SmartMenuLayout.Render(new SmartMenu([.. Lessons(250)]), 2, DefaultThresholds, NoPractice, []);
 
         Assert.Equal(61, lines.Count);
-        Assert.Equal("201    lesson 201                                 10     0%", lines[4].Text, StringComparer.Ordinal);
-        Assert.Equal("250    lesson 250                                 10     0%", lines[53].Text, StringComparer.Ordinal);
+        Assert.Equal("201    lesson 201                              10     0%    0", lines[4].Text, StringComparer.Ordinal);
+        Assert.Equal("250    lesson 250                              10     0%    0", lines[53].Text, StringComparer.Ordinal);
         Assert.Equal("201–250 of 250. Press ← for the previous page.", lines[54].Text, StringComparer.Ordinal);
     }
 
     [Fact]
     public void Render_ExactlyHundredVocabularies_ShowsNoPageLine()
     {
-        var lines = SmartMenuLayout.Render(new SmartMenu([.. Lessons(100)]), 0, DefaultSuccessRate, NoPractice, []);
+        var lines = SmartMenuLayout.Render(new SmartMenu([.. Lessons(100)]), 0, DefaultThresholds, NoPractice, []);
 
         Assert.Equal(110, lines.Count);
-        Assert.Equal("100    lesson 100                                 10     0%", lines[103].Text, StringComparer.Ordinal);
+        Assert.Equal("100    lesson 100                              10     0%    0", lines[103].Text, StringComparer.Ordinal);
         Assert.Equal("", lines[104].Text, StringComparer.Ordinal);
     }
 
@@ -483,17 +478,17 @@ public sealed class SmartMenuLayoutTests
             .. Lessons(99, 102),
         ]);
 
-        var lines = SmartMenuLayout.Render(menu, 1, DefaultSuccessRate, NoPractice, []);
+        var lines = SmartMenuLayout.Render(menu, 1, DefaultThresholds, NoPractice, []);
 
         AssertTexts(
             [
                 "WELCOME TO VOCABDRILL!",
                 "",
-                "No.    Vocabulary                                 Words  Success  Last practiced",
+                "No.    Vocabulary                              Words  Rate  Reps  Last practiced",
                 "________________________________________________________________________________",
                 "================================== 1. FRENCH ===================================",
-                "101    lesson 101                                 10     0%",
-                "102    lesson 102                                 10     0%",
+                "101    lesson 101                              10     0%    0",
+                "102    lesson 102                              10     0%    0",
                 "101–102 of 102. Press ← for the previous page.",
                 "",
                 "Today practice time: 0 minutes",
@@ -515,13 +510,13 @@ public sealed class SmartMenuLayoutTests
             .. Lessons(101, 102),
         ]);
 
-        var lines = SmartMenuLayout.Render(menu, 1, DefaultSuccessRate, NoPractice, []);
+        var lines = SmartMenuLayout.Render(menu, 1, DefaultThresholds, NoPractice, []);
 
         AssertTexts(
             [
                 "================================== 1. FRENCH ===================================",
-                "101    lesson 101                                 10     0%",
-                "102    lesson 102                                 10     0%",
+                "101    lesson 101                              10     0%    0",
+                "102    lesson 102                              10     0%    0",
                 "101–102 of 102. Press ← for the previous page.",
             ],
             [.. lines.Skip(4).Take(4)]);
@@ -530,12 +525,12 @@ public sealed class SmartMenuLayoutTests
     [Fact]
     public void Render_VocabulariesWithoutCategoryOnNextPage_ShowNoSeparator()
     {
-        var lines = SmartMenuLayout.Render(new SmartMenu([.. Lessons(102)]), 1, DefaultSuccessRate, NoPractice, []);
+        var lines = SmartMenuLayout.Render(new SmartMenu([.. Lessons(102)]), 1, DefaultThresholds, NoPractice, []);
 
         AssertTexts(
             [
-                "101    lesson 101                                 10     0%",
-                "102    lesson 102                                 10     0%",
+                "101    lesson 101                              10     0%    0",
+                "102    lesson 102                              10     0%    0",
                 "101–102 of 102. Press ← for the previous page.",
             ],
             [.. lines.Skip(4).Take(3)]);
@@ -544,11 +539,11 @@ public sealed class SmartMenuLayoutTests
     [Fact]
     public void Render_CollapsedCategoryAfterHundredthVocabulary_EndsFirstPageAfterRowHundred()
     {
-        var lines = SmartMenuLayout.Render(CollapsedCategoryAtPageBreak(), 0, DefaultSuccessRate, NoPractice, []);
+        var lines = SmartMenuLayout.Render(CollapsedCategoryAtPageBreak(), 0, DefaultThresholds, NoPractice, []);
 
         AssertTexts(
             [
-                "100    lesson 100                                 10     0%",
+                "100    lesson 100                              10     0%    0",
                 "================================== 1. FRENCH ===================================",
                 "1–100 of 101. Press → for the next page.",
             ],
@@ -558,16 +553,16 @@ public sealed class SmartMenuLayoutTests
     [Fact]
     public void Render_CollapsedCategoryAfterHundredthVocabulary_IsNotShownOnSecondPage()
     {
-        var lines = SmartMenuLayout.Render(CollapsedCategoryAtPageBreak(), 1, DefaultSuccessRate, NoPractice, []);
+        var lines = SmartMenuLayout.Render(CollapsedCategoryAtPageBreak(), 1, DefaultThresholds, NoPractice, []);
 
         AssertTexts(
             [
                 "WELCOME TO VOCABDRILL!",
                 "",
-                "No.    Vocabulary                                 Words  Success  Last practiced",
+                "No.    Vocabulary                              Words  Rate  Reps  Last practiced",
                 "________________________________________________________________________________",
                 "================================== 2. TRAVEL ===================================",
-                "101    lesson 101                                 10     0%",
+                "101    lesson 101                              10     0%    0",
                 "101–101 of 101. Press ← for the previous page.",
                 "",
                 "Today practice time: 0 minutes",
@@ -582,14 +577,14 @@ public sealed class SmartMenuLayoutTests
     [Fact]
     public void Render_CollapsedCategoryAfterHundredFiftiethVocabulary_ShowsSeparatorAfterRowHundredFiftyOnSecondPage()
     {
-        var lines = SmartMenuLayout.Render(CollapsedCategoryOnSecondPage(), 1, DefaultSuccessRate, NoPractice, []);
+        var lines = SmartMenuLayout.Render(CollapsedCategoryOnSecondPage(), 1, DefaultThresholds, NoPractice, []);
 
         AssertTexts(
             [
-                "150    lesson 150                                 10     0%",
+                "150    lesson 150                              10     0%    0",
                 "================================== 1. FRENCH ===================================",
                 "================================== 2. TRAVEL ===================================",
-                "151    lesson 151                                 10     0%",
+                "151    lesson 151                              10     0%    0",
             ],
             [.. lines.Skip(53).Take(4)]);
     }
@@ -597,11 +592,11 @@ public sealed class SmartMenuLayoutTests
     [Fact]
     public void Render_CollapsedCategoryAfterHundredFiftiethVocabulary_IsNotShownOnFirstPage()
     {
-        var lines = SmartMenuLayout.Render(CollapsedCategoryOnSecondPage(), 0, DefaultSuccessRate, NoPractice, []);
+        var lines = SmartMenuLayout.Render(CollapsedCategoryOnSecondPage(), 0, DefaultThresholds, NoPractice, []);
 
         AssertTexts(
             [
-                "100    lesson 100                                 10     0%",
+                "100    lesson 100                              10     0%    0",
                 "1–100 of 160. Press → for the next page.",
             ],
             [.. lines.Skip(103).Take(2)]);
@@ -617,11 +612,11 @@ public sealed class SmartMenuLayoutTests
             .. Lessons(101, 102),
         ]);
 
-        var lines = SmartMenuLayout.Render(menu, 0, DefaultSuccessRate, NoPractice, []);
+        var lines = SmartMenuLayout.Render(menu, 0, DefaultThresholds, NoPractice, []);
 
         AssertTexts(
             [
-                "100    lesson 100                                 10     0%",
+                "100    lesson 100                              10     0%    0",
                 "1–100 of 102. Press → for the next page.",
             ],
             [.. lines.Skip(103).Take(2)]);
@@ -630,12 +625,12 @@ public sealed class SmartMenuLayoutTests
     [Fact]
     public void Render_CollapsedCategoryFirstWithMoreThanHundredVocabulariesAfter_ShowsSeparatorFirstOnFirstPage()
     {
-        var lines = SmartMenuLayout.Render(CollapsedCategoryFirst(), 0, DefaultSuccessRate, NoPractice, []);
+        var lines = SmartMenuLayout.Render(CollapsedCategoryFirst(), 0, DefaultThresholds, NoPractice, []);
 
         AssertTexts(
             [
                 "================================== 1. FRENCH ===================================",
-                "1      lesson 1                                   10     0%",
+                "1      lesson 1                                10     0%    0",
             ],
             [.. lines.Skip(4).Take(2)]);
     }
@@ -646,10 +641,10 @@ public sealed class SmartMenuLayoutTests
     private static SmartMenu LayoutExampleMenu() =>
         new(
         [
-            Vocabulary(1, "greetings", 24, 0.85, "2026-12-20"),
-            Vocabulary(2, "numbers", 40, 0.0, null),
+            Vocabulary(1, "greetings", 24, 0.85, 4, "2026-12-20"),
+            Vocabulary(2, "numbers", 40, 0.0, 0, null),
             Category(1, "French"),
-            Vocabulary(3, "irregular verbs", 112, 0.41, "2026-12-22"),
+            Vocabulary(3, "irregular verbs", 112, 0.41, 2, "2026-12-22"),
             new SmartMenuEntry.Category(2, 2, "Combined", IsCombined: true, IsCollapsed: true),
         ]);
 
@@ -681,12 +676,12 @@ public sealed class SmartMenuLayoutTests
     private static IEnumerable<SmartMenuEntry> Lessons(int count) => Lessons(1, count);
 
     private static IEnumerable<SmartMenuEntry> Lessons(int first, int last) =>
-        Enumerable.Range(first, last - first + 1).Select(number => (SmartMenuEntry)Vocabulary(number, $"lesson {number}", 10, 0.0, null));
+        Enumerable.Range(first, last - first + 1).Select(number => (SmartMenuEntry)Vocabulary(number, $"lesson {number}", 10, 0.0, 0, null));
 
     private static SmartMenuEntry.Category Category(int number, string name, bool isCollapsed = false) =>
         new(number, number, name, IsCombined: false, isCollapsed);
 
-    private static SmartMenuEntry.Vocabulary Vocabulary(int number, string name, int words, double rate, string? lastPracticed) =>
+    private static SmartMenuEntry.Vocabulary Vocabulary(int number, string name, int words, double rate, int repetitions, string? lastPracticed) =>
         new(
             number,
             number,
@@ -695,5 +690,6 @@ public sealed class SmartMenuLayoutTests
             new VocabularySummary(
                 words,
                 rate,
+                repetitions,
                 lastPracticed is null ? null : DateOnly.ParseExact(lastPracticed, "yyyy-MM-dd", CultureInfo.InvariantCulture)));
 }

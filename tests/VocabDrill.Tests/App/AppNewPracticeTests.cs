@@ -58,7 +58,7 @@ public sealed class AppNewPracticeTests : IDisposable
         CreateApp().Run();
 
         Assert.Contains(
-            SmartMenuOpening("1      animals" + Spaces(36) + "2      0%") + "\n" + NoPracticeTimes + SmartCommands + SmartPrompt
+            SmartMenuOpening("1      animals" + Spaces(33) + "2      0%    0") + "\n" + NoPracticeTimes + SmartCommands + SmartPrompt
             + command + "\n\n" + CriteriaList + CriterionPrompt,
             _terminal.Output,
             StringComparison.Ordinal);
@@ -579,7 +579,7 @@ public sealed class AppNewPracticeTests : IDisposable
         CreateApp().Run();
 
         Assert.EndsWith(
-            prompt + SmartMenuOpening("1      animals" + Spaces(36) + "2      0%") + "\n" + NoPracticeTimes + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
+            prompt + SmartMenuOpening("1      animals" + Spaces(33) + "2      0%    0") + "\n" + NoPracticeTimes + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
             _terminal.Output,
             StringComparison.Ordinal);
     }

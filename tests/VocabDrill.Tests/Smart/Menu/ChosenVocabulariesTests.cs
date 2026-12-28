@@ -2,7 +2,7 @@ namespace VocabDrill.Tests;
 
 public sealed class ChosenVocabulariesTests
 {
-    private static readonly VocabularySummary Summary = new(10, 0.0, null);
+    private static readonly VocabularySummary Summary = new(10, 0.0, 0, null);
 
     [Theory]
     [InlineData("1, 3", new long[] { 101, 103 })]

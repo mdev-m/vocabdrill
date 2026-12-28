@@ -18,7 +18,7 @@ public sealed class AppModeTests : IDisposable
 
     private static readonly string FileHeader = "No.    File name" + Spaces(46) + "Words  Completions";
 
-    private static readonly string AnimalsRow = "1      animals" + Spaces(36) + "2      0%";
+    private static readonly string AnimalsRow = "1      animals" + Spaces(33) + "2      0%    0";
 
     private static readonly string SmartAnimalsMenu = SmartMenuOpening(AnimalsRow) + "\n" + NoPracticeTimes + SmartCommands + SmartPrompt;
 
@@ -244,7 +244,7 @@ public sealed class AppModeTests : IDisposable
             SmartMenuOpening(
                 AnimalsRow,
                 CategorySeparator(1, "FRENCH"),
-                "2      food" + Spaces(39) + "1      0%")
+                "2      food" + Spaces(36) + "1      0%    0")
             + "\n"
             + NoPracticeTimes
             + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
@@ -323,7 +323,7 @@ public sealed class AppModeTests : IDisposable
         CreateApp().Run();
 
         Assert.Contains(
-            SmartPrompt + SmartMenuOpening(AnimalsRow, "2      birds" + Spaces(38) + "1      0%"),
+            SmartPrompt + SmartMenuOpening(AnimalsRow, "2      birds" + Spaces(35) + "1      0%    0"),
             _terminal.Output,
             StringComparison.Ordinal);
     }
@@ -442,7 +442,7 @@ public sealed class AppModeTests : IDisposable
 
         Assert.EndsWith(
             SmartPrompt
-            + SmartMenuOpening("101    file101" + Spaces(36) + "1      0%", LastPageLine)
+            + SmartMenuOpening("101    file101" + Spaces(33) + "1      0%    0", LastPageLine)
             + "\n"
             + NoPracticeTimes
             + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
@@ -461,7 +461,7 @@ public sealed class AppModeTests : IDisposable
 
         var lastScreen = LastMenuScreen();
         Assert.StartsWith(Welcome + "\n", lastScreen, StringComparison.Ordinal);
-        Assert.Contains("\n1      file001" + Spaces(36) + "1      0%\n", lastScreen, StringComparison.Ordinal);
+        Assert.Contains("\n1      file001" + Spaces(33) + "1      0%    0\n", lastScreen, StringComparison.Ordinal);
         Assert.EndsWith(
             FirstPageLine + "\n\n" + NoPracticeTimes + SmartCommands + SmartPrompt + QuitAnswered + ExitSequence,
             lastScreen,

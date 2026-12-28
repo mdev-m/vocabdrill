@@ -1,6 +1,6 @@
 namespace VocabDrill;
 
-internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, SmartDatabase database, int successRateForSuccess, int sessionWordsAmount, PracticeLauncher launcher)
+internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, SmartDatabase database, SuccessThresholds thresholds, int sessionWordsAmount, PracticeLauncher launcher)
     : PagedMenuScreen(services, chrome, Messages.SmartMenuPrompt, launcher)
 {
     private readonly SmartMenuRows _rows = new(database.Connection);
@@ -46,7 +46,7 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
         return SmartMenuLayout.Render(
             _menu,
             page,
-            successRateForSuccess,
+            thresholds,
             PracticeTotals(LoadStatistics()),
             [.. Chrome.MenuMessages(), .. errors.Select(error => Messages.SyncFileError(error.Path, error.Message))]);
     }
@@ -54,7 +54,7 @@ internal sealed class SmartMenuScreen(MenuServices services, MenuChrome chrome, 
     private void PracticeNew()
     {
         var rows = new SelectionPoolRows(database.Connection);
-        var questions = new NewPracticeQuestions(Services, _menu, successRateForSuccess, sessionWordsAmount);
+        var questions = new NewPracticeQuestions(Services, _menu, thresholds.SuccessRate, sessionWordsAmount);
         if (questions.AskTypes(PracticeTypes.Visible(rows.Load())) is not { } types)
         {
             Redraw(0);

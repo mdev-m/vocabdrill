@@ -110,7 +110,7 @@ Session
   int?   VocabularyId    // the practiced vocabulary, or the combined vocabulary saved after it; null otherwise
 ```
 
-Counts, last practice dates, and success rates are computed from `ExerciseDay`; they are not stored.
+Counts, repetitions, last practice dates, and success rates are computed from `ExerciseDay`; they are not stored.
 
 ### S3.3 Opening, backup, recovery
 
@@ -168,6 +168,7 @@ A vocabulary whose file was not found is missing: hidden from the menu, its exer
 - The success rate of an exercise is `Correct / (Correct + Wrong)` over its last 30 dates in `ExerciseDay` (the 30 newest days on which it was practiced). An exercise without attempts has 0 %.
 - The success rate of a vocabulary is the mean success rate of its live exercises; a vocabulary without live exercises has 0 %.
 - A pronunciation exercise (§10.7) has only correct attempts, so its rate is 100 % after the first one.
+- The repetitions of an exercise are its correct attempts over all dates in `ExerciseDay`. The repetitions of a vocabulary are the smallest repetitions of its live exercises; a vocabulary without live exercises has 0.
 - On screen a rate is a whole percent, rounded down (`79.6` → `79%`); comparisons use the exact value.
 - Every answer in Smart mode adds 1 to `Correct` or `Wrong` of the exercise for today's local date right after the result line is printed. An answer after midnight counts for the new date.
 
@@ -184,12 +185,12 @@ A vocabulary whose file was not found is missing: hidden from the menu, its exer
 ```
 WELCOME TO VOCABDRILL!
 
-No.    Vocabulary                                 Words  Success  Last practiced
+No.    Vocabulary                              Words  Rate  Reps  Last practiced
 ________________________________________________________________________________
-1      greetings                                  24     85%      2026-12-20
-2      numbers                                    40     0%
+1      greetings                               24     85%   4     2026-12-20
+2      numbers                                 40     0%    0
 ================================== 1. FRENCH ===================================
-3      irregular verbs                            112    41%      2026-12-22
+3      irregular verbs                         112    41%   2     2026-12-22
 ================================= 2. COMBINED ==================================
 
 Today practice time: 35 minutes
@@ -203,14 +204,15 @@ Enter a vocabulary name or number, or command:
 | Column | Width | Content |
 |---|---|---|
 | No. | 5 | Vocabulary number |
-| Vocabulary | 41 | Vocabulary name, cut to 40 characters plus `…` |
+| Vocabulary | 38 | Vocabulary name, cut to 37 characters plus `…` |
 | Words | 5 | Number of live exercises |
-| Success | 7 | Success rate of the vocabulary (S5) |
+| Rate | 4 | Success rate of the vocabulary (S5) |
+| Reps | 4 | Repetitions of the vocabulary (S5) |
 | Last practiced | 14 | The newest date in `ExerciseDay` of its live exercises; empty when none |
 
 - The separator of a category holds `{n}. {NAME}`, where `{n}` numbers the shown categories from 1 in menu order; otherwise it is the separator of §9.2, with the whole `{n}. {NAME}` cut as the name is there. The combined category is named `COMBINED`.
 - Pages split by vocabulary number (§9.3). The separator of a collapsed category stays on the page of the vocabulary before it (page 1 when there is none).
-- A row is drawn in the Success color when its success rate ≥ SuccessRateForSuccess.
+- A row is drawn in the Success color when its success rate, as the whole percent shown, > SuccessRateForSuccess and its repetitions > RepetitionsForSuccess.
 - The line `Commands: -s statistics, -t toggle category, -c new practice` follows the practice time lines after an empty line, directly above the prompt.
 - No vocabularies: the list area shows `No vocabularies found. Add .txt files to the content folder.`
 - Today, week, and total practice time follow S12. Pages, F5 / Ctrl+R, and the other rules of §9.2, §9.3, and §9.5 hold.
@@ -369,7 +371,8 @@ New optional fields of `config.json` (§6.1), added at the end when missing:
 |---|---|---|---|
 | Mode | `"Simple"`, `"Smart"`, or `"Both"`, case-sensitive | `"Smart"` | S2 |
 | SessionWordsAmount | integer, 1–999 | `20` | Default number of words of a new practice (S8.1) |
-| SuccessRateForSuccess | integer, 0–100 | `80` | A smart menu row is shown in the Success color, and an exercise is known, when its success rate ≥ this percent |
+| SuccessRateForSuccess | integer, 0–100 | `80` | An exercise is known when its success rate ≥ this percent; a smart menu row is shown in the Success color when its success rate > this percent and its repetitions > RepetitionsForSuccess, so with `100` no row is |
+| RepetitionsForSuccess | integer, 0–99 | `3` | A smart menu row is shown in the Success color when its repetitions > this value and its success rate > SuccessRateForSuccess |
 
 The demo config of the release archive sets `"Mode": "Both"`.
 
@@ -380,7 +383,7 @@ The demo config of the release archive sets `"Mode": "Both"`.
 | ModeScreen | The mode screen and its input (S2.2). |
 | Database | Opens, checks, backs up, recovers, and migrates the database; repositories for its tables (S3). |
 | ContentSync | Syncs content files into the database (S4). |
-| SuccessRates | Success rates of exercises and vocabularies (S5). |
+| SuccessRates | Success rates and repetitions of exercises and vocabularies (S5). |
 | SmartMenuBuilder | Rows, categories, pages, and input resolution of the smart menu (S6). |
 | ExerciseSelector | Criteria for each type and selection of a new practice (S9). |
 | TypeShares | Visible types; parses type shares and splits words by type (S10). |
@@ -512,3 +515,14 @@ Quotas: 8 weakest, 6 not practiced for long, 4 new, 2 known. The pool has 2 new 
 | 4 Days, 4 Fruits, 2 Rooms | `Days and Fruits Combined 1` |
 | 2 each from 10 vocabularies (10 % each) | `Combined 1` |
 | `Rooms Combined 1` and `Rooms Combined 3` exist; 17 Rooms, 3 Fruits | `Rooms Combined 4` |
+
+### S17.8 Repetitions and the Success color (SuccessRateForSuccess = 80, RepetitionsForSuccess = 3)
+
+| Correct attempts of the live exercises | Success rate | Repetitions | Success color |
+|---|---|---|---|
+| 2, 3, 2 | 100 % | 2 | no |
+| 4, 4, 4 | 100 % | 4 | yes |
+| 3, 3, 3 | 100 % | 3 | no |
+| 4, 4, 4 | 80 % | 4 | no |
+| 5, 5, 4 | 81 % | 4 | yes |
+| 5, 5, 0 (a word added to the file) | 66 % | 0 | no |

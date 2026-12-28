@@ -17,7 +17,8 @@ public sealed class DefaultsTests
         "  \"AutoTips\": false,\n" +
         "  \"Mode\": \"Smart\",\n" +
         "  \"SessionWordsAmount\": 20,\n" +
-        "  \"SuccessRateForSuccess\": 80\n" +
+        "  \"SuccessRateForSuccess\": 80,\n" +
+        "  \"RepetitionsForSuccess\": 3\n" +
         "}\n";
 
     [Fact]

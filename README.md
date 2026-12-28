@@ -15,16 +15,16 @@ The start of the smart menu with the demo word lists looks like this:
 ```
 WELCOME TO VOCABDRILL!
 
-No.    Vocabulary                                 Words  Success  Last practiced
+No.    Vocabulary                              Words  Rate  Reps  Last practiced
 ________________________________________________________________________________
-1      body                                       13     92%      2026-12-22
-2      clothes                                    12     75%      2026-12-23
-3      family                                     13     0%
-4      people                                     12     41%      2026-12-20
-5      school                                     13     100%     2026-12-23
+1      body                                    13     92%   6     2026-12-22
+2      clothes                                 12     75%   3     2026-12-23
+3      family                                  13     0%    0
+4      people                                  12     41%   1     2026-12-20
+5      school                                  13     100%  5     2026-12-23
 =================================== 1. HOME ====================================
-6      bathroom                                   11     0%
-7      furniture                                  12     58%      2026-12-21
+6      bathroom                                11     0%    0
+7      furniture                               12     58%   2     2026-12-21
 ...
 ```
 

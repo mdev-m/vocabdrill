@@ -6,6 +6,16 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+### Added
+
+- The smart menu has a new column, Reps (repetitions): how many times every word of the vocabulary was answered correctly. It is the smallest number among its words, so a list with some words at 2 and others at 3 shows 2.
+- New setting in `configuration/config.json`: `RepetitionsForSuccess` (0–99, default `3`), added to your file at the next start.
+
+### Changed
+
+- A row of the smart menu is shown in the Success color only when its success rate is above `SuccessRateForSuccess` (80 by default) and its repetitions are above `RepetitionsForSuccess`. Before, a rate of 80 % was enough.
+- The column Success of the smart menu is now called Rate. Names of vocabularies longer than 38 characters are cut, instead of 41, to make room for the new column.
+
 ## [2.3.0] - 2026-12-26
 
 ### Added

@@ -169,7 +169,7 @@ A vocabulary whose file was not found is missing: hidden from the menu, its exer
 - The success rate of a vocabulary is the mean success rate of its live exercises; a vocabulary without live exercises has 0 %.
 - A pronunciation exercise (§10.7) has only correct attempts, so its rate is 100 % after the first one.
 - The repetitions of an exercise are its correct attempts over all dates in `ExerciseDay`. The repetitions of a vocabulary are the smallest repetitions of its live exercises; a vocabulary without live exercises has 0.
-- On screen a rate is a whole percent, rounded down (`79.6` → `79%`); comparisons use the exact value.
+- On screen a rate is a whole percent, rounded down (`79.6` → `79%`); comparisons use the exact value, except the color of a smart menu row (S6.2).
 - Every answer in Smart mode adds 1 to `Correct` or `Wrong` of the exercise for today's local date right after the result line is printed. An answer after midnight counts for the new date.
 
 ## S6. Smart menu

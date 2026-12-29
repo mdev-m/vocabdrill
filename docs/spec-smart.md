@@ -169,7 +169,7 @@ A vocabulary whose file was not found is missing: hidden from the menu, its exer
 - The success rate of a vocabulary is the mean success rate of its live exercises; a vocabulary without live exercises has 0 %.
 - A pronunciation exercise (§10.7) has only correct attempts, so its rate is 100 % after the first one.
 - The repetitions of an exercise are its correct attempts over all dates in `ExerciseDay`. The repetitions of a vocabulary are the smallest repetitions of its live exercises; a vocabulary without live exercises has 0.
-- On screen a rate is a whole percent, rounded down (`79.6` → `79%`); comparisons use the exact value, except the color of a smart menu row (S6.2).
+- On screen a rate is a whole percent, rounded down (`79.6` → `79%`); comparisons use the exact value.
 - Every answer in Smart mode adds 1 to `Correct` or `Wrong` of the exercise for today's local date right after the result line is printed. An answer after midnight counts for the new date.
 
 ## S6. Smart menu
@@ -212,7 +212,7 @@ Enter a vocabulary name or number, or command:
 
 - The separator of a category holds `{n}. {NAME}`, where `{n}` numbers the shown categories from 1 in menu order; otherwise it is the separator of §9.2, with the whole `{n}. {NAME}` cut as the name is there. The combined category is named `COMBINED`.
 - Pages split by vocabulary number (§9.3). The separator of a collapsed category stays on the page of the vocabulary before it (page 1 when there is none).
-- A row is drawn in the Success color when its success rate, as the whole percent shown, > SuccessRateForSuccess and its repetitions > RepetitionsForSuccess.
+- A row is drawn in the Success color when its success rate ≥ SuccessRateForSuccess and its repetitions ≥ RepetitionsForSuccess.
 - The line `Commands: -s statistics, -t toggle category, -c new practice` follows the practice time lines after an empty line, directly above the prompt.
 - No vocabularies: the list area shows `No vocabularies found. Add .txt files to the content folder.`
 - Today, week, and total practice time follow S12. Pages, F5 / Ctrl+R, and the other rules of §9.2, §9.3, and §9.5 hold.
@@ -371,8 +371,8 @@ New optional fields of `config.json` (§6.1), added at the end when missing:
 |---|---|---|---|
 | Mode | `"Simple"`, `"Smart"`, or `"Both"`, case-sensitive | `"Smart"` | S2 |
 | SessionWordsAmount | integer, 1–999 | `20` | Default number of words of a new practice (S8.1) |
-| SuccessRateForSuccess | integer, 0–100 | `80` | An exercise is known when its success rate ≥ this percent; a smart menu row is shown in the Success color when its success rate > this percent and its repetitions > RepetitionsForSuccess, so with `100` no row is |
-| RepetitionsForSuccess | integer, 0–99 | `3` | A smart menu row is shown in the Success color when its repetitions > this value and its success rate > SuccessRateForSuccess |
+| SuccessRateForSuccess | integer, 0–100 | `80` | An exercise is known when its success rate ≥ this percent; a smart menu row is shown in the Success color when its success rate ≥ this percent and its repetitions ≥ RepetitionsForSuccess |
+| RepetitionsForSuccess | integer, 0–99 | `3` | A smart menu row is shown in the Success color when its repetitions ≥ this value and its success rate ≥ SuccessRateForSuccess |
 
 The demo config of the release archive sets `"Mode": "Both"`.
 
@@ -521,8 +521,8 @@ Quotas: 8 weakest, 6 not practiced for long, 4 new, 2 known. The pool has 2 new 
 | Correct attempts of the live exercises | Success rate | Repetitions | Success color |
 |---|---|---|---|
 | 2, 3, 2 | 100 % | 2 | no |
-| 4, 4, 4 | 100 % | 4 | yes |
-| 3, 3, 3 | 100 % | 3 | no |
-| 4, 4, 4 | 80 % | 4 | no |
-| 5, 5, 4 | 81 % | 4 | yes |
+| 3, 3, 3 | 100 % | 3 | yes |
+| 4, 4, 4 | 80 % | 4 | yes |
+| 4, 4, 3 | 80 % | 3 | yes |
+| 4, 4, 4 | 79 % | 4 | no |
 | 5, 5, 0 (a word added to the file) | 66 % | 0 | no |

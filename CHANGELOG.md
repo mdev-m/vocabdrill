@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [2.4.1] - 2026-12-29
+
+### Changed
+
+- A row of the smart menu is shown in the Success color from `SuccessRateForSuccess` and `RepetitionsForSuccess` on, the values themselves included: with the defaults, from 80 % and 3 repetitions. In 2.4.0 both had to be exceeded.
+
 ## [2.4.0] - 2026-12-28
 
 ### Added
@@ -228,7 +234,8 @@ First release.
 - Confirmation questions before ending a practice (`End this session? (y/n)`) and before quitting from the menu (`Quit vocabdrill? (y/n)`).
 - Install script for macOS on Apple silicon, with 15 English–French demo word lists.
 
-[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v2.4.0...HEAD
+[Unreleased]: https://github.com/mdev-m/vocabdrill/compare/v2.4.1...HEAD
+[2.4.1]: https://github.com/mdev-m/vocabdrill/compare/v2.4.0...v2.4.1
 [2.4.0]: https://github.com/mdev-m/vocabdrill/compare/v2.3.0...v2.4.0
 [2.3.0]: https://github.com/mdev-m/vocabdrill/compare/v2.2.0...v2.3.0
 [2.2.0]: https://github.com/mdev-m/vocabdrill/compare/v2.1.2...v2.2.0

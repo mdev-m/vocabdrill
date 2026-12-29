@@ -46,7 +46,7 @@ In Smart mode every answer counts for its word on the day you give it: correct, 
 
 A word you have never answered has a rate of 0 %, and so does a word you have never answered correctly in those days. Both count as new: you do not know them yet. A word whose rate reaches `SuccessRateForSuccess` (80 % by default) counts as known. The rate of a list is the average of its words, so one well-known list can still show 85 % while a few of its words sit at 0 %.
 
-The Reps column shows the repetitions of a list, which the average hides: the smallest number of correct answers among the words of the list, counted over all your practices in Smart mode. A list with 4 repetitions is one where you answered every word correctly at least 4 times, and one new word brings it back to 0. A row of the smart menu turns the Success color only when both numbers are high enough: a rate above `SuccessRateForSuccess` (80 %) and repetitions above `RepetitionsForSuccess` (3).
+The Reps column shows the repetitions of a list, which the average hides: the smallest number of correct answers among the words of the list, counted over all your practices in Smart mode. A list with 4 repetitions is one where you answered every word correctly at least 4 times, and one new word brings it back to 0. A row of the smart menu turns the Success color only when both numbers are high enough: a rate of at least `SuccessRateForSuccess` (80 %) and at least `RepetitionsForSuccess` repetitions (3).
 
 A combined vocabulary refers to the words of your lists and does not copy them. An answer in its practice therefore counts for the word everywhere: in its own list and in every combined vocabulary that has it.
 

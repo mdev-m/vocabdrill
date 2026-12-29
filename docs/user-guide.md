@@ -388,7 +388,7 @@ In `configuration/config.json`:
 - `SuccessRateForSuccess`, a number from 0 to 100, is the success rate in percent from which a word counts as known. The default is 80.
 - `RepetitionsForSuccess`, a number from 0 to 99, is the number of repetitions for the smart menu. The default is 3.
 
-A row of the smart menu is shown in the Success color when its success rate is above `SuccessRateForSuccess` and its repetitions are above `RepetitionsForSuccess`: with the defaults, from 81 % and 4 repetitions of every word.
+A row of the smart menu is shown in the Success color when its success rate reaches `SuccessRateForSuccess` and its repetitions reach `RepetitionsForSuccess`: with the defaults, from 80 % and 3 repetitions of every word.
 
 If your file has no such lines, start vocabdrill once: it adds them with their defaults. Restart vocabdrill after a change.
 

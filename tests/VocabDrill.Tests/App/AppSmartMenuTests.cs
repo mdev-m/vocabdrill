@@ -60,10 +60,10 @@ public sealed class AppSmartMenuTests : IDisposable
     }
 
     [Theory]
-    [InlineData(74, 2, true)]
-    [InlineData(75, 2, false)]
-    [InlineData(74, 3, false)]
-    public void Run_ModeSmartConfiguredSuccessThresholds_DrawsRowInSuccessColorOnlyAboveBoth(
+    [InlineData(75, 3, true)]
+    [InlineData(76, 3, false)]
+    [InlineData(75, 4, false)]
+    public void Run_ModeSmartConfiguredSuccessThresholds_DrawsRowInSuccessColorOnlyWhenBothAreReached(
         int successRateForSuccess, int repetitionsForSuccess, bool isSuccess)
     {
         _folder.WriteAppConfig("Smart", successRateForSuccess: successRateForSuccess, repetitionsForSuccess: repetitionsForSuccess);

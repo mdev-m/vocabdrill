@@ -164,7 +164,7 @@ public sealed class SmartMenuLayoutTests
     }
 
     [Fact]
-    public void Render_LayoutExample_MarksOnlyRowAboveBothThresholdsAsSuccess()
+    public void Render_LayoutExample_MarksOnlyRowReachingBothThresholdsAsSuccess()
     {
         var lines = SmartMenuLayout.Render(LayoutExampleMenu(), 0, DefaultThresholds, LayoutExampleTotals, []);
 
@@ -174,10 +174,10 @@ public sealed class SmartMenuLayoutTests
     }
 
     [Theory]
-    [InlineData(1.0, 4, true)]
-    [InlineData(1.0, 3, false)]
-    [InlineData(0.8, 4, false)]
-    public void Render_RateAndRepetitions_MarksRowSuccessOnlyAboveBothThresholds(double rate, int repetitions, bool expected)
+    [InlineData(0.8, 3, true)]
+    [InlineData(1.0, 2, false)]
+    [InlineData(0.79, 4, false)]
+    public void Render_RateAndRepetitions_MarksRowSuccessOnlyWhenBothThresholdsAreReached(double rate, int repetitions, bool expected)
     {
         var menu = new SmartMenu([Vocabulary(1, "cat", 2, rate, repetitions, null)]);
 

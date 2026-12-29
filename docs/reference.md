@@ -249,7 +249,7 @@ Vocabularies are listed and numbered as in the [menu](#menu): lists directly in 
 | Reps | Repetitions, how many times every word was answered correctly. This is the smallest number of correct answers among the words, over all practices in Smart mode. When some words have 2 and others 3, it is 2 |
 | Last practiced | The last day any of its words was practiced, `yyyy-MM-dd`; empty when never |
 
-A row is shown in the Success color when its success rate is above `SuccessRateForSuccess` (80 % by default) and its repetitions are above `RepetitionsForSuccess` (3 by default), so from 81 % and 4 repetitions. An answer counts for the word itself, so a practice of a combined vocabulary also changes the numbers of the lists its words come from. Without vocabularies the list shows `No vocabularies found. Add .txt files to the content folder.`
+A row is shown in the Success color when its success rate reaches `SuccessRateForSuccess` (80 % by default) and its repetitions reach `RepetitionsForSuccess` (3 by default). An answer counts for the word itself, so a practice of a combined vocabulary also changes the numbers of the lists its words come from. Without vocabularies the list shows `No vocabularies found. Add .txt files to the content folder.`
 
 A collapsed category shows only its category line. Its vocabularies have no numbers and cannot be selected, by number or by name, until you expand it. The `COMBINED` category is collapsed when it is created.
 
@@ -450,8 +450,8 @@ Other keys, such as Tab, ↑, and ↓, are ignored.
 | `AutoTips` | `true` or `false`, without quotes; optional, `false` when missing | Show each word's tip as soon as the word appears, instead of on `tt` |
 | `Mode` | `"Simple"`, `"Smart"`, or `"Both"`; case-sensitive; optional, `"Smart"` when missing | What vocabdrill shows at startup, see [Modes](#modes) |
 | `SessionWordsAmount` | Integer, 1–999; optional, `20` when missing | Number of words suggested for a [new practice](#new-practice) |
-| `SuccessRateForSuccess` | Integer, 0–100; optional, `80` when missing | Success rate, in percent, from which a word is known; a smart menu row must be above it to be shown in the Success color, so with `100` no row is |
-| `RepetitionsForSuccess` | Integer, 0–99; optional, `3` when missing | Repetitions a smart menu row must be above to be shown in the Success color |
+| `SuccessRateForSuccess` | Integer, 0–100; optional, `80` when missing | Success rate, in percent, from which a word is known; a smart menu row needs it, together with `RepetitionsForSuccess`, to be shown in the Success color |
+| `RepetitionsForSuccess` | Integer, 0–99; optional, `3` when missing | Repetitions a smart menu row needs, together with `SuccessRateForSuccess`, to be shown in the Success color |
 
 `AutoPlay`, `PlayAtStart`, `DisplayVocabularyOnStart`, `AutoTips`, `Mode`, `SessionWordsAmount`, `SuccessRateForSuccess`, and `RepetitionsForSuccess` are optional; the other five settings are required. Numbers must be whole numbers without quotes. Unknown settings are ignored.
 
@@ -478,7 +478,7 @@ A theme file `configuration/themes/NAME.json` has four required colors and one o
 |---|---|
 | `Background` | The whole screen |
 | `Text` | All regular text |
-| `Success` | `Great!`, `CONGRATULATIONS!!!`, menu rows of mastered lists, and smart menu rows above `SuccessRateForSuccess` and `RepetitionsForSuccess` |
+| `Success` | `Great!`, `CONGRATULATIONS!!!`, menu rows of mastered lists, and smart menu rows that reach `SuccessRateForSuccess` and `RepetitionsForSuccess` |
 | `Error` | `Wrong. The correct answer is: …` |
 | `Notes` | Notes above the first word, see [Notes and tips](#notes-and-tips); optional. Without it, a built-in theme uses its color from the table above and a custom theme uses `Text`. |
 

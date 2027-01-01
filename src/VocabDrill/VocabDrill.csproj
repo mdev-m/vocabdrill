@@ -20,7 +20,7 @@
 
   <ItemGroup>
     <PackageReference Include="Microsoft.Data.Sqlite" Version="11.0.1" />
-    <PackageReference Include="System.Speech" Version="10.0.16" />
+    <PackageReference Include="System.Speech" Version="11.0.1" />
   </ItemGroup>
 
 </Project>
